@@ -5,6 +5,7 @@
 #include "ohm/Json.h"
 #include "ohm/Tuning.h"
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -21,12 +22,45 @@ struct Note {
 };
 
 // A piece of recorded or imported audio placed on an audio track.
+// One recorded pass over a clip (take lanes). Its file lines up with the clip:
+// `offset` seconds into the file is the clip's start.
+struct Take {
+    std::string file;
+    double offset = 0.0;
+};
+// The comp: from `at` (beats from the clip start) up to the next segment, take `take` plays.
+struct CompSegment {
+    double at = 0.0;
+    int take = 0;
+};
+// A note of the pitch editor, saved so the edits can be changed again later.
+// `at` is the note's middle in seconds of the unedited audio.
+struct NoteEdit {
+    double at = 0.0;
+    double shiftCents = 0.0; // move the note
+    double flatten = 0.0;    // 0..1: remove the slow pitch drift inside the note
+    double vibrato = 1.0;    // 0 = none, 1 = as sung, 2 = twice as deep
+    double gainDb = 0.0;
+    bool isNeutral() const noexcept
+    {
+        return std::fabs(shiftCents) < 1e-6 && std::fabs(flatten) < 1e-6 && std::fabs(vibrato - 1.0) < 1e-6 && std::fabs(gainDb) < 1e-6;
+    }
+};
+
 struct AudioClip {
     std::string file;      // path inside the .ohm container, e.g. "audio/rec-1.wav"
     double start = 0.0;    // beats on the timeline
     double length = 4.0;   // beats
     double offset = 0.0;   // seconds skipped at the start of the file
     double gain = 1.0;
+    // Take lanes: with two or more takes the comp decides what plays, and
+    // file/offset follow the take of the first comp segment.
+    std::vector<Take> takes;
+    std::vector<CompSegment> comp;
+    // Pitch editor: the audio before editing, and the edits (file is the result).
+    std::string unedited;
+    std::vector<NoteEdit> noteEdits;
+    bool isComped() const noexcept { return takes.size() >= 2 && !comp.empty(); }
 };
 
 struct Track {

@@ -171,6 +171,129 @@ std::vector<float> doubleRatios(const PitchTrack& tr, unsigned seed)
     return r;
 }
 
+std::vector<VocalNote> detectNotes(const PitchTrack& tr)
+{
+    std::vector<VocalNote> notes;
+    const size_t n = tr.hz.size();
+    std::vector<double> c(n, 0.0);
+    for (size_t f = 0; f < n; ++f) if (tr.hz[f] > 0) c[f] = centsOf(tr.hz[f]);
+    auto medianOf = [&](size_t a, size_t b) {
+        std::vector<double> v(c.begin() + static_cast<long>(a), c.begin() + static_cast<long>(b));
+        std::nth_element(v.begin(), v.begin() + static_cast<long>(v.size() / 2), v.end());
+        return v[v.size() / 2];
+    };
+    size_t f = 0;
+    while (f < n) {
+        if (tr.hz[f] <= 0) { ++f; continue; }
+        size_t runEnd = f;
+        while (runEnd < n && tr.hz[runEnd] > 0) ++runEnd;
+        // Inside a voiced run: split where the pitch leaves the note's centre for 8 frames.
+        size_t begin = f;
+        size_t away = 0;
+        for (size_t k = f; k < runEnd; ++k) {
+            const double centre = medianOf(begin, std::max(k, begin + 1));
+            if (k - begin >= 6 && std::fabs(c[k] - centre) > 80.0) {
+                if (++away >= 8) {
+                    const size_t split = k + 1 - away;
+                    notes.push_back({begin, split, medianOf(begin, split)});
+                    begin = split;
+                    away = 0;
+                }
+            } else {
+                away = 0;
+            }
+        }
+        if (runEnd - begin >= 6 || notes.empty() || notes.back().end != begin) {
+            if (runEnd > begin) notes.push_back({begin, runEnd, medianOf(begin, runEnd)});
+        } else {
+            notes.back().end = runEnd; // a short tail belongs to the note before
+        }
+        f = runEnd;
+    }
+    return notes;
+}
+
+std::vector<NoteEdit> matchNoteEdits(const PitchTrack& tr, const std::vector<VocalNote>& notes, const std::vector<NoteEdit>& saved)
+{
+    std::vector<NoteEdit> edits(notes.size());
+    for (size_t i = 0; i < notes.size(); ++i) edits[i].at = notes[i].seconds(tr);
+    for (const auto& e : saved) {
+        const double frame = e.at / tr.hopSeconds;
+        for (size_t i = 0; i < notes.size(); ++i)
+            if (frame >= static_cast<double>(notes[i].begin) && frame < static_cast<double>(notes[i].end)) {
+                const double at = edits[i].at;
+                edits[i] = e;
+                edits[i].at = at;
+                break;
+            }
+    }
+    return edits;
+}
+
+NoteEditCurves noteEditCurves(const PitchTrack& tr, const std::vector<VocalNote>& notes, const std::vector<NoteEdit>& edits)
+{
+    const size_t n = tr.hz.size();
+    std::vector<double> cents(n, 0.0), db(n, 0.0);
+    for (size_t i = 0; i < notes.size() && i < edits.size(); ++i) {
+        const VocalNote& note = notes[i];
+        const NoteEdit& e = edits[i];
+        if (e.isNeutral()) continue;
+        const size_t len = note.end - note.begin;
+        std::vector<double> d(len), slow(len);
+        for (size_t k = 0; k < len; ++k) {
+            const float hz = tr.hz[note.begin + k];
+            d[k] = hz > 0 ? centsOf(hz) - note.cents : 0.0;
+        }
+        // Drift = the deviation averaged over 200 ms (longer than a vibrato cycle); vibrato = what is left.
+        const long half = static_cast<long>(0.1 / tr.hopSeconds);
+        for (size_t k = 0; k < len; ++k) {
+            double sum = 0; int cnt = 0;
+            for (long j = static_cast<long>(k) - half; j <= static_cast<long>(k) + half; ++j)
+                if (j >= 0 && j < static_cast<long>(len)) { sum += d[static_cast<size_t>(j)]; ++cnt; }
+            slow[k] = sum / cnt;
+        }
+        for (size_t k = 0; k < len; ++k) {
+            const double vib = d[k] - slow[k];
+            cents[note.begin + k] = e.shiftCents - e.flatten * slow[k] + (e.vibrato - 1.0) * vib;
+            db[note.begin + k] = e.gainDb;
+        }
+        // The consonants around the note follow its level.
+        for (size_t k = 1; k <= 12 && note.begin >= k && tr.hz[note.begin - k] <= 0; ++k) db[note.begin - k] = e.gainDb;
+        for (size_t k = note.end; k < n && k < note.end + 12 && tr.hz[k] <= 0; ++k) db[k] = e.gainDb;
+    }
+    // Smooth the joins (about 15 ms both ways) so nothing clicks.
+    const double a = std::exp(-tr.hopSeconds / 0.008);
+    auto smooth = [a](std::vector<double>& v) {
+        for (size_t k = 1; k < v.size(); ++k) v[k] = v[k] + a * (v[k - 1] - v[k]);
+        for (size_t k = v.size(); k-- > 1;) v[k - 1] = v[k - 1] + a * (v[k] - v[k - 1]);
+    };
+    smooth(cents);
+    smooth(db);
+    NoteEditCurves out;
+    out.ratios.resize(n);
+    out.gains.resize(n);
+    for (size_t f = 0; f < n; ++f) {
+        out.ratios[f] = static_cast<float>(std::exp2(cents[f] / 1200.0));
+        out.gains[f] = static_cast<float>(std::pow(10.0, db[f] / 20.0));
+    }
+    return out;
+}
+
+void applyFrameGains(AudioData& audio, const PitchTrack& tr, const std::vector<float>& gains)
+{
+    if (gains.empty()) return;
+    const bool stereo = audio.right.size() == audio.left.size();
+    for (size_t i = 0; i < audio.frames(); ++i) {
+        const double pos = static_cast<double>(i) / audio.sampleRate / tr.hopSeconds;
+        const size_t f = std::min(gains.size() - 1, static_cast<size_t>(pos));
+        const size_t g = std::min(gains.size() - 1, f + 1);
+        const float fr = static_cast<float>(std::clamp(pos - static_cast<double>(f), 0.0, 1.0));
+        const float gain = gains[f] + fr * (gains[g] - gains[f]);
+        audio.left[i] *= gain;
+        if (stereo) audio.right[i] *= gain;
+    }
+}
+
 AudioData shiftPitch(const AudioData& in, const PitchTrack& tr, const std::vector<float>& ratios)
 {
     AudioData out;

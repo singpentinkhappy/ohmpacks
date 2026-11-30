@@ -1,4 +1,5 @@
 #include "ohm/Engine.h"
+#include "ohm/Takes.h"
 
 #include "ohm/Tuning.h"
 
@@ -115,11 +116,13 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
                 prev = &st.notes.back();
             }
         }
-        for (const AudioClip& c : t.clips) {
-            auto it = pool.find(c.file);
-            if (it == pool.end() || !it->second) continue;
-            st.clips.push_back({c.start, c.start + c.length, c.offset, static_cast<float>(c.gain), it->second});
-        }
+        for (const AudioClip& c : t.clips)
+            for (const CompPlay& play : compPlays(c, p.bpm)) {
+                auto it = pool.find(play.file(c));
+                if (it == pool.end() || !it->second) continue;
+                st.clips.push_back({c.start + play.from, c.start + play.to, play.offsetSeconds, static_cast<float>(c.gain), it->second,
+                                    play.fadeIn, play.fadeOut});
+            }
     }
     return song;
 }
@@ -302,13 +305,19 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
                     const double beat = b0 + i / spS;
                     if (beat < clip.start || beat >= clip.end) continue;
                     const double src = (clip.offsetSeconds + (beat - clip.start) * spb) * d.sampleRate;
+                    if (src < 0) continue;
                     const size_t i0 = static_cast<size_t>(src);
                     if (i0 + 1 >= frames) continue;
+                    float g = clip.gain;
+                    if (clip.fadeIn > 0 && beat < clip.start + clip.fadeIn)
+                        g *= static_cast<float>(std::sin(1.5707963267948966 * (beat - clip.start) / clip.fadeIn));
+                    if (clip.fadeOut > 0 && beat > clip.end - clip.fadeOut)
+                        g *= static_cast<float>(std::cos(1.5707963267948966 * std::min(1.0, (beat - (clip.end - clip.fadeOut)) / clip.fadeOut)));
                     const float fr = static_cast<float>(src - static_cast<double>(i0));
                     const float l = d.left[i0] + fr * (d.left[i0 + 1] - d.left[i0]);
                     const float r = stereo ? d.right[i0] + fr * (d.right[i0 + 1] - d.right[i0]) : l;
-                    busL_[t][static_cast<size_t>(i)] += l * clip.gain;
-                    busR_[t][static_cast<size_t>(i)] += r * clip.gain;
+                    busL_[t][static_cast<size_t>(i)] += l * g;
+                    busR_[t][static_cast<size_t>(i)] += r * g;
                 }
             }
         }

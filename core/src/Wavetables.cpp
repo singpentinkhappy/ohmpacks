@@ -2,6 +2,7 @@
 // once per octave band with the harmonics that would alias removed (mip levels),
 // so any pitch plays clean. Built with an inverse FFT the first time they are used.
 
+#include "ohm/Fft.h"
 #include "ohm/Instruments.h"
 
 #include <algorithm>
@@ -13,31 +14,6 @@ namespace ohm {
 
 namespace {
 constexpr double kPi = 3.141592653589793;
-using Cx = std::complex<double>;
-
-void fft(std::vector<Cx>& a, bool inverse)
-{
-    const size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; ++i) {
-        size_t bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) std::swap(a[i], a[j]);
-    }
-    for (size_t len = 2; len <= n; len <<= 1) {
-        const double ang = 2 * kPi / static_cast<double>(len) * (inverse ? 1 : -1);
-        const Cx wl(std::cos(ang), std::sin(ang));
-        for (size_t i = 0; i < n; i += len) {
-            Cx w(1);
-            for (size_t j = 0; j < len / 2; ++j) {
-                const Cx u = a[i + j], v = a[i + j + len / 2] * w;
-                a[i + j] = u + v;
-                a[i + j + len / 2] = u - v;
-                w *= wl;
-            }
-        }
-    }
-}
 
 // Spectrum of one frame: coefficient of harmonic k (1-based) as sine (imag) and cosine (real) parts.
 using Spectrum = std::function<Cx(int k)>;

@@ -3,10 +3,12 @@
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
 #include "ohm/Capture.h"
+#include "ohm/Cleanup.h"
 #include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
 #include "ohm/Synth.h"
+#include "ohm/Takes.h"
 #include "ohm/Json.h"
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
@@ -16,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <set>
 #include <string>
 #include <thread>
@@ -552,6 +555,271 @@ static void testVocalFix()
     CHECK(err < 0.01 * ref);
 }
 
+// ---- Phase 3c helpers: a voice-like tone whose pitch follows a function of time.
+static ohm::AudioData voiceTone(double seconds, const std::function<double(double)>& hzAt, double amp = 0.3)
+{
+    ohm::AudioData a;
+    a.sampleRate = 48000.0;
+    a.left.assign(static_cast<size_t>(seconds * a.sampleRate), 0.0f);
+    double ph = 0;
+    for (size_t i = 0; i < a.left.size(); ++i) {
+        const double t = static_cast<double>(i) / a.sampleRate;
+        const double hz = hzAt(t);
+        if (hz <= 0) { ph = 0; continue; }
+        ph += hz / a.sampleRate;
+        double x = 0;
+        for (int k = 1; k <= 10; ++k) x += std::sin(6.283185307179586 * k * ph) / k;
+        a.left[i] = static_cast<float>(amp * x);
+    }
+    // 10 ms fades at every start and stop, like a real voice.
+    std::vector<float> g(a.left.size(), 1.0f);
+    const size_t fade = 480;
+    for (size_t i = 0; i < a.left.size(); ++i) {
+        const bool on = hzAt(static_cast<double>(i) / a.sampleRate) > 0;
+        if (!on) { g[i] = 0; continue; }
+        size_t d = fade;
+        for (size_t k = 1; k < fade; k += 16) {
+            if (i < k || hzAt(static_cast<double>(i - k) / a.sampleRate) <= 0) { d = std::min(d, k); break; }
+        }
+        for (size_t k = 1; k < fade; k += 16) {
+            if (i + k >= a.left.size() || hzAt(static_cast<double>(i + k) / a.sampleRate) <= 0) { d = std::min(d, k); break; }
+        }
+        g[i] = static_cast<float>(d) / static_cast<float>(fade);
+    }
+    for (size_t i = 0; i < a.left.size(); ++i) a.left[i] *= g[i];
+    return a;
+}
+
+static double rmsOf(const ohm::AudioData& a, double from, double to)
+{
+    const size_t i0 = static_cast<size_t>(from * a.sampleRate), i1 = std::min(a.frames(), static_cast<size_t>(to * a.sampleRate));
+    double e = 0;
+    for (size_t i = i0; i < i1; ++i) e += static_cast<double>(a.left[i]) * a.left[i];
+    return std::sqrt(e / std::max<double>(1, static_cast<double>(i1 - i0)));
+}
+
+static double centsAt(const ohm::PitchTrack& tr, double from, double to, double* spread = nullptr)
+{
+    std::vector<double> c;
+    for (double t = from; t < to; t += tr.hopSeconds) {
+        const float hz = tr.hz[tr.frameAt(t)];
+        if (hz > 0) c.push_back(1200.0 * std::log2(hz / 440.0));
+    }
+    if (c.empty()) return 1e9;
+    double mean = 0, var = 0;
+    for (double v : c) mean += v;
+    mean /= static_cast<double>(c.size());
+    for (double v : c) var += (v - mean) * (v - mean);
+    if (spread) *spread = std::sqrt(var / static_cast<double>(c.size()));
+    return mean;
+}
+
+static void testTakes()
+{
+    ohm::AudioClip clip;
+    clip.file = "audio/a.wav";
+    clip.length = 8.0;
+    ohm::addTake(clip, {"audio/b.wav", 0.1});
+    CHECK(clip.takes.size() == 2 && clip.isComped() && clip.comp.size() == 1 && clip.comp[0].take == 1);
+    CHECK(clip.file == "audio/b.wav" && near(clip.offset, 0.1, 1e-12));
+    ohm::swipeComp(clip, 2.0, 4.0, 0);
+    CHECK(clip.comp.size() == 3 && ohm::takeAt(clip, 3.0) == 0 && ohm::takeAt(clip, 5.0) == 1 && ohm::takeAt(clip, 1.0) == 1);
+    ohm::swipeComp(clip, 4.0, 9.0, 0); // clamped to the clip, joins the part before
+    CHECK(clip.comp.size() == 2 && near(clip.comp[1].at, 2.0, 1e-12) && clip.comp[1].take == 0);
+    ohm::swipeComp(clip, 0.0, 2.0, 0);
+    CHECK(clip.comp.size() == 1 && clip.comp[0].take == 0 && clip.file == "audio/a.wav");
+    ohm::swipeComp(clip, 6.0, 8.0, 1);
+
+    // Plays: crossfades only at inner joins, and the take's file position follows the timeline.
+    const auto plays = ohm::compPlays(clip, 120.0);
+    CHECK(plays.size() == 2);
+    const double xf = ohm::kCompCrossfadeSeconds / 0.5;
+    CHECK(near(plays[0].from, 0.0, 1e-12) && near(plays[0].to, 6.0 + xf / 2, 1e-9) && plays[0].fadeIn == 0 && near(plays[0].fadeOut, xf, 1e-12));
+    CHECK(near(plays[1].from, 6.0 - xf / 2, 1e-9) && near(plays[1].offsetSeconds, 0.1 + (6.0 - xf / 2) * 0.5, 1e-9));
+    CHECK(near(ohm::compFadeGain(plays[1], 6.0), std::sqrt(0.5), 1e-6) && near(ohm::compFadeGain(plays[0], 6.0), std::sqrt(0.5), 1e-6));
+
+    // Saved and read back.
+    ohm::Project p;
+    ohm::Track t;
+    t.kind = ohm::Track::Kind::Audio;
+    t.id = "t1";
+    t.clips = {clip};
+    p.tracks = {t};
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q));
+    CHECK(q.tracks.size() == 1 && q.tracks[0].clips.size() == 1);
+    const auto& qc = q.tracks[0].clips[0];
+    CHECK(qc.takes.size() == 2 && qc.comp.size() == 2 && qc.comp[1].take == 1 && near(qc.takes[1].offset, 0.1, 1e-12));
+
+    // Rendering: each part plays its take; the engine gets one clip per part.
+    ohm::AudioPool pool;
+    auto constant = [](float v) { auto d = std::make_shared<ohm::AudioData>(); d->left.assign(48000 * 5, v); return d; };
+    pool["audio/a.wav"] = constant(0.25f);
+    pool["audio/b.wav"] = constant(-0.5f);
+    const auto r = ohm::renderClip(clip, pool, 120.0);
+    CHECK(r.frames() == 48000 * 4);
+    CHECK(near(r.left[48000], 0.25, 1e-6) && near(r.left[static_cast<size_t>(3.5 * 48000)], -0.5, 1e-6));
+    auto song = ohm::compileSong(p, pool);
+    CHECK(song && song->tracks.size() == 1 && song->tracks[0].clips.size() == 2);
+    if (song && song->tracks.size() == 1 && song->tracks[0].clips.size() == 2)
+        CHECK(near(song->tracks[0].clips[1].fadeIn, xf, 1e-12) && song->tracks[0].clips[1].data == pool["audio/b.wav"]);
+
+    ohm::removeTake(clip, 1);
+    CHECK(!clip.isComped() && clip.takes.empty() && clip.file == "audio/a.wav");
+
+    // Best Takes: two takes of two phrases. Take 1 sings phrase 1 in tune and phrase 2
+    // 40 cents sharp; take 2 the other way round. The comp cuts in the pause between.
+    const auto steps = ohm::scaleStepsCents(*ohm::findTuning("major"), 0);
+    auto phraseTone = [](double hz1, double hz2) {
+        return voiceTone(4.0, [=](double t) { return t > 0.1 && t < 1.6 ? hz1 : (t > 2.2 && t < 3.8 ? hz2 : 0.0); });
+    };
+    const double a4 = 440.0, b4 = 493.883;
+    pool["audio/t1.wav"] = std::make_shared<ohm::AudioData>(phraseTone(a4, b4 * std::exp2(40 / 1200.0)));
+    pool["audio/t2.wav"] = std::make_shared<ohm::AudioData>(phraseTone(a4 * std::exp2(-35 / 1200.0), b4));
+    ohm::AudioClip sung;
+    sung.file = "audio/t1.wav";
+    sung.length = 8.0; // 4 s at 120 BPM
+    ohm::addTake(sung, {"audio/t2.wav", 0.0});
+    const auto best = ohm::bestTakes(sung, pool, 120.0, steps);
+    CHECK(best.size() == 2);
+    if (best.size() == 2) {
+        CHECK(best[0].take == 0 && best[1].take == 1);
+        CHECK(best[1].at > 1.6 * 2 && best[1].at < 2.2 * 2); // inside the pause
+    }
+}
+
+static void testPitchEditor()
+{
+    // Two legato notes: A3 with a 5.5 Hz vibrato of +-30 cents, then E4.
+    const double a3 = 220.0, e4 = 329.63;
+    const auto audio = voiceTone(2.0, [=](double t) {
+        if (t < 0.3 || t > 1.7) return 0.0;
+        if (t < 1.0) return a3 * std::exp2(30.0 * std::sin(6.283185307179586 * 5.5 * t) / 1200.0);
+        return e4;
+    });
+    const auto tr = ohm::trackPitch(audio);
+    const auto notes = ohm::detectNotes(tr);
+    CHECK(notes.size() == 2);
+    if (notes.size() != 2) return;
+    CHECK(near(notes[0].cents, 1200.0 * std::log2(a3 / 440.0), 15.0) && near(notes[1].cents, 1200.0 * std::log2(e4 / 440.0), 15.0));
+    CHECK(near(notes[0].seconds(tr), 0.65, 0.08) && near(notes[1].seconds(tr), 1.35, 0.08));
+
+    // Saved edits find their notes again by time.
+    ohm::NoteEdit saved;
+    saved.at = 1.3;
+    saved.gainDb = -6.0;
+    auto edits = ohm::matchNoteEdits(tr, notes, {saved});
+    CHECK(edits.size() == 2 && edits[0].isNeutral() && near(edits[1].gainDb, -6.0, 1e-12));
+    // Move note 1 up a whole tone and take its vibrato out; note 2 6 dB down.
+    edits[0].shiftCents = 200.0;
+    edits[0].vibrato = 0.0;
+    const auto curves = ohm::noteEditCurves(tr, notes, edits);
+    auto out = ohm::shiftPitch(audio, tr, curves.ratios);
+    ohm::applyFrameGains(out, tr, curves.gains);
+    const auto tr2 = ohm::trackPitch(out);
+    double spreadBefore = 0, spreadAfter = 0;
+    const double before = centsAt(tr, 0.45, 0.85, &spreadBefore), after = centsAt(tr2, 0.45, 0.85, &spreadAfter);
+    CHECK(near(after - before, 200.0, 12.0));
+    CHECK(spreadBefore > 15.0 && spreadAfter < 8.0);
+    CHECK(near(centsAt(tr2, 1.15, 1.55), centsAt(tr, 1.15, 1.55), 5.0)); // note 2 keeps its pitch
+    CHECK(near(rmsOf(out, 1.15, 1.55) / rmsOf(audio, 1.15, 1.55), 0.5, 0.05));
+}
+
+static uint32_t noiseState = 12345u;
+static float whiteNoise()
+{
+    noiseState = noiseState * 1664525u + 1013904223u;
+    return static_cast<float>(static_cast<double>(noiseState >> 8) / 8388608.0 - 1.0);
+}
+
+static void testCleanup()
+{
+    const double sr = 48000.0;
+    // Noise Reduction: a phrase between two pauses, with hiss everywhere.
+    {
+        const auto clean = voiceTone(3.0, [](double t) { return t > 1.0 && t < 2.0 ? 200.0 : 0.0; });
+        auto noisy = clean;
+        for (auto& v : noisy.left) v += 0.01f * whiteNoise();
+        const double hissBefore = rmsOf(noisy, 0.2, 0.9), voiceBefore = rmsOf(noisy, 1.2, 1.8);
+        const double noiseDb = ohm::reduceNoise(noisy, 1.0);
+        CHECK(noiseDb > -50.0 && noiseDb < -35.0); // 0.01 uniform = -44.8 dBFS
+        CHECK(20 * std::log10(hissBefore / rmsOf(noisy, 0.2, 0.9)) > 12.0);
+        CHECK(std::fabs(20 * std::log10(rmsOf(noisy, 1.2, 1.8) / voiceBefore)) < 1.0);
+        auto silent = ohm::AudioData{};
+        silent.left.assign(static_cast<size_t>(sr), 0.0f);
+        CHECK(ohm::reduceNoise(silent, 1.0) <= -119.0);
+    }
+    // Mouth clicks: three short spikes on a held note.
+    {
+        const auto clean = voiceTone(2.0, [](double t) { return t > 0.1 ? 200.0 : 0.0; });
+        auto clicky = clean;
+        for (double at : {0.5, 1.0, 1.5})
+            for (size_t k = 0; k < 6; ++k) clicky.left[static_cast<size_t>(at * sr) + k] += (k % 2 ? -0.4f : 0.4f);
+        auto errorNear = [&](const ohm::AudioData& a, double at) {
+            double e = 0;
+            for (size_t i = static_cast<size_t>(at * sr) - 100; i < static_cast<size_t>(at * sr) + 100; ++i) e += std::pow(a.left[i] - clean.left[i], 2);
+            return std::sqrt(e);
+        };
+        const double before = errorNear(clicky, 1.0);
+        CHECK(ohm::removeMouthClicks(clicky) == 3);
+        CHECK(errorNear(clicky, 1.0) < before * 0.25);
+        CHECK(near(rmsOf(clicky, 0.6, 0.9), rmsOf(clean, 0.6, 0.9), 0.003));
+    }
+    // De-esser: a bright "s" between two vowels.
+    {
+        auto a = voiceTone(1.5, [](double t) { return (t > 0.1 && t < 0.6) || (t > 0.8 && t < 1.4) ? 250.0 : 0.0; });
+        ohm::AudioData s;
+        s.sampleRate = sr;
+        s.left.resize(a.frames());
+        for (auto& v : s.left) v = 0.25f * whiteNoise();
+        ohm::highPass(s, 5000.0);
+        ohm::highPass(s, 5000.0);
+        for (size_t i = static_cast<size_t>(0.6 * sr); i < static_cast<size_t>(0.8 * sr); ++i) a.left[i] += s.left[i];
+        const double sBefore = rmsOf(a, 0.62, 0.78), vowelBefore = rmsOf(a, 0.2, 0.5);
+        ohm::deEss(a, 8.0);
+        CHECK(20 * std::log10(sBefore / rmsOf(a, 0.62, 0.78)) > 4.0);
+        CHECK(std::fabs(20 * std::log10(rmsOf(a, 0.2, 0.5) / vowelBefore)) < 0.3);
+    }
+    // Plosive: a low thump right before a note.
+    {
+        auto a = voiceTone(1.5, [](double t) { return t > 0.52 && t < 1.3 ? 300.0 : 0.0; });
+        for (size_t i = 0; i < static_cast<size_t>(0.03 * sr); ++i) {
+            const double t = static_cast<double>(i) / sr;
+            a.left[static_cast<size_t>(0.5 * sr) + i] += static_cast<float>(0.7 * std::sin(6.283185307179586 * 40 * t) * std::exp(-t / 0.012));
+        }
+        const double thump = rmsOf(a, 0.5, 0.52);
+        CHECK(ohm::removePlosives(a) == 1);
+        CHECK(rmsOf(a, 0.5, 0.52) < thump * 0.5);
+        CHECK(rmsOf(a, 0.9, 1.2) > 0.15);
+    }
+    // Breaths: a soft noisy breath between two phrases.
+    {
+        auto a = voiceTone(2.8, [](double t) { return (t > 0.1 && t < 1.0) || (t > 1.7 && t < 2.6) ? 220.0 : 0.0; });
+        ohm::AudioData br;
+        br.sampleRate = sr;
+        br.left.resize(a.frames());
+        for (auto& v : br.left) v = 0.12f * whiteNoise();
+        ohm::highPass(br, 500.0);
+        for (int pass = 0; pass < 3; ++pass) { // breath noise is mostly below 3 kHz
+            float y = 0;
+            for (auto& v : br.left) { y += 0.3f * (v - y); v = y; }
+        }
+        for (size_t i = static_cast<size_t>(1.15 * sr); i < static_cast<size_t>(1.55 * sr); ++i) {
+            const double t = (static_cast<double>(i) / sr - 1.15) / 0.4;
+            a.left[i] += br.left[i] * static_cast<float>(std::sin(3.141592653589793 * t));
+        }
+        const double breath = rmsOf(a, 1.25, 1.45), voice = rmsOf(a, 0.3, 0.8);
+        CHECK(ohm::reduceBreaths(a, 12.0) == 1);
+        CHECK(20 * std::log10(breath / rmsOf(a, 1.25, 1.45)) > 9.0);
+        CHECK(near(rmsOf(a, 0.3, 0.8), voice, voice * 0.01));
+        auto all = a;
+        const auto report = ohm::cleanUpVocal(all);
+        bool finite = true;
+        for (float v : all.left) finite = finite && std::isfinite(v);
+        CHECK(finite && report.clicks >= 0);
+    }
+}
+
 static void testSinging()
 {
     using ohm::Ph;
@@ -882,6 +1150,9 @@ int main()
     testCapture();
     testVocalFix();
     testSinging();
+    testTakes();
+    testPitchEditor();
+    testCleanup();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

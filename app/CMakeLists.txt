@@ -14,6 +14,7 @@ target_sources(OHMPACKS PRIVATE
     Source/PianoRoll.cpp
     Source/MixerView.cpp
     Source/TypingPanel.cpp
+    Source/VocalEditors.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE

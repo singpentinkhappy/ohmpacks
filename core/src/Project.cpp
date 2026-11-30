@@ -113,6 +113,38 @@ Json Project::toJsonValue() const
                 cj.set("len", c.length);
                 cj.set("off", c.offset);
                 cj.set("gain", c.gain);
+                if (!c.takes.empty()) {
+                    Json takes = Json::array();
+                    for (const auto& tk : c.takes) {
+                        Json tj = Json::object();
+                        tj.set("file", tk.file);
+                        tj.set("off", tk.offset);
+                        takes.push(std::move(tj));
+                    }
+                    cj.set("takes", std::move(takes));
+                    Json comp = Json::array();
+                    for (const auto& seg : c.comp) {
+                        Json sj = Json::object();
+                        sj.set("at", seg.at);
+                        sj.set("take", seg.take);
+                        comp.push(std::move(sj));
+                    }
+                    cj.set("comp", std::move(comp));
+                }
+                if (!c.unedited.empty()) {
+                    cj.set("unedited", c.unedited);
+                    Json edits = Json::array();
+                    for (const auto& e : c.noteEdits) {
+                        Json ej = Json::object();
+                        ej.set("at", e.at);
+                        ej.set("cents", e.shiftCents);
+                        ej.set("flatten", e.flatten);
+                        ej.set("vibrato", e.vibrato);
+                        ej.set("db", e.gainDb);
+                        edits.push(std::move(ej));
+                    }
+                    cj.set("noteEdits", std::move(edits));
+                }
                 clips.push(std::move(cj));
             }
             j.set("clips", std::move(clips));
@@ -281,6 +313,33 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
             c.length = clampd(cj["len"].number(4.0), 1.0 / 64.0, 1e6);
             c.offset = clampd(cj["off"].number(), 0.0, 1e6);
             c.gain = clampd(cj["gain"].number(1.0), 0.0, 4.0);
+            for (const auto& tj2 : cj["takes"].items()) {
+                Take tk;
+                tk.file = tj2["file"].string("");
+                if (tk.file.empty()) continue;
+                tk.offset = clampd(tj2["off"].number(), 0.0, 1e6);
+                c.takes.push_back(std::move(tk));
+            }
+            for (const auto& sj : cj["comp"].items()) {
+                CompSegment seg;
+                seg.at = clampd(sj["at"].number(), 0.0, c.length);
+                seg.take = sj["take"].integer();
+                if (seg.take >= 0 && seg.take < static_cast<int>(c.takes.size())) c.comp.push_back(seg);
+            }
+            std::sort(c.comp.begin(), c.comp.end(), [](const CompSegment& a, const CompSegment& b) { return a.at < b.at; });
+            if (c.takes.size() < 2 || c.comp.empty()) { c.takes.clear(); c.comp.clear(); }
+            else c.comp.front().at = 0.0;
+            c.unedited = cj["unedited"].string("");
+            if (!c.unedited.empty())
+                for (const auto& ej : cj["noteEdits"].items()) {
+                    NoteEdit e;
+                    e.at = clampd(ej["at"].number(), 0.0, 1e6);
+                    e.shiftCents = clampd(ej["cents"].number(), -2400.0, 2400.0);
+                    e.flatten = clampd(ej["flatten"].number(), 0.0, 1.0);
+                    e.vibrato = clampd(ej["vibrato"].number(1.0), 0.0, 3.0);
+                    e.gainDb = clampd(ej["db"].number(), -30.0, 12.0);
+                    c.noteEdits.push_back(e);
+                }
             t.clips.push_back(std::move(c));
         }
         for (const auto& m : tj.members())

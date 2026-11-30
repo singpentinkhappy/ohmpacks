@@ -1,0 +1,631 @@
+#include "VocalEditors.h"
+
+#include "Theme.h"
+
+#include "ohm/Takes.h"
+#include "ohm/Vocal.h"
+
+#include <cmath>
+#include <map>
+#include <set>
+
+namespace vocaleditors {
+
+namespace {
+
+std::vector<juce::Component::SafePointer<juce::DialogWindow>>& windows()
+{
+    static std::vector<juce::Component::SafePointer<juce::DialogWindow>> w;
+    return w;
+}
+
+void launch(juce::Component* content, const juce::String& title)
+{
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned(content);
+    o.dialogTitle = title;
+    o.dialogBackgroundColour = theme::bg;
+    o.escapeKeyTriggersCloseButton = true;
+    o.useNativeTitleBar = true;
+    o.resizable = true;
+    if (auto* w = o.launchAsync()) {
+        w->setResizeLimits(640, 300, 4000, 2400);
+        windows().push_back(w);
+    }
+}
+
+void warn(const juce::String& title, const juce::String& message)
+{
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                     .withTitle(title).withMessage(message).withButton("OK"), nullptr);
+}
+
+juce::Colour takeColour(int take)
+{
+    const auto& c = ohm::trackColours();
+    return theme::fromHex(c[static_cast<size_t>(take + 2) % c.size()]);
+}
+
+// Draws a file's waveform overview between `fromSec` and `toSec` into `box`.
+void drawWave(juce::Graphics& g, Session& s, const std::string& file, double fromSec, double toSec, juce::Rectangle<float> box)
+{
+    const auto& peaks = s.overview(file);
+    const auto it = s.pool.find(file);
+    if (peaks.empty() || it == s.pool.end() || !it->second) return;
+    const double sr = it->second->sampleRate;
+    const float mid = box.getCentreY(), half = box.getHeight() * 0.45f;
+    const double perPx = (toSec - fromSec) / std::max(1.0f, box.getWidth());
+    for (int px = 0; px < static_cast<int>(box.getWidth()); ++px) {
+        const double sec = fromSec + px * perPx;
+        if (sec < 0) continue;
+        const size_t bin = static_cast<size_t>(sec * sr / 256.0);
+        if (bin >= peaks.size()) break;
+        const float a = std::min(1.0f, peaks[bin]) * half;
+        g.drawVerticalLine(static_cast<int>(box.getX()) + px, mid - a, mid + a + 1);
+    }
+}
+
+// ------------------------------------------------------------------ takes
+
+class TakesEditor final : public juce::Component, private juce::ChangeListener, private juce::Timer {
+public:
+    TakesEditor(Session& s, int track, int clipIdx) : session(s), clipIndex(clipIdx)
+    {
+        trackId = session.project.tracks[static_cast<size_t>(track)].id;
+        best.setTooltip("Pick the best take for every phrase: in tune with the song's scale, complete and not clipped. Cuts go in the pauses.");
+        best.onClick = [this] {
+            if (const int t = trackIndex(); t >= 0) session.applyBestTakes(t, clipIndex);
+        };
+        play.onClick = [this] {
+            const auto* c = clip();
+            if (!c) return;
+            if (!session.engine.isPlaying()) session.setPosition(c->start);
+            session.togglePlay();
+        };
+        hint.setText("Drag across a take to use it there. Click a part of a take to use it for that part. Shift = no grid. Right-click a take to delete it.",
+                     juce::dontSendNotification);
+        hint.setColour(juce::Label::textColourId, theme::mute);
+        hint.setFont(juce::FontOptions(12.0f));
+        for (auto* b : {&best, &play}) { b->setWantsKeyboardFocus(false); addAndMakeVisible(*b); }
+        addAndMakeVisible(hint);
+        session.addChangeListener(this);
+        startTimerHz(30);
+        setSize(980, kTop + kLane * static_cast<int>(std::max<size_t>(2, clipTakes())) + 52);
+    }
+    ~TakesEditor() override { session.removeChangeListener(this); }
+
+    void resized() override
+    {
+        auto top = getLocalBounds().removeFromTop(40).reduced(8, 6);
+        best.setBounds(top.removeFromLeft(110));
+        top.removeFromLeft(6);
+        play.setBounds(top.removeFromLeft(90));
+        top.removeFromLeft(10);
+        hint.setBounds(top);
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        g.fillAll(theme::bg);
+        const auto* c = clip();
+        play.setButtonText(session.engine.isPlaying() ? "Stop" : "Play");
+        if (!c || !c->isComped()) {
+            best.setEnabled(false);
+            g.setColour(theme::mute);
+            g.setFont(juce::FontOptions(14.0f));
+            g.drawText("This clip has one take. Record again over it to add takes.", getLocalBounds().withTrimmedTop(40), juce::Justification::centred);
+            return;
+        }
+        best.setEnabled(true);
+        const double spb = 60.0 / session.project.bpm;
+        g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+        for (size_t k = 0; k < c->takes.size(); ++k) {
+            const auto lane = laneBounds(static_cast<int>(k));
+            const auto col = takeColour(static_cast<int>(k));
+            g.setColour(theme::panel);
+            g.fillRect(lane);
+            g.setColour(col);
+            g.drawText("Take " + juce::String(k + 1), lane.withWidth(kLeft).reduced(8, 0), juce::Justification::centredLeft);
+            const auto wave = lane.withTrimmedLeft(kLeft).reduced(0, 4);
+            // Parts of this take that are in the comp.
+            for (const auto& p : ohm::compPlays(*c, session.project.bpm)) {
+                if (p.take != static_cast<int>(k)) continue;
+                const float x0 = xAt(std::max(0.0, p.from)), x1 = xAt(std::min(c->length, p.to));
+                g.setColour(col.withAlpha(0.22f));
+                g.fillRect(juce::Rectangle<float>(x0, wave.getY(), x1 - x0, wave.getHeight()));
+            }
+            g.setColour(theme::mute.withAlpha(0.6f));
+            drawWave(g, session, c->takes[k].file, c->takes[k].offset, c->takes[k].offset + c->length * spb, wave);
+            juce::RectangleList<int> used;
+            for (const auto& p : ohm::compPlays(*c, session.project.bpm)) {
+                if (p.take != static_cast<int>(k)) continue;
+                const float x0 = xAt(std::max(0.0, p.from)), x1 = xAt(std::min(c->length, p.to));
+                used.add(juce::Rectangle<float>(x0, wave.getY(), x1 - x0, wave.getHeight()).toNearestInt());
+            }
+            if (!used.isEmpty()) { // the parts in the comp, in colour
+                g.saveState();
+                g.reduceClipRegion(used);
+                g.setColour(col);
+                drawWave(g, session, c->takes[k].file, c->takes[k].offset, c->takes[k].offset + c->length * spb, wave);
+                g.restoreState();
+            }
+            if (dragLane == static_cast<int>(k)) {
+                const float a = xAt(std::min(dragFrom, dragTo)), b = xAt(std::max(dragFrom, dragTo));
+                g.setColour(theme::ink.withAlpha(0.25f));
+                g.fillRect(juce::Rectangle<float>(a, wave.getY(), std::max(1.0f, b - a), wave.getHeight()));
+            }
+        }
+        // The comp: which take plays where.
+        const auto comp = compBounds();
+        g.setColour(theme::panel2);
+        g.fillRect(comp);
+        g.setColour(theme::ink);
+        g.drawText("Comp", comp.withWidth(kLeft).reduced(8, 0), juce::Justification::centredLeft);
+        g.setFont(juce::FontOptions(12.0f));
+        for (size_t i = 0; i < c->comp.size(); ++i) {
+            const double from = c->comp[i].at, to = i + 1 < c->comp.size() ? c->comp[i + 1].at : c->length;
+            const juce::Rectangle<float> r(xAt(from), comp.getY() + 4, xAt(to) - xAt(from), comp.getHeight() - 8);
+            g.setColour(takeColour(c->comp[i].take).withAlpha(0.8f));
+            g.fillRoundedRectangle(r.reduced(1, 0), 3);
+            g.setColour(theme::bg);
+            g.drawText(juce::String(c->comp[i].take + 1), r, juce::Justification::centred);
+        }
+        // Playhead.
+        const double beat = session.engine.position() - c->start;
+        if (beat >= 0 && beat <= c->length) {
+            g.setColour(theme::red);
+            g.drawVerticalLine(static_cast<int>(xAt(beat)), static_cast<float>(kTop), static_cast<float>(comp.getBottom()));
+        }
+    }
+
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        const auto* c = clip();
+        dragLane = -1;
+        if (!c || !c->isComped()) return;
+        const int lane = laneAt(e.position);
+        if (lane < 0) return;
+        if (e.mods.isPopupMenu()) {
+            juce::PopupMenu m;
+            m.addItem(1, "Delete Take " + juce::String(lane + 1));
+            m.showMenuAsync(juce::PopupMenu::Options(), [this, lane](int r) {
+                if (r == 1) if (const int t = trackIndex(); t >= 0) session.removeTake(t, clipIndex, lane);
+            });
+            return;
+        }
+        dragLane = lane;
+        dragFrom = dragTo = beatAt(e.position.x);
+        repaint();
+    }
+    void mouseDrag(const juce::MouseEvent& e) override
+    {
+        if (dragLane < 0) return;
+        dragTo = beatAt(e.position.x);
+        if (!e.mods.isShiftDown()) {
+            dragFrom = ohm::snapBeat(dragFrom, session.grid);
+            dragTo = ohm::snapBeat(dragTo, session.grid);
+        }
+        repaint();
+    }
+    void mouseUp(const juce::MouseEvent& e) override
+    {
+        const auto* c = clip();
+        const int t = trackIndex();
+        const int lane = dragLane;
+        dragLane = -1;
+        if (!c || t < 0 || lane < 0) { repaint(); return; }
+        if (e.getDistanceFromDragStart() < 4) {
+            // A click: this take for the comp part under the mouse.
+            const double at = beatAt(e.position.x);
+            double from = 0, to = c->length;
+            for (size_t i = 0; i < c->comp.size(); ++i) {
+                const double end = i + 1 < c->comp.size() ? c->comp[i + 1].at : c->length;
+                if (at >= c->comp[i].at && at < end) { from = c->comp[i].at; to = end; break; }
+            }
+            session.swipeTake(t, clipIndex, from, to, lane);
+        } else {
+            session.swipeTake(t, clipIndex, std::min(dragFrom, dragTo), std::max(dragFrom, dragTo), lane);
+        }
+        repaint();
+    }
+
+private:
+    static constexpr int kLeft = 86, kLane = 64, kTop = 46;
+    size_t clipTakes() const { const auto* c = clip(); return c ? c->takes.size() : 0; }
+    int trackIndex() const { return session.project.indexOf(trackId); }
+    const ohm::AudioClip* clip() const
+    {
+        const int t = trackIndex();
+        if (t < 0) return nullptr;
+        const auto& clips = session.project.tracks[static_cast<size_t>(t)].clips;
+        return clipIndex >= 0 && clipIndex < static_cast<int>(clips.size()) ? &clips[static_cast<size_t>(clipIndex)] : nullptr;
+    }
+    juce::Rectangle<float> laneBounds(int k) const
+    {
+        return {4.0f, static_cast<float>(kTop + k * kLane), static_cast<float>(getWidth() - 8), static_cast<float>(kLane - 4)};
+    }
+    juce::Rectangle<float> compBounds() const
+    {
+        return {4.0f, static_cast<float>(kTop + static_cast<int>(clipTakes()) * kLane + 6), static_cast<float>(getWidth() - 8), 34.0f};
+    }
+    int laneAt(juce::Point<float> p) const
+    {
+        for (int k = 0; k < static_cast<int>(clipTakes()); ++k) if (laneBounds(k).contains(p)) return p.x >= kLeft ? k : -1;
+        return -1;
+    }
+    float xAt(double beat) const
+    {
+        const auto* c = clip();
+        const double len = c ? c->length : 1.0;
+        return kLeft + 4 + static_cast<float>(beat / len) * static_cast<float>(getWidth() - kLeft - 12);
+    }
+    double beatAt(float x) const
+    {
+        const auto* c = clip();
+        const double len = c ? c->length : 1.0;
+        return std::clamp((x - kLeft - 4) / std::max(1.0f, static_cast<float>(getWidth() - kLeft - 12)) * len, 0.0, len);
+    }
+    void changeListenerCallback(juce::ChangeBroadcaster*) override { repaint(); }
+    void timerCallback() override { if (session.engine.isPlaying()) repaint(); }
+
+    Session& session;
+    std::string trackId;
+    int clipIndex;
+    juce::TextButton best{"Best Takes"}, play{"Play"};
+    juce::Label hint;
+    int dragLane = -1;
+    double dragFrom = 0, dragTo = 0;
+};
+
+// ------------------------------------------------------------------ pitch editor
+
+class PitchEditor final : public juce::Component {
+public:
+    PitchEditor(Session& s, int track, int clipIdx, Session::PitchEdit data) : session(s), clipIndex(clipIdx), pe(std::move(data))
+    {
+        trackId = session.project.tracks[static_cast<size_t>(track)].id;
+        steps = ohm::scaleStepsCents(session.tuning(), session.project.key);
+        rootCents = 1200.0 * std::log2(session.tuning().frequency(0, session.project.key, 0) / 440.0);
+        // A name for every scale step: the tuning's own degree names (Kepatihan numbers...)
+        // or the nearest Western note.
+        const auto& tun = session.tuning();
+        const int perOctave = std::max(1, tun.notesPerOctave());
+        for (int deg = -6 * perOctave; deg <= 6 * perOctave; ++deg) {
+            const double hz = tun.frequency(deg, session.project.key, 0);
+            if (hz < 30.0 || hz > 4000.0) continue;
+            const int d = ((deg % perOctave) + perOctave) % perOctave;
+            juce::String name;
+            if (static_cast<int>(tun.degreeNames.size()) == perOctave) {
+                const int oct = (deg - d) / perOctave;
+                name = theme::utf8(tun.degreeNames[static_cast<size_t>(d)]) + (oct > 0 ? juce::String::repeatedString("'", oct) : juce::String::repeatedString(",", -oct));
+            } else {
+                name = juce::MidiMessage::getMidiNoteName(juce::roundToInt(69.0 + 12.0 * std::log2(hz / 440.0)), true, true, 4);
+            }
+            labels.push_back({1200.0 * std::log2(hz / 440.0), name});
+        }
+        // The view: every note, with a scale step of room above and below.
+        lo = 1e9; hi = -1e9;
+        for (const auto& n : pe.notes) { lo = std::min(lo, n.cents); hi = std::max(hi, n.cents); }
+        lo -= 400; hi += 400;
+        recompute();
+
+        auto button = [this](juce::TextButton& b, const char* tip, std::function<void()> f) {
+            b.setTooltip(tip);
+            b.setWantsKeyboardFocus(false);
+            b.onClick = std::move(f);
+            addAndMakeVisible(b);
+        };
+        button(snap, "Move the selected notes (or all) onto the nearest step of the song's scale", [this] { snapToScale(); });
+        button(flatten, "Remove the slow pitch drift inside the selected notes (vibrato stays)", [this] {
+            bool any = false;
+            for (int i : targets()) any = any || pe.edits[static_cast<size_t>(i)].flatten < 0.5;
+            for (int i : targets()) pe.edits[static_cast<size_t>(i)].flatten = any ? 1.0 : 0.0;
+            changed();
+        });
+        button(quieter, "Turn the selected notes down 3 dB", [this] { for (int i : targets()) pe.edits[static_cast<size_t>(i)].gainDb -= 3; changed(); });
+        button(louder, "Turn the selected notes up 3 dB", [this] { for (int i : targets()) pe.edits[static_cast<size_t>(i)].gainDb += 3; changed(); });
+        button(reset, "Undo every change on the selected notes", [this] {
+            for (int i : targets()) { const double at = pe.edits[static_cast<size_t>(i)].at; pe.edits[static_cast<size_t>(i)] = {}; pe.edits[static_cast<size_t>(i)].at = at; }
+            changed();
+        });
+        button(apply, "Render the edits into the clip (you can keep editing)", [this] { applyNow(); });
+        vibrato.addItemList({"Vibrato: none", "Vibrato: half", "Vibrato: as sung", "Vibrato: deeper", "Vibrato: double"}, 1);
+        vibrato.setSelectedItemIndex(2, juce::dontSendNotification);
+        vibrato.onChange = [this] {
+            static constexpr double amounts[] = {0.0, 0.5, 1.0, 1.5, 2.0};
+            const int i = vibrato.getSelectedItemIndex();
+            if (i < 0) return;
+            for (int n : targets()) pe.edits[static_cast<size_t>(n)].vibrato = amounts[i];
+            changed();
+        };
+        vibrato.setWantsKeyboardFocus(false);
+        addAndMakeVisible(vibrato);
+        status.setColour(juce::Label::textColourId, theme::mute);
+        status.setFont(juce::FontOptions(12.0f));
+        addAndMakeVisible(status);
+        setWantsKeyboardFocus(true);
+        updateStatus();
+        setSize(1040, 560);
+    }
+
+    void resized() override
+    {
+        auto top = getLocalBounds().removeFromTop(40).reduced(8, 6);
+        for (auto* b : {&snap, &flatten}) { b->setBounds(top.removeFromLeft(118)); top.removeFromLeft(6); }
+        vibrato.setBounds(top.removeFromLeft(150));
+        top.removeFromLeft(6);
+        for (auto* b : {&quieter, &louder}) { b->setBounds(top.removeFromLeft(64)); top.removeFromLeft(6); }
+        reset.setBounds(top.removeFromLeft(70));
+        apply.setBounds(top.removeFromRight(90));
+        status.setBounds(getLocalBounds().removeFromBottom(24).reduced(8, 2));
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        g.fillAll(theme::bg);
+        const auto area = plotArea();
+        g.setColour(theme::panel);
+        g.fillRect(area);
+        // Scale steps; the key's root in every octave stands out.
+        g.setFont(juce::FontOptions(10.0f));
+        for (double st : steps) {
+            if (st < lo || st > hi) continue;
+            const float y = yAt(st);
+            const double rel = std::fmod(std::fmod(st - rootCents, 1200.0) + 1200.0, 1200.0);
+            const bool root = rel < 1.0 || rel > 1199.0;
+            g.setColour(theme::line.withAlpha(root ? 1.0f : 0.55f));
+            g.drawHorizontalLine(static_cast<int>(y), area.getX(), area.getRight());
+        }
+        for (const auto& [cents, name] : labels) {
+            if (cents < lo || cents > hi) continue;
+            g.setColour(theme::mute);
+            g.drawText(name, juce::Rectangle<float>(area.getX() + 3, yAt(cents) - 12, 40, 11), juce::Justification::left);
+        }
+        // One line per second.
+        g.setColour(theme::mute);
+        for (int sec = static_cast<int>(std::ceil(pe.offset)); sec <= pe.offset + pe.seconds; ++sec) {
+            const float x = xAt(sec);
+            g.setColour(theme::line.withAlpha(0.6f));
+            g.drawVerticalLine(static_cast<int>(x), area.getY(), area.getBottom());
+            g.setColour(theme::mute);
+            g.drawText(juce::String(sec - pe.offset, 0) + " s", juce::Rectangle<float>(x + 2, area.getBottom() - 14, 40, 12), juce::Justification::left);
+        }
+        // Blobs.
+        for (size_t i = 0; i < pe.notes.size(); ++i) {
+            const auto r = blob(static_cast<int>(i));
+            if (!r.intersects(area)) continue;
+            const auto& e = pe.edits[i];
+            const bool sel = selected.count(static_cast<int>(i)) > 0;
+            const auto col = sel ? theme::brass : theme::ink;
+            g.setColour(col.withAlpha(e.isNeutral() ? 0.22f : 0.38f));
+            g.fillRoundedRectangle(r, 5);
+            g.setColour(col.withAlpha(0.9f));
+            g.drawRoundedRectangle(r, 5, e.flatten > 0.5 ? 2.0f : 1.0f);
+        }
+        // Pitch: as sung (faint) and as edited.
+        auto curve = [&](bool edited, juce::Colour col, float thickness) {
+            juce::Path path;
+            bool open = false;
+            for (size_t f = 0; f < pe.pitch.hz.size(); ++f) {
+                const double t = static_cast<double>(f) * pe.pitch.hopSeconds;
+                if (t < pe.offset || t > pe.offset + pe.seconds || pe.pitch.hz[f] <= 0) { open = false; continue; }
+                double c = 1200.0 * std::log2(pe.pitch.hz[f] / 440.0);
+                if (edited && f < curves.ratios.size()) c += 1200.0 * std::log2(curves.ratios[f]);
+                const juce::Point<float> pt(xAt(t), yAt(c));
+                if (open) path.lineTo(pt); else path.startNewSubPath(pt);
+                open = true;
+            }
+            g.setColour(col);
+            g.strokePath(path, juce::PathStrokeType(thickness));
+        };
+        curve(false, theme::mute.withAlpha(0.35f), 1.0f);
+        curve(true, theme::green, 1.6f);
+        g.setColour(theme::line);
+        g.drawRect(area);
+    }
+
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        grabKeyboardFocus();
+        const int hit = noteAt(e.position);
+        dragging = false;
+        if (hit < 0) { if (!e.mods.isShiftDown()) selected.clear(); updateStatus(); repaint(); return; }
+        if (e.mods.isShiftDown()) { if (!selected.erase(hit)) selected.insert(hit); }
+        else if (!selected.count(hit)) selected = {hit};
+        dragNote = hit;
+        dragStart.clear();
+        for (int i : selected) dragStart[i] = pe.edits[static_cast<size_t>(i)].shiftCents;
+        updateStatus();
+        repaint();
+    }
+    void mouseDrag(const juce::MouseEvent& e) override
+    {
+        if (dragNote < 0 || !selected.count(dragNote)) return;
+        dragging = true;
+        const double cents = -e.getDistanceFromDragStartY() / pxPerCent();
+        // Snap by the grabbed note: the others move by the same amount.
+        double moved = dragStart[dragNote] + cents;
+        if (!e.mods.isAltDown()) moved = nearestStep(pe.notes[static_cast<size_t>(dragNote)].cents + moved) - pe.notes[static_cast<size_t>(dragNote)].cents;
+        const double delta = moved - dragStart[dragNote];
+        for (int i : selected) pe.edits[static_cast<size_t>(i)].shiftCents = dragStart[i] + delta;
+        changed();
+    }
+    void mouseUp(const juce::MouseEvent&) override { dragNote = -1; }
+    void mouseDoubleClick(const juce::MouseEvent& e) override
+    {
+        const int hit = noteAt(e.position);
+        if (hit < 0) return;
+        auto& ed = pe.edits[static_cast<size_t>(hit)];
+        ed.flatten = ed.flatten > 0.5 ? 0.0 : 1.0;
+        changed();
+    }
+    bool keyPressed(const juce::KeyPress& k) override
+    {
+        if (k == juce::KeyPress('a', juce::ModifierKeys::commandModifier, 0)) {
+            for (size_t i = 0; i < pe.notes.size(); ++i) selected.insert(static_cast<int>(i));
+            updateStatus();
+            repaint();
+            return true;
+        }
+        const bool up = k.getKeyCode() == juce::KeyPress::upKey, down = k.getKeyCode() == juce::KeyPress::downKey;
+        if ((up || down) && !selected.empty()) {
+            for (int i : selected) { // one scale step (or 10 cents with Alt)
+                auto& ed = pe.edits[static_cast<size_t>(i)];
+                const double now = pe.notes[static_cast<size_t>(i)].cents + ed.shiftCents;
+                if (k.getModifiers().isAltDown()) ed.shiftCents += up ? 10 : -10;
+                else ed.shiftCents = stepFrom(now, up ? 1 : -1) - pe.notes[static_cast<size_t>(i)].cents;
+            }
+            changed();
+            return true;
+        }
+        return false;
+    }
+
+    bool applyNow()
+    {
+        const int t = session.project.indexOf(trackId);
+        juce::String err;
+        if (t < 0 || !session.applyPitchEdit(t, clipIndex, pe, err)) {
+            if (err.isNotEmpty()) warn("Pitch Editor", err);
+            return false;
+        }
+        status.setText("Applied. Play the song to hear it; you can keep editing.", juce::dontSendNotification);
+        return true;
+    }
+
+private:
+    juce::Rectangle<float> plotArea() const { return getLocalBounds().withTrimmedTop(44).withTrimmedBottom(26).reduced(8, 0).toFloat(); }
+    double pxPerCent() const { return plotArea().getHeight() / std::max(1.0, hi - lo); }
+    float yAt(double cents) const { const auto a = plotArea(); return a.getBottom() - static_cast<float>((cents - lo) * pxPerCent()); }
+    float xAt(double seconds) const
+    {
+        const auto a = plotArea();
+        return a.getX() + static_cast<float>((seconds - pe.offset) / std::max(0.01, pe.seconds)) * a.getWidth();
+    }
+    juce::Rectangle<float> blob(int i) const
+    {
+        const auto& n = pe.notes[static_cast<size_t>(i)];
+        const auto& e = pe.edits[static_cast<size_t>(i)];
+        const float x0 = xAt(static_cast<double>(n.begin) * pe.pitch.hopSeconds), x1 = xAt(static_cast<double>(n.end) * pe.pitch.hopSeconds);
+        const float h = std::clamp(12.0f + static_cast<float>(e.gainDb) * 0.8f, 4.0f, 24.0f);
+        return {x0, yAt(n.cents + e.shiftCents) - h / 2, std::max(3.0f, x1 - x0), h};
+    }
+    int noteAt(juce::Point<float> p) const
+    {
+        for (int i = static_cast<int>(pe.notes.size()); i-- > 0;) if (blob(i).expanded(0, 4).contains(p)) return i;
+        return -1;
+    }
+    double nearestStep(double cents) const
+    {
+        if (steps.empty()) return cents;
+        const auto it = std::lower_bound(steps.begin(), steps.end(), cents);
+        if (it == steps.end()) return steps.back();
+        if (it == steps.begin()) return *it;
+        return (*it - cents) < (cents - *(it - 1)) ? *it : *(it - 1);
+    }
+    double stepFrom(double cents, int dir) const
+    {
+        const double here = nearestStep(cents);
+        const auto it = std::lower_bound(steps.begin(), steps.end(), here - 0.5);
+        if (it == steps.end()) return cents;
+        const long i = std::clamp(static_cast<long>(it - steps.begin()) + dir, 0L, static_cast<long>(steps.size()) - 1);
+        return steps[static_cast<size_t>(i)];
+    }
+    std::vector<int> targets() const
+    {
+        std::vector<int> v(selected.begin(), selected.end());
+        if (v.empty()) for (size_t i = 0; i < pe.notes.size(); ++i) v.push_back(static_cast<int>(i));
+        return v;
+    }
+    void snapToScale()
+    {
+        for (int i : targets()) {
+            auto& ed = pe.edits[static_cast<size_t>(i)];
+            const double c = pe.notes[static_cast<size_t>(i)].cents;
+            ed.shiftCents = nearestStep(c + ed.shiftCents) - c;
+        }
+        changed();
+    }
+    void recompute() { curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits); }
+    void changed()
+    {
+        recompute();
+        updateStatus();
+        repaint();
+    }
+    void updateStatus()
+    {
+        juce::String s;
+        if (selected.size() == 1) {
+            const int i = *selected.begin();
+            const auto& n = pe.notes[static_cast<size_t>(i)];
+            const auto& e = pe.edits[static_cast<size_t>(i)];
+            const double now = n.cents + e.shiftCents;
+            const double off = now - nearestStep(now);
+            s << "Note " << (i + 1) << theme::dot << (std::fabs(off) < 3 ? juce::String("on the scale")
+                                                                    : juce::String(juce::roundToInt(std::abs(off))) + " cents " + (off > 0 ? "above" : "below") + " the scale");
+            if (std::fabs(e.shiftCents) > 0.5) s << theme::dot << "moved " << (e.shiftCents > 0 ? "+" : "") << juce::String(juce::roundToInt(e.shiftCents)) << " cents";
+            if (e.flatten > 0.5) s << theme::dot << "drift flattened";
+            if (std::fabs(e.vibrato - 1.0) > 0.01) s << theme::dot << "vibrato x" << juce::String(e.vibrato, 1);
+            if (std::fabs(e.gainDb) > 0.01) s << theme::dot << (e.gainDb > 0 ? "+" : "") << juce::String(juce::roundToInt(e.gainDb)) << " dB";
+        } else if (selected.size() > 1) {
+            s << selected.size() << " notes selected. Drag to move them together; the buttons change all of them.";
+        } else {
+            s << pe.notes.size() << " notes. Drag a note to move it (snaps to the scale, Alt = free), double-click to flatten its drift, "
+              << "Up/Down = one scale step. The buttons work on the selected notes, or on all when none is selected.";
+        }
+        status.setText(s, juce::dontSendNotification);
+    }
+
+    Session& session;
+    std::string trackId;
+    int clipIndex;
+    Session::PitchEdit pe;
+    ohm::NoteEditCurves curves;
+    std::vector<double> steps;
+    std::vector<std::pair<double, juce::String>> labels;
+    double rootCents = 0, lo = -1200, hi = 1200;
+    std::set<int> selected;
+    std::map<int, double> dragStart;
+    int dragNote = -1;
+    bool dragging = false;
+    juce::TextButton snap{"Snap to Scale"}, flatten{"Flatten Drift"}, quieter{"-3 dB"}, louder{"+3 dB"}, reset{"Reset"}, apply{"Apply"};
+    juce::ComboBox vibrato;
+    juce::Label status;
+};
+
+} // namespace
+
+void openTakes(Session& session, int track, int clip)
+{
+    const auto& t = session.project.tracks[static_cast<size_t>(track)];
+    launch(new TakesEditor(session, track, clip), "Takes" + theme::dot + theme::utf8(t.name));
+}
+
+void openPitchEditor(Session& session, int track, int clip)
+{
+    juce::String err;
+    auto editor = makePitchEditor(session, track, clip, err);
+    if (!editor) { warn("Pitch Editor", err.isNotEmpty() ? err : juce::String("This clip cannot be edited.")); return; }
+    launch(editor.release(), "Pitch Editor" + theme::dot + theme::utf8(session.project.tracks[static_cast<size_t>(track)].name));
+}
+
+void closeAll()
+{
+    for (auto& w : windows()) if (w != nullptr) delete w.getComponent();
+    windows().clear();
+}
+
+std::unique_ptr<juce::Component> makeTakesEditor(Session& session, int track, int clip)
+{
+    return std::make_unique<TakesEditor>(session, track, clip);
+}
+
+std::unique_ptr<juce::Component> makePitchEditor(Session& session, int track, int clip, juce::String& error)
+{
+    Session::PitchEdit pe;
+    if (!session.beginPitchEdit(track, clip, pe, error)) return nullptr;
+    return std::make_unique<PitchEditor>(session, track, clip, std::move(pe));
+}
+
+} // namespace vocaleditors
