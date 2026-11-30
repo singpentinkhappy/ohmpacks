@@ -322,10 +322,7 @@ void Voice::start(const VoiceStart& s)
             f1_.set(freq_ * 2.0, 2.0, sr_);
             break;
         case SoundEngine::Voice:
-            adsr(0.06, 0.2, 0.9f, 0.2);
-            f1_.set(800.0 * in.formantShift, 8.0, sr_);
-            f2_.set(1150.0 * in.formantShift, 9.0, sr_);
-            f3_.set(2900.0 * in.formantShift, 10.0, sr_);
+            startSing(s);
             break;
         case SoundEngine::Noise:
             adsr(0.3, 0.5, 0.8f, 0.8);
@@ -432,6 +429,7 @@ void Voice::release() noexcept
     if (inst_ && inst_->engine == SoundEngine::Pluck) feedback_ *= 0.97f; // fingers damp the string
     if (inst_ && (inst_->engine == SoundEngine::Bar || inst_->engine == SoundEngine::Gong)) setModeDecays(inst_->damp); // hand on the bar
     fenv_.stage = 2;
+    relAt_ = t_;
 }
 
 float Voice::envNext() noexcept
@@ -621,9 +619,11 @@ void Voice::render(float* out, int n) noexcept
             }
             break;
         }
-        case SoundEngine::Flute:
-        case SoundEngine::Voice: {
-            const bool flute = in.engine == SoundEngine::Flute;
+        case SoundEngine::Voice:
+            renderSing(out, n);
+            break;
+        case SoundEngine::Flute: {
+            const bool flute = true;
             const double vr = (flute ? 5.0 : in.vibratoRate) / sr_;
             const double depth = flute ? 0.006 : in.vibratoDepth;
             const int64_t vibStart = static_cast<int64_t>(0.25 * sr_);
@@ -685,6 +685,145 @@ void Voice::render(float* out, int n) noexcept
             }
             break;
         }
+    }
+}
+
+// ---- singing voice ---------------------------------------------------------
+// A glottal source (band-limited pulse with spectral tilt, breath noise and slow
+// pitch drift) through five cascaded formant resonators that glide between the
+// phonemes of the syllable. Onset consonants sound at the start of the note, the
+// vowel holds, coda consonants sound when the note ends. Pitch carries the style:
+// legato glide from the previous note (luk), scoops, gregel/cengkok turns to the
+// upper neighbour, delayed vibrato.
+
+void Voice::startSing(const VoiceStart& s) noexcept
+{
+    const Instrument& in = *inst_;
+    prevHz_ = s.prevFrequency;
+    upperHz_ = s.upperFrequency > freq_ ? s.upperFrequency : freq_ * 1.122;
+    numOnset_ = numCoda_ = 0;
+    onsetLen_ = codaLen_ = 0;
+    relAt_ = -1;
+    vowel_ = Ph::A;
+    const Syllable& syl = s.syllable;
+    bool seen = false;
+    for (int k = 0; k < syl.count; ++k) {
+        const Ph p = syl.ph[static_cast<size_t>(k)];
+        if (!seen && isVowel(p)) { vowel_ = p; seen = true; continue; }
+        const int64_t len = static_cast<int64_t>(phonemeSound(p).ms * 0.001 * sr_ * (isVowel(p) ? 2.0 : 1.0));
+        if (!seen) { onset_[numOnset_++] = {p, len}; onsetLen_ += len; }
+        else { coda_[numCoda_++] = {p, std::max<int64_t>(len, static_cast<int64_t>(0.06 * sr_))}; codaLen_ += coda_[numCoda_ - 1].len; }
+    }
+    if (syl.count == 0) vowel_ = Ph::A;
+    // Start the formants on the first sound (legato notes start from their vowel).
+    const PhonemeSound& first = phonemeSound(numOnset_ > 0 ? onset_[0].ph : vowel_);
+    const float fs = in.formantShift;
+    const float f[5] = {first.f1 * fs, first.f2 * fs, first.f3 * fs, 3500.0f * fs, 4500.0f * fs};
+    const float b[5] = {first.b1, first.b2, first.b3, 250.0f, 300.0f};
+    for (int k = 0; k < 5; ++k) { fCur_[k] = f[k]; bCur_[k] = b[k]; fm_[k] = {}; }
+    for (double& ph : singPhase_) ph = 0.5 + 0.5 * noise();
+    tiltState_[0] = tiltState_[1] = tiltState_[2] = 0;
+    voiceAmp_ = 0; noiseAmp_2 = 0; driftCents_ = 0;
+    f2_ = {};
+    // Legato notes connect smoothly; others start with a short swell.
+    attackInc_ = 1.0f / static_cast<float>(std::max(1.0, (prevHz_ > 0 ? 0.012 : 0.03) * sr_));
+    holdCoeff_ = tau(0.1, sr_);
+    sustain_ = 0.92f;
+    releaseCoeff_ = t60(0.12 + static_cast<double>(codaLen_) / sr_, sr_);
+}
+
+void Voice::renderSing(float* out, int n) noexcept
+{
+    const Instrument& in = *inst_;
+    const float fs = in.formantShift;
+    const float smooth = tau(0.022, sr_);    // articulators move in about 20 ms
+    const float ampSmooth = tau(0.008, sr_);
+    const float tiltA = 1.0f - static_cast<float>(std::exp(-kTwoPi * (500.0 + 2000.0 * vel_) / sr_)); // louder = brighter
+    const int singers = std::clamp(in.singers, 1, 3);
+    const double upperCents = 1200.0 * std::log2(upperHz_ / freq_);
+    const double prevCents = prevHz_ > 0 ? std::clamp(1200.0 * std::log2(prevHz_ / freq_), -1200.0, 1200.0) : 0.0;
+    float target[5], targetB[5];
+    for (int i = 0; i < n && active_; ++i) {
+        // Which sound now: onset consonants, the vowel, or (after release) the coda.
+        Ph ph = vowel_;
+        double local = 0; // 0..1 through a consonant
+        if (relAt_ >= 0 && numCoda_ > 0) {
+            int64_t at = t_ - relAt_;
+            for (int k = 0; k < numCoda_; ++k) {
+                if (at < coda_[k].len) { ph = coda_[k].ph; local = static_cast<double>(at) / static_cast<double>(coda_[k].len); break; }
+                at -= coda_[k].len;
+                ph = Ph::None;
+            }
+        } else if (t_ < onsetLen_) {
+            int64_t at = t_;
+            for (int k = 0; k < numOnset_; ++k) {
+                if (at < onset_[k].len) { ph = onset_[k].ph; local = static_cast<double>(at) / static_cast<double>(onset_[k].len); break; }
+                at -= onset_[k].len;
+            }
+        }
+        const PhonemeSound& ps = phonemeSound(ph);
+        // Pitch (every 16 samples): glide or scoop, gregel turns, vibrato, drift.
+        if ((t_ & 15) == 0) {
+            const double sec = static_cast<double>(t_) / sr_;
+            double c = 0;
+            if (prevHz_ > 0) c += prevCents * std::exp(-sec / std::max(0.01f, in.portamento));
+            else c -= in.scoop * std::exp(-sec / 0.05);
+            if (in.gregel > 0)
+                for (int k = 0; k < std::max(1, in.gregelTurns); ++k) {
+                    const double t0 = 0.1 + 0.16 * k, len = 0.11;
+                    if (sec > t0 && sec < t0 + len) { const double x = std::sin(kPi * (sec - t0) / len); c += in.gregel * upperCents * x * x * (k == 0 ? 1.0 : 0.6); }
+                }
+            const double fade = std::clamp((sec - 0.22) / 0.3, 0.0, 1.0);
+            vibPhase_ += 16.0 * in.vibratoRate / sr_;
+            if (vibPhase_ >= 1.0) vibPhase_ -= 1.0;
+            c += 1200.0 * in.vibratoDepth * fade * std::sin(kTwoPi * vibPhase_);
+            driftCents_ += (3.0 * noise() - driftCents_) * 0.01;
+            pitchCents_ = c + driftCents_;
+            // Formant targets follow the sound.
+            target[0] = ps.f1 * fs; target[1] = ps.f2 * fs; target[2] = ps.f3 * fs; target[3] = 3500.0f * fs; target[4] = 4500.0f * fs;
+            targetB[0] = ps.b1; targetB[1] = ps.b2; targetB[2] = ps.b3; targetB[3] = 250.0f; targetB[4] = 300.0f;
+            if (ph == Ph::None || ph == Ph::Glottal) for (int k = 0; k < 5; ++k) { target[k] = fCur_[k]; targetB[k] = bCur_[k]; }
+            const float k16 = std::pow(smooth, 16.0f);
+            for (int k = 0; k < 5; ++k) {
+                fCur_[k] = target[k] + (fCur_[k] - target[k]) * k16;
+                bCur_[k] = targetB[k] + (bCur_[k] - targetB[k]) * k16;
+                const double r = std::exp(-kPi * bCur_[k] / sr_);
+                const double w = kTwoPi * std::min(static_cast<double>(fCur_[k]), sr_ * 0.45) / sr_;
+                fm_[k].b = static_cast<float>(2.0 * r * std::cos(w));
+                fm_[k].c = static_cast<float>(-r * r);
+                fm_[k].a = 1.0f - fm_[k].b - fm_[k].c;
+            }
+            if (ps.noise > 0 && ps.noiseHz > 0) f2_.set(ps.noiseHz * (0.85 + 0.15 * fs), ps.noiseQ, sr_);
+        }
+        // Source levels for this sound. Stops: closure, burst, then aspiration.
+        float voiceT = ps.voice, noiseT = ps.noise;
+        if (ph >= Ph::P && ph <= Ph::J) {
+            if (local < 0.6) noiseT = 0.0f;
+            else if (local < 0.75) noiseT = ps.noise * 1.6f;
+            else { noiseT = ps.noise * 0.5f; voiceT = isVoiced(ph) ? 0.8f : 0.0f; }
+        }
+        if (ph == Ph::R) voiceT *= 0.55f + 0.45f * static_cast<float>(std::cos(kTwoPi * 26.0 * static_cast<double>(t_) / sr_)); // trill
+        voiceAmp_ = voiceT + (voiceAmp_ - voiceT) * ampSmooth;
+        noiseAmp_2 = noiseT + (noiseAmp_2 - noiseT) * ampSmooth;
+
+        // Glottal source: band-limited pulse, tilted, with breath.
+        float src = 0;
+        const double hz = freq_ * std::exp2(pitchCents_ / 1200.0);
+        for (int v = 0; v < singers; ++v) {
+            const double det = singers == 1 ? 1.0 : std::exp2((v - 1) * 9.0 / 1200.0);
+            const double inc = hz * det / sr_;
+            const float pulse = saw(singPhase_[v], inc);
+            tiltState_[v] += tiltA * (pulse - tiltState_[v]);
+            src += tiltState_[v];
+        }
+        src /= static_cast<float>(singers);
+        const float breathNoise = noise() * in.breath * 0.35f * (singPhase_[0] < 0.5 ? 1.0f : 0.4f);
+        const float aspiration = ph == Ph::H || (ph >= Ph::P && ph <= Ph::J && noiseT > 0 && local > 0.75) ? noise() * noiseAmp_2 * 1.5f : 0.0f;
+        float x = src * voiceAmp_ + breathNoise * voiceAmp_ + aspiration;
+        for (auto& f : fm_) { const float y = f.a * x + f.b * f.y1 + f.c * f.y2; f.y2 = f.y1; f.y1 = y; x = y; }
+        float fric = 0;
+        if (noiseAmp_2 > 1e-4f && ph != Ph::H) { float lp, bp; f2_.process(noise(), lp, bp); fric = bp * noiseAmp_2 * 0.5f; }
+        out[i] += (x * 0.065f + fric * 0.15f) * (0.35f + 0.65f * vel_) * envNext();
     }
 }
 

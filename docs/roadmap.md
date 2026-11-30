@@ -5,7 +5,7 @@
 | 0 | Repo, core tuning + DSP, hello-audio app, CI for Windows/macOS/Linux | Done |
 | 1 | Core DAW: transport, tracks, regions, piano roll, mixer, recording, musical typing, draw music, undo, .ohm save/load | Done (1b added draw music, MIDI keyboards, selection, velocity lane, count-in, autosave) |
 | 2 | Instruments: sampler, synth engines, physical modelling for gamelan, tuning engine in every instrument, content packs | 2a done: physical models, gamelan tunings + Scala, sampler. 2b done: ensemble player (peking, bonang, imbal, kotekan, colotomy). 2c done: synth engines (analog, FM, wavetable, additive, granular), Capture Anything, content backlog (docs/content-backlog.md). Next: sampled content packs and the pack downloader |
-| 3 | Vocals: recording, comping, Vocal Fix (microtonal aware), text-to-singing styles | 3a done: Vocal Fix in the song's tuning (natural to hard), harmony, double. Next: text-to-singing (Indonesian Pop, Sinden), take lanes and comping, note-based pitch editor, vocal clean-up chain |
+| 3 | Vocals: recording, comping, Vocal Fix (microtonal aware), text-to-singing styles | 3a done: Vocal Fix in the song's tuning (natural to hard), harmony, double. 3b done: text-to-singing from lyrics (Indonesian spelling) with Pop, Sinden, Dangdut, Mawwal, Choir and Dalang styles. Next: take lanes and comping, note-based pitch editor, vocal clean-up chain, more languages and neural voices |
 | 4 | Effects, modulators, amp rig (hardware-style UI, neural captures, IR cabs) | |
 | 5 | AI composer, auto-arrange, autocorrection, mix and master assistants | |
 | 6 | iPad, Android tablet, phone layouts | |

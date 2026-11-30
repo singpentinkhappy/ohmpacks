@@ -5,6 +5,8 @@
 #include "ohm/Capture.h"
 #include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
+#include "ohm/Singing.h"
+#include "ohm/Synth.h"
 #include "ohm/Json.h"
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
@@ -550,6 +552,86 @@ static void testVocalFix()
     CHECK(err < 0.01 * ref);
 }
 
+static void testSinging()
+{
+    using ohm::Ph;
+    auto joined = [](const std::vector<std::string>& v) { std::string s; for (const auto& x : v) s += (s.empty() ? "" : " ") + x; return s; };
+    CHECK(joined(ohm::syllabify("Indonesia tanah airku")) == "In do ne si a ta nah a ir ku");
+    CHECK(joined(ohm::syllabify("bunga sungai, nyanyian - syair")) == "bu nga su ngai nya nyi an - sya ir");
+    CHECK(joined(ohm::syllabify("tembang gamelan")) == "tem bang ga me lan");
+    CHECK(joined(ohm::syllabify("in-stru-men")) == "in stru men");
+    const auto yang = ohm::phonemize("yang");
+    CHECK(yang.count == 3 && yang.ph[0] == Ph::Y && yang.ph[1] == Ph::A && yang.ph[2] == Ph::Ng);
+    const auto dak = ohm::phonemize("dak");
+    CHECK(dak.count == 3 && dak.ph[2] == Ph::Glottal);
+    CHECK(ohm::phonemize("ngai").ph[2] == Ph::Y);
+    CHECK(ohm::phonemize("me").ph[1] == Ph::Schwa && ohm::phonemize("m\xc3\xa9").ph[1] == Ph::E);
+    CHECK(ohm::phonemize("-").melisma && ohm::phonemize("").ph[0] == Ph::A);
+
+    const double sr = 48000.0;
+    auto sing = [&](const char* id, const char* syl, double hz, double seconds) {
+        ohm::Voice v;
+        v.prepare(sr);
+        ohm::VoiceStart s;
+        s.instrument = ohm::findInstrument(id);
+        s.frequency = hz;
+        s.velocity = 0.8f;
+        s.syllable = ohm::phonemize(syl);
+        s.gateSamples = static_cast<int64_t>(seconds * 0.8 * sr);
+        v.start(s);
+        std::vector<float> x(static_cast<size_t>(seconds * sr), 0.0f);
+        v.render(x.data(), static_cast<int>(x.size()));
+        return x;
+    };
+    // The sung pitch is the note (no vibrato on the pop voice in the first 200 ms after the scoop).
+    const auto la = sing("vpopm", "la", 196.0, 1.0);
+    const double f = estimatePitch(la, static_cast<size_t>(0.12 * sr), static_cast<size_t>(0.08 * sr), sr, 196.0);
+    CHECK(std::fabs(1200.0 * std::log2(f / 196.0)) < 15.0);
+    // Vowels have their colour: "i" has far more energy around 2-3.5 kHz (its high F2 and F3) than "u".
+    auto band = [&](const std::vector<float>& x, double lo, double hi) {
+        double e = 0;
+        const size_t from = static_cast<size_t>(0.2 * sr), len = 4096;
+        for (double fq = lo; fq <= hi; fq += 50.0) {
+            double re = 0, im = 0;
+            for (size_t i = 0; i < len; ++i) {
+                const double w = 0.5 - 0.5 * std::cos(6.283185307179586 * static_cast<double>(i) / len);
+                re += w * x[from + i] * std::cos(6.283185307179586 * fq * static_cast<double>(i) / sr);
+                im += w * x[from + i] * std::sin(6.283185307179586 * fq * static_cast<double>(i) / sr);
+            }
+            e += re * re + im * im;
+        }
+        return e;
+    };
+    const auto si = sing("vpopf", "si", 300.0, 0.8), su = sing("vpopf", "su", 300.0, 0.8);
+    CHECK(band(si, 2200, 3500) / band(si, 100, 1500) > 3.0 * band(su, 2200, 3500) / band(su, 100, 1500));
+    // "sa" starts with hiss: high-frequency noise before the vowel.
+    const auto sa = sing("vpopf", "sa", 300.0, 0.6);
+    auto hfRatio = [&](size_t from, size_t to) {
+        double hi = 0, all = 0;
+        for (size_t i = from + 1; i < to; ++i) { const double d = sa[i] - sa[i - 1]; hi += d * d; all += sa[i] * sa[i]; }
+        return hi / std::max(1e-12, all);
+    };
+    CHECK(hfRatio(static_cast<size_t>(0.03 * sr), static_cast<size_t>(0.09 * sr)) > 5.0 * hfRatio(static_cast<size_t>(0.3 * sr), static_cast<size_t>(0.4 * sr)));
+    // Sinden's gregel turns up towards the next scale step and back.
+    ohm::Voice v;
+    v.prepare(sr);
+    ohm::VoiceStart s;
+    s.instrument = ohm::findInstrument("sinden");
+    s.frequency = 300.0; s.upperFrequency = 345.0; s.velocity = 0.8f; s.syllable = ohm::phonemize("a"); s.gateSamples = static_cast<int64_t>(sr);
+    v.start(s);
+    std::vector<float> x(static_cast<size_t>(sr), 0.0f);
+    v.render(x.data(), static_cast<int>(x.size()));
+    ohm::AudioData a;
+    a.sampleRate = sr;
+    a.left = x;
+    const auto tr = ohm::trackPitch(a);
+    float top = 0;
+    for (double t = 0.1; t < 0.22; t += tr.hopSeconds) top = std::max(top, tr.hz[tr.frameAt(t)]);
+    CHECK(top > 320.0f && top < 360.0f);
+    const float settled = tr.hz[tr.frameAt(0.3)];
+    CHECK(std::fabs(1200.0 * std::log2(settled / 300.0)) < 40.0);
+}
+
 static void testSampler()
 {
     const double sr = 48000.0;
@@ -799,6 +881,7 @@ int main()
     testSampler();
     testCapture();
     testVocalFix();
+    testSinging();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

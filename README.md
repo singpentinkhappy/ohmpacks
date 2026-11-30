@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 3a (Vocal Fix)
+## Status: Phase 3b (text-to-singing)
 
 What the desktop app does now:
 
@@ -33,6 +33,12 @@ What the desktop app does now:
   models: a mallet strike excites tuned modes (harder = brighter), gongs bloom and bend in pitch,
   ombak beats around the true pitch, and a player's hand damps the bar on release. Pitch accuracy
   is tested to within 3 cents in Pelog and Slendro.
+- **Text-to-singing**: give a melody to a vocal instrument (Pop Vocal, Sinden, Dangdut Vocal, Mawwal,
+  Choir, Dalang Suluk), right-click the track > Lyrics... and type the words. They are split into
+  syllables (Bahasa Indonesia spelling, which also reads Javanese, Sundanese and Malay) and sung on the
+  notes: vowels, consonants, nasals and a rolled r from a formant voice. Each style sings its own way:
+  pop scoops and light vibrato, Sinden glides (luk) and turns to the next scale step (gregel), Dangdut
+  cengkok, all in the song's tuning. A - holds a vowel over the next note.
 - **Vocal Fix**: right-click a recorded vocal clip > Vocal Fix. It corrects pitch to the song's own
   scale (Pelog, Slendro, Maqam, Raga... not only 12-TET). Natural keeps vibrato and ornaments such as
   luk, gregel and cengkok; Hard Tune gives the robotic effect. The original take comes back with Undo.

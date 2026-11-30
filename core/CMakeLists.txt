@@ -9,7 +9,8 @@ add_library(ohm_core STATIC
     src/Editing.cpp
     src/Ensemble.cpp
     src/Capture.cpp
-    src/Vocal.cpp)
+    src/Vocal.cpp
+    src/Singing.cpp)
 
 target_include_directories(ohm_core PUBLIC include)
 target_compile_features(ohm_core PUBLIC cxx_std_20)

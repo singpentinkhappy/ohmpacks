@@ -58,6 +58,8 @@ public:
     bool vocalFix(int track, int clip, VocalFix style, juce::String& error);      // replaces the clip's audio
     bool addHarmony(int track, int clip, int scaleSteps, juce::String& error);    // new track under it
     bool doubleVocal(int track, int clip, juce::String& error);                  // new track under it
+    // Lyrics split into syllables and placed on the track's notes in time order (one undo step).
+    void setLyrics(int track, const std::string& text);
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();

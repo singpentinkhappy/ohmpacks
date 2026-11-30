@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <memory>
 
 namespace {
 int failures = 0;
@@ -27,7 +28,8 @@ int runSelfTest()
     juce::String err;
 
     {
-        Session a;
+        auto aOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& a = *aOwned;
         a.engine.prepare(48000.0, 512);
         check(a.project.tracks.size() == 4 && a.project.scale == "pelog", "demo song loads (Pelog gamelan)");
         a.addAudioTrack();
@@ -48,7 +50,8 @@ int runSelfTest()
         check(a.save(f, err), ("save .ohm " + err).toRawUTF8());
         check(f.getSize() > 1000 && !a.dirty, "file written, project clean");
 
-        Session b;
+        auto bOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& b = *bOwned;
         check(b.load(f, err), ("open .ohm " + err).toRawUTF8());
         check(b.project.toJson() == a.project.toJson(), "project round-trips exactly");
         auto it = b.pool.find("audio/rec-1.wav");
@@ -78,7 +81,8 @@ int runSelfTest()
         b.edit([](ohm::Project& p) { p.title = "Unsaved idea"; });
         b.autosave();
         check(autosave.existsAsFile(), "autosave writes unsaved work");
-        Session d;
+        auto dOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& d = *dOwned;
         check(d.recoverAutosave(err) && d.project.toJson() == b.project.toJson() && d.dirty && d.file == juce::File(),
               ("recovered song matches and still needs saving " + err).toRawUTF8());
         check(b.save(f, err) && !autosave.existsAsFile(), "a real save removes the autosave");
@@ -98,7 +102,8 @@ int runSelfTest()
         };
         juce::Array<juce::File> files{writeSine("Bowl C3 pp.wav", 130.81, 0.2f), writeSine("Bowl C3 ff.wav", 130.81, 0.7f),
                                       writeSine("Bowl G3 ff.wav", 196.0, 0.7f)};
-        Session s;
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
         juce::String why;
         check(s.createSampler(files, why), ("make a sampler from three files " + why).toRawUTF8());
         const ohm::SamplerDef* def = s.project.samplers.empty() ? nullptr : &s.project.samplers.back();
@@ -110,7 +115,8 @@ int runSelfTest()
         s.edit([](ohm::Project& p) { p.tracks.back().notes.push_back({0.0, 1.0, 0, 0.9, ""}); });
         const juce::File f = dir.getChildFile("sampler.ohm");
         check(s.save(f, why), ("save sampler song " + why).toRawUTF8());
-        Session r;
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
         check(r.load(f, why) && r.project.samplers.size() == s.project.samplers.size(), ("open sampler song " + why).toRawUTF8());
         const juce::File wav = dir.getChildFile("sampler.wav");
         check(r.exportWav(wav, why), ("export sampler song " + why).toRawUTF8());
@@ -143,7 +149,8 @@ int runSelfTest()
                 }
             if (w) w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
         }
-        Session s;
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
         juce::String why;
         const size_t before = s.project.tracks.size();
         check(s.captureFromFile(f, why), ("capture an instrument from a recording " + why).toRawUTF8());
@@ -162,7 +169,8 @@ int runSelfTest()
 
     {
         // Vocal Fix, harmony and double on a sung clip, in Pelog.
-        Session s;
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
         s.edit([](ohm::Project& p) { p.scale = "pelog"; p.key = 2; p.bpm = 120; });
         const auto steps = ohm::scaleStepsCents(ohm::projectTuning(s.project), s.project.key);
         const double target = steps[steps.size() / 2];
@@ -199,15 +207,31 @@ int runSelfTest()
         check(s.addHarmony(track, 0, 2, why) && s.doubleVocal(track, 0, why) && s.project.tracks.size() == before + 2,
               ("harmony and double added as new tracks " + why).toRawUTF8());
         const juce::File f = dir.getChildFile("vocal.ohm");
-        Session r;
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
         check(s.save(f, why) && r.load(f, why) && r.project.tracks.size() == s.project.tracks.size()
                   && r.pool.count(r.project.tracks.back().clips[0].file) == 1,
               ("vocal song with harmony and double saves and opens " + why).toRawUTF8());
     }
 
     {
+        // Lyrics typed on a vocal track become one syllable per note, and are sung.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.addInstrumentTrack("vpopf");
+        const int v = static_cast<int>(s.project.tracks.size()) - 1;
+        s.edit([&](ohm::Project& p) { for (int i = 0; i < 6; ++i) p.tracks[static_cast<size_t>(v)].notes.push_back({i * 1.0, 0.9, i % 5, 0.8, ""}); });
+        s.setLyrics(v, "Indonesia raya");
+        const auto& n = s.project.tracks[static_cast<size_t>(v)].notes;
+        check(n.size() == 6 && n[0].lyric == "In" && n[3].lyric == "si" && n[5].lyric == "ra", "lyrics split into syllables on the notes");
+        s.undo();
+        check(s.project.tracks[static_cast<size_t>(v)].notes[0].lyric.empty(), "one undo removes the lyrics");
+    }
+
+    {
         // Ensemble parts from the demo's saron melody, undone in one step.
-        Session s;
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
         const size_t before = s.project.tracks.size();
         s.generateEnsemble(0, ohm::EnsembleStyle::Kotekan);
         check(s.project.tracks.size() == before + 2 && s.project.tracks[1].name == "Kotekan Polos" && !s.project.tracks[2].notes.empty(),
@@ -221,7 +245,8 @@ int runSelfTest()
         const juce::File j = dir.getChildFile("proto.ohm.json");
         j.replaceWithText(R"({"format":"ohm","version":1,"bpm":100,"key":0,"scale":"slendro","bars":2,"master":0.8,
             "rig":{"amp":{"gain":0.4}},"tracks":[{"id":"t1","name":"Kacapi","inst":"kacapi","notes":[{"t":0,"d":1,"deg":3,"v":0.8}]}]})");
-        Session c;
+        auto cOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& c = *cOwned;
         check(c.load(j, err), ("open prototype .ohm.json " + err).toRawUTF8());
         check(c.project.scale == "slendro" && c.project.tracks.size() == 1 && c.project.extra.has("rig"), "prototype fields kept");
         check(c.file == juce::File(), "prototype JSON opens as a new unsaved song");
