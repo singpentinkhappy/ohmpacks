@@ -7,11 +7,13 @@ The browser prototype saves the same JSON as `*.ohm.json`.
 {
   "format": "ohm",
   "version": 1,
+  "title": "My song",
   "bpm": 76,
   "key": 2,
   "scale": "pelog",
   "bars": 8,
   "master": 0.8,
+  "loop": { "on": true, "start": 0, "end": 16 },
   "rig": { "drive": {"on": true, "gain": 0.5}, "amp": {"gain": 0.45} },
   "tracks": [
     {
@@ -19,6 +21,11 @@ The browser prototype saves the same JSON as `*.ohm.json`.
       "vol": 0.8, "pan": 0, "rev": 0.2, "oct": 0,
       "mute": false, "solo": false, "lock": false, "amp": false, "color": "#4fa3ff",
       "notes": [ {"t": 0, "d": 0.9, "deg": 4, "v": 0.85, "ly": "rin"} ]
+    },
+    {
+      "id": "t2", "name": "Vocal take", "kind": "audio", "inst": "audio", "arm": true,
+      "vol": 0.8, "pan": 0, "notes": [],
+      "clips": [ {"file": "audio/rec-1.wav", "t": 4, "len": 8, "off": 0.012, "gain": 1} ]
     }
   ]
 }
@@ -34,6 +41,13 @@ The browser prototype saves the same JSON as `*.ohm.json`.
 | `ly` | optional lyric syllable for vocal instruments |
 | `lock` | AI Hybrid mode keeps this track unchanged |
 | `amp` | track is routed through the Amp Rig |
+| `kind` | `inst` (default) or `audio` |
+| `clips` | audio clips: `file` inside the container, `t` start beat, `len` length in beats, `off` seconds skipped at the start of the file (used for latency compensation), `gain` |
+| `arm` | audio track is armed for recording |
+| `loop` | loop region in beats |
+
+Notes may also be written in the compact form `[t, d, deg, v]` (used by the AI composer).
+Audio inside a `.ohm` container is stored as 24-bit WAV.
 
 Rules: readers ignore unknown fields; writers keep them. A new major version comes with a migration
 function `vN → vN+1`.

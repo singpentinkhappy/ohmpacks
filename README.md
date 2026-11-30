@@ -7,16 +7,38 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 0 (foundations)
+## Status: Phase 1 (core DAW)
 
-- `core/`: JUCE-free, real-time safe core
-  - tuning engine: 11 built-in scales and tunings, Scala `.scl` import, scale-step to Hz and nearest MIDI note
-  - DSP blocks: smoothed gain (no clicks), sine oscillator, peak meter
-  - project model with `.ohm` JSON writer (same format as the prototype)
-- `app/`: desktop app "hello audio": pick the audio device, play a tuned sine (try Pelog or Slendro)
-  through a smoothed volume fader with a live level meter.
-- `tests/`: core unit tests.
-- `.github/workflows/build.yml`: builds Windows, macOS (universal) and Linux on every push and uploads the apps.
+What the desktop app does now:
+
+- **Arrange view**: instrument and audio tracks, track colours, rename/duplicate/delete, mute, solo,
+  volume, live meters. Ruler: click to move the playhead, drag to set the loop.
+- **Transport**: play/stop (Space), rewind (Enter), record, loop, metronome, tempo, song length,
+  bar.beat display.
+- **Key and scale for the whole song**: Major, Minor, Pelog, Slendro, Maqam Hijaz/Rast, Raga Bhairav,
+  Hirajoshi and more. Notes are stored as scale steps, so changing the scale re-tunes everything.
+- **Piano roll**: rows are the steps of the song's scale (Pelog shows gamelan numbers 1 to 7, drums show
+  their sounds). Click to add, drag to move, drag the edge to resize, double-click to delete. Snap and
+  quantize.
+- **53 built-in instruments** with the same ids as the prototype: gamelan (Saron, Bonang, Gender,
+  Kenong, Kempul, Gong Ageng), Kendang, Suling, Kacapi, Sasando, Sape', Angklung, Kolintang, Talempong,
+  Jegog, Tifa, world instruments, found sounds, simple vocal voices, piano, synths and drums.
+  Gamelan metal uses ombak beating. Pitch accuracy is tested to within 3 cents.
+- **Musical typing**: the computer keyboard plays the selected instrument in the song's scale
+  (A S D F G H J K L, octave Z/X, velocity C/V). Rec + Play records the notes into the track.
+- **Audio recording**: Rec on an audio track records the microphone, lined up for device latency.
+  Import WAV/AIFF/FLAC/OGG onto audio tracks.
+- **Mixer**: channel strips with fader, pan, mute, solo and meters, plus master.
+- **Undo/redo** for every edit (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z).
+- **Files**: save/open `.ohm` (zip with `project.json` and the recorded audio), open the web
+  prototype's `*.ohm.json`, export the song as a 24-bit WAV.
+
+Code layout:
+
+- `core/`: JUCE-free, real-time safe core (tuning, JSON, project model, instruments, synth voices,
+  playback engine with lock-free UI/audio hand-over, undo history). Tested by `tests/`.
+- `app/`: the JUCE desktop app. `OHMPACKS --self-test` runs a headless save/open/export check (CI runs it).
+- `.github/workflows/build.yml`: builds and tests Windows, macOS (universal) and Linux on every push.
 
 ## Build
 

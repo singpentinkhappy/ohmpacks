@@ -1,0 +1,85 @@
+#pragma once
+// Synth voices for the built-in instruments. Real-time safe: every buffer is
+// allocated in prepare(), nothing allocates or locks while rendering.
+
+#include "ohm/Instruments.h"
+
+#include <cstdint>
+#include <memory>
+
+namespace ohm {
+
+struct VoiceStart {
+    const Instrument* instrument = nullptr;
+    double frequency = 261.63;   // Hz (ignored by drums)
+    float velocity = 0.8f;       // 0..1
+    int row = 0;                 // drum row
+    int64_t gateSamples = -1;    // note length, -1 = hold until release()
+    int track = 0;               // mixer channel the voice plays into
+    uint32_t tag = 0;            // identifies live notes for release()
+};
+
+class Voice {
+public:
+    static constexpr int kDelaySize = 8192; // Karplus-Strong delay line (power of two)
+
+    void prepare(double sampleRate);
+    void start(const VoiceStart& s);
+    void release() noexcept;          // note off
+    void kill() noexcept { active_ = false; }
+    // Adds this voice's mono output to out[0..n).
+    void render(float* out, int n) noexcept;
+
+    bool active() const noexcept { return active_; }
+    bool releasing() const noexcept { return stage_ == Stage::Release; }
+    int track() const noexcept { return track_; }
+    uint32_t tag() const noexcept { return tag_; }
+    uint64_t startOrder() const noexcept { return order_; }
+    void setStartOrder(uint64_t o) noexcept { order_ = o; }
+
+private:
+    enum class Stage { Attack, Hold, Release };
+    struct Resonator { // exponentially decaying sine (rotating phasor)
+        float re = 0, im = 0, cr = 1, ci = 0;
+        void set(double hz, double decaySec, float amp, double sr) noexcept;
+        float tick() noexcept { const float r = re * cr - im * ci; im = re * ci + im * cr; re = r; return im; }
+    };
+    struct Svf { // TPT state-variable filter
+        float g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0, ic1 = 0, ic2 = 0;
+        void set(double hz, double q, double sr) noexcept;
+        void process(float x, float& lp, float& bp) noexcept;
+    };
+
+    float envNext() noexcept;
+    float noise() noexcept { seed_ ^= seed_ << 13; seed_ ^= seed_ >> 17; seed_ ^= seed_ << 5; return static_cast<float>(static_cast<int32_t>(seed_)) * 4.6566e-10f; }
+    float saw(double& phase, double inc) noexcept;
+
+    double sr_ = 48000.0;
+    const Instrument* inst_ = nullptr;
+    bool active_ = false;
+    int track_ = 0;
+    uint32_t tag_ = 0;
+    uint64_t order_ = 0;
+    uint32_t seed_ = 0x9e3779b9u;
+
+    // Envelope.
+    Stage stage_ = Stage::Attack;
+    float env_ = 0, attackInc_ = 1, holdCoeff_ = 1, sustain_ = 1, releaseCoeff_ = 0.999f;
+    int64_t gate_ = -1, t_ = 0;
+
+    // Engine state.
+    double freq_ = 261.63, phase_[3] = {0, 0, 0}, vibPhase_ = 0;
+    float vel_ = 0.8f;
+    Resonator res_[8];
+    int numRes_ = 0;
+    Svf f1_, f2_, f3_;
+    float cutoffEnv_ = 0, cutoffCoeff_ = 0;
+    // Pluck.
+    std::unique_ptr<float[]> delay_;
+    int writePos_ = 0;
+    float delaySamples_ = 100, feedback_ = 0.99f, bright_ = 0.7f;
+    // Drums.
+    float toneAmp_ = 0, toneDecay_ = 0, noiseAmp_ = 0, noiseDecay_ = 0, dropEnv_ = 0, dropCoeff_ = 0, toneHz_ = 0, drop_ = 1;
+};
+
+} // namespace ohm

@@ -1,0 +1,387 @@
+#include "TimelineView.h"
+
+#include <cmath>
+
+// ------------------------------------------------------------------ header
+
+class TimelineView::Header final : public juce::Component {
+public:
+    Header(Session& s, int idx) : session(s), index(idx)
+    {
+        name.setEditable(false, true, false);
+        name.setColour(juce::Label::textColourId, theme::ink);
+        name.setFont(juce::FontOptions(14.0f, juce::Font::bold));
+        name.onTextChange = [this] {
+            const std::string text = name.getText().toStdString();
+            session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(index)].name = text; });
+        };
+        addAndMakeVisible(name);
+
+        widgets::fillInstrumentCombo(instrument);
+        instrument.onChange = [this] {
+            const std::string id = widgets::instrumentFromItemId(instrument.getSelectedId());
+            if (id == track().instrument) return;
+            session.edit([&](ohm::Project& p) {
+                auto& t = p.tracks[static_cast<size_t>(index)];
+                const auto& old = ohm::instrumentOrDefault(t.instrument);
+                if (t.name == old.name) t.name = ohm::instrumentOrDefault(id).name; // keep custom names
+                t.instrument = id;
+            });
+        };
+        instrument.setWantsKeyboardFocus(false);
+        addAndMakeVisible(instrument);
+
+        widgets::styleToggle(muteButton, juce::Colour(0xff5aa9ff));
+        widgets::styleToggle(soloButton, theme::brass);
+        widgets::styleToggle(armButton, theme::red);
+        muteButton.onClick = [this] { const bool v = muteButton.getToggleState(); session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(index)].mute = v; }, false); };
+        soloButton.onClick = [this] { const bool v = soloButton.getToggleState(); session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(index)].solo = v; }, false); };
+        armButton.onClick = [this] { const bool v = armButton.getToggleState(); session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(index)].armed = v; }, false); };
+        muteButton.setTooltip("Mute");
+        soloButton.setTooltip("Solo");
+        armButton.setTooltip("Record-arm this audio track");
+        addAndMakeVisible(muteButton);
+        addAndMakeVisible(soloButton);
+        addChildComponent(armButton);
+
+        volume.setSliderStyle(juce::Slider::LinearBar);
+        volume.setRange(0.0, 1.5, 0.01);
+        volume.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
+        volume.setColour(juce::Slider::trackColourId, theme::brass.withAlpha(0.45f));
+        volume.setTooltip("Track volume");
+        volume.setWantsKeyboardFocus(false);
+        volume.onDragStart = [this] { session.beginGesture(); };
+        volume.onValueChange = [this] {
+            const double v = volume.getValue();
+            session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(index)].volume = v; }, false);
+        };
+        addAndMakeVisible(volume);
+        refresh();
+    }
+
+    const ohm::Track& track() const { return session.project.tracks[static_cast<size_t>(index)]; }
+
+    void refresh()
+    {
+        const auto& t = track();
+        name.setText(theme::utf8(t.name), juce::dontSendNotification);
+        const bool audio = t.kind == ohm::Track::Kind::Audio;
+        instrument.setVisible(!audio);
+        armButton.setVisible(audio);
+        if (!audio) instrument.setSelectedId(widgets::instrumentItemId(t.instrument), juce::dontSendNotification);
+        muteButton.setToggleState(t.mute, juce::dontSendNotification);
+        soloButton.setToggleState(t.solo, juce::dontSendNotification);
+        armButton.setToggleState(t.armed, juce::dontSendNotification);
+        if (!volume.isMouseButtonDown()) volume.setValue(t.volume, juce::dontSendNotification);
+        repaint();
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        const bool sel = session.selected == index;
+        g.fillAll(sel ? theme::panel2 : theme::panel);
+        g.setColour(theme::fromHex(track().color));
+        g.fillRect(0, 0, 5, getHeight());
+        g.setColour(theme::line);
+        g.drawHorizontalLine(getHeight() - 1, 0.0f, static_cast<float>(getWidth()));
+        if (track().kind == ohm::Track::Kind::Audio) {
+            g.setColour(theme::mute);
+            g.setFont(juce::FontOptions(12.0f));
+            g.drawText("Audio" + theme::dot + "mic / import", 12, 30, 150, 22, juce::Justification::centredLeft);
+        }
+        const float level = session.engine.trackLevel(index);
+        const float db = ohm::PeakMeter::toDb(level);
+        const float frac = juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
+        g.setColour(theme::green.interpolatedWith(theme::red, frac * frac));
+        g.fillRect(getWidth() - 5, static_cast<int>(getHeight() * (1.0f - frac)), 3, static_cast<int>(getHeight() * frac));
+    }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced(8, 4).withTrimmedLeft(2).withTrimmedRight(4);
+        auto top = r.removeFromTop(24);
+        soloButton.setBounds(top.removeFromRight(24).reduced(1));
+        muteButton.setBounds(top.removeFromRight(24).reduced(1));
+        armButton.setBounds(top.removeFromRight(24).reduced(1));
+        name.setBounds(top);
+        r.removeFromTop(2);
+        auto bottom = r.removeFromTop(22);
+        volume.setBounds(bottom.removeFromRight(62).reduced(0, 3));
+        bottom.removeFromRight(6);
+        instrument.setBounds(bottom);
+    }
+
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        session.select(index);
+        if (e.mods.isPopupMenu()) {
+            juce::PopupMenu m;
+            m.addItem(1, "Rename");
+            m.addItem(2, "Duplicate");
+            m.addSeparator();
+            m.addItem(3, "Delete track");
+            m.showMenuAsync(juce::PopupMenu::Options(), [this](int r) {
+                if (r == 1) name.showEditor();
+                if (r == 2) session.duplicateTrack(index);
+                if (r == 3) session.removeTrack(index);
+            });
+        }
+    }
+
+    void updateMeter() { repaint(getWidth() - 6, 0, 6, getHeight()); }
+
+private:
+    Session& session;
+    int index;
+    juce::Label name;
+    juce::ComboBox instrument;
+    juce::TextButton muteButton{"M"}, soloButton{"S"}, armButton{"R"};
+    juce::Slider volume;
+};
+
+// ------------------------------------------------------------------ rows
+
+class TimelineView::Rows final : public juce::Component {
+public:
+    explicit Rows(Session& s) : session(s) {}
+
+    std::vector<std::unique_ptr<Header>> headers;
+
+    void rebuild()
+    {
+        headers.clear();
+        for (size_t i = 0; i < session.project.tracks.size(); ++i) {
+            headers.push_back(std::make_unique<Header>(session, static_cast<int>(i)));
+            addAndMakeVisible(*headers.back());
+        }
+        setSize(getWidth(), std::max(1, static_cast<int>(headers.size()) * kLaneHeight));
+        resized();
+        repaint();
+    }
+
+    void resized() override
+    {
+        for (size_t i = 0; i < headers.size(); ++i)
+            headers[i]->setBounds(0, static_cast<int>(i) * kLaneHeight, kHeaderWidth, kLaneHeight);
+    }
+
+    float xAt(double beat) const { return kHeaderWidth + static_cast<float>(beat / session.project.lengthInBeats()) * static_cast<float>(getWidth() - kHeaderWidth); }
+    double beatAt(float x) const { return std::max(0.0, (x - kHeaderWidth) / std::max(1.0f, static_cast<float>(getWidth() - kHeaderWidth)) * session.project.lengthInBeats()); }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto& p = session.project;
+        const float right = static_cast<float>(getWidth());
+        g.setColour(theme::bg);
+        g.fillRect(kHeaderWidth, 0, getWidth() - kHeaderWidth, getHeight());
+        // Bar lines.
+        for (int bar = 0; bar <= p.bars; ++bar) {
+            const float x = xAt(bar * 4.0);
+            g.setColour(theme::line.withAlpha(bar % 4 == 0 ? 0.9f : 0.45f));
+            g.drawVerticalLine(static_cast<int>(x), 0.0f, static_cast<float>(getHeight()));
+        }
+        if (p.loop) {
+            g.setColour(theme::brass.withAlpha(0.06f));
+            g.fillRect(juce::Rectangle<float>(xAt(p.loopStart), 0, xAt(p.loopEnd) - xAt(p.loopStart), static_cast<float>(getHeight())));
+        }
+        for (size_t i = 0; i < p.tracks.size(); ++i) {
+            const auto& t = p.tracks[i];
+            const float y0 = static_cast<float>(i * kLaneHeight);
+            const juce::Colour c = theme::fromHex(t.color);
+            if (static_cast<int>(i) == session.selected) {
+                g.setColour(theme::ink.withAlpha(0.03f));
+                g.fillRect(juce::Rectangle<float>(kHeaderWidth, y0, right - kHeaderWidth, kLaneHeight));
+            }
+            g.setColour(theme::line);
+            g.drawHorizontalLine(static_cast<int>(y0) + kLaneHeight - 1, kHeaderWidth, right);
+            if (t.kind == ohm::Track::Kind::Instrument && !t.notes.empty()) {
+                int lo = t.notes.front().degree, hi = lo;
+                for (const auto& n : t.notes) { lo = std::min(lo, n.degree); hi = std::max(hi, n.degree); }
+                const float span = static_cast<float>(std::max(1, hi - lo));
+                g.setColour(c.withAlpha(t.mute ? 0.3f : 0.9f));
+                for (const auto& n : t.notes) {
+                    const float x = xAt(n.start), w = std::max(2.0f, xAt(n.end()) - x - 1);
+                    const float y = y0 + 6 + (1.0f - static_cast<float>(n.degree - lo) / span) * (kLaneHeight - 18);
+                    g.fillRect(x, y, w, 4.0f);
+                }
+            }
+            for (const auto& clip : t.clips) {
+                const float x = xAt(clip.start), w = std::max(4.0f, xAt(clip.start + clip.length) - x);
+                juce::Rectangle<float> box(x, y0 + 4, w, kLaneHeight - 9);
+                g.setColour(c.withAlpha(0.18f));
+                g.fillRoundedRectangle(box, 4);
+                g.setColour(c.withAlpha(0.9f));
+                g.drawRoundedRectangle(box, 4, 1);
+                const auto& peaks = session.overview(clip.file);
+                auto it = session.pool.find(clip.file);
+                if (!peaks.empty() && it != session.pool.end()) {
+                    const double sr = it->second->sampleRate;
+                    const float mid = box.getCentreY(), half = box.getHeight() * 0.45f;
+                    const double secondsPerPixel = (clip.length * 60.0 / p.bpm) / w;
+                    for (int px = 0; px < static_cast<int>(w); ++px) {
+                        const double sec = clip.offset + px * secondsPerPixel;
+                        const size_t bin = static_cast<size_t>(sec * sr / 256.0);
+                        if (bin >= peaks.size()) break;
+                        const float a = std::min(1.0f, peaks[bin] * static_cast<float>(clip.gain)) * half;
+                        g.drawVerticalLine(static_cast<int>(x) + px, mid - a, mid + a + 1);
+                    }
+                }
+            }
+        }
+    }
+
+    // Audio clips can be dragged along the timeline; right-click deletes.
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        dragClip = -1;
+        const int track = e.y / kLaneHeight;
+        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return;
+        session.select(track);
+        const auto& clips = session.project.tracks[static_cast<size_t>(track)].clips;
+        const double beat = beatAt(static_cast<float>(e.x));
+        for (int c = static_cast<int>(clips.size()) - 1; c >= 0; --c) {
+            const auto& clip = clips[static_cast<size_t>(c)];
+            if (beat >= clip.start && beat <= clip.start + clip.length) {
+                if (e.mods.isPopupMenu()) {
+                    juce::PopupMenu m;
+                    m.addItem(1, "Delete clip");
+                    m.showMenuAsync(juce::PopupMenu::Options(), [this, track, c](int r) {
+                        if (r == 1) session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); });
+                    });
+                    return;
+                }
+                dragClip = c; dragTrack = track; grabOffset = beat - clip.start;
+                session.beginGesture();
+                return;
+            }
+        }
+        session.setPosition(ohm::snapBeat(beat, 1.0));
+    }
+    void mouseDrag(const juce::MouseEvent& e) override
+    {
+        if (dragClip < 0) return;
+        const double start = std::max(0.0, ohm::snapBeat(beatAt(static_cast<float>(e.x)) - grabOffset, session.grid));
+        session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(dragTrack)].clips[static_cast<size_t>(dragClip)].start = start; }, false);
+    }
+
+private:
+    Session& session;
+    int dragClip = -1, dragTrack = -1;
+    double grabOffset = 0;
+};
+
+// ------------------------------------------------------------------ view
+
+TimelineView::TimelineView(Session& s) : session(s)
+{
+    rows = std::make_unique<Rows>(session);
+    viewport.setViewedComponent(rows.get(), false);
+    viewport.setScrollBarsShown(true, false);
+    viewport.setWantsKeyboardFocus(false);
+    addAndMakeVisible(viewport);
+    addAndMakeVisible(playhead);
+    addInstrument.setWantsKeyboardFocus(false);
+    addAudio.setWantsKeyboardFocus(false);
+    addInstrument.onClick = [this] { widgets::showInstrumentMenu(&addInstrument, [this](std::string id) { session.addInstrumentTrack(id); }); };
+    addAudio.onClick = [this] { session.addAudioTrack(); };
+    addInstrument.setTooltip("Add a software instrument track");
+    addAudio.setTooltip("Add an audio track for microphone recording or imported audio");
+    addAndMakeVisible(addInstrument);
+    addAndMakeVisible(addAudio);
+    session.addChangeListener(this);
+    rebuild();
+}
+
+TimelineView::~TimelineView() { session.removeChangeListener(this); }
+
+void TimelineView::changeListenerCallback(juce::ChangeBroadcaster*)
+{
+    if (rows->headers.size() != session.project.tracks.size()) rebuild();
+    else { for (auto& h : rows->headers) h->refresh(); rows->repaint(); }
+    repaint(0, 0, getWidth(), kRulerHeight);
+}
+
+void TimelineView::rebuild()
+{
+    rows->rebuild();
+    resized();
+}
+
+void TimelineView::resized()
+{
+    auto r = getLocalBounds();
+    auto ruler = r.removeFromTop(kRulerHeight);
+    auto corner = ruler.removeFromLeft(kHeaderWidth).reduced(4, 2);
+    addInstrument.setBounds(corner.removeFromLeft(corner.getWidth() / 2 + 14).reduced(1, 0));
+    addAudio.setBounds(corner.reduced(1, 0));
+    viewport.setBounds(r);
+    rows->setSize(viewport.getMaximumVisibleWidth(), std::max(r.getHeight() - 2, static_cast<int>(rows->headers.size()) * kLaneHeight));
+    updatePlayhead();
+}
+
+double TimelineView::beatAtX(float x) const
+{
+    return std::max(0.0, (x - kHeaderWidth) / std::max(1.0f, static_cast<float>(rows->getWidth() - kHeaderWidth)) * session.project.lengthInBeats());
+}
+
+float TimelineView::xAtBeat(double beat) const
+{
+    return kHeaderWidth + static_cast<float>(beat / session.project.lengthInBeats()) * static_cast<float>(rows->getWidth() - kHeaderWidth);
+}
+
+void TimelineView::paint(juce::Graphics& g)
+{
+    g.fillAll(theme::bg);
+    const auto& p = session.project;
+    juce::Rectangle<float> ruler(kHeaderWidth, 0, static_cast<float>(getWidth() - kHeaderWidth), kRulerHeight);
+    g.setColour(theme::panel);
+    g.fillRect(ruler);
+    if (p.loop) {
+        g.setColour(theme::brass.withAlpha(0.35f));
+        g.fillRect(juce::Rectangle<float>(xAtBeat(p.loopStart), 3, xAtBeat(p.loopEnd) - xAtBeat(p.loopStart), kRulerHeight - 6));
+    }
+    g.setFont(juce::FontOptions(11.0f));
+    const int every = p.bars > 64 ? 8 : (p.bars > 24 ? 4 : (p.bars > 12 ? 2 : 1));
+    for (int bar = 0; bar < p.bars; ++bar) {
+        const float x = xAtBeat(bar * 4.0);
+        g.setColour(theme::line);
+        g.drawVerticalLine(static_cast<int>(x), bar % every == 0 ? 10.0f : 18.0f, kRulerHeight);
+        if (bar % every == 0) {
+            g.setColour(theme::mute);
+            g.drawText(juce::String(bar + 1), static_cast<int>(x) + 3, 2, 30, 14, juce::Justification::centredLeft);
+        }
+    }
+    g.setColour(theme::line);
+    g.drawHorizontalLine(kRulerHeight - 1, 0, static_cast<float>(getWidth()));
+}
+
+void TimelineView::mouseDown(const juce::MouseEvent& e)
+{
+    draggingLoop = false;
+    dragStartBeat = -1;
+    if (e.y > kRulerHeight || e.x < kHeaderWidth) return;
+    dragStartBeat = ohm::snapBeat(beatAtX(static_cast<float>(e.x)), 1.0);
+}
+
+void TimelineView::mouseDrag(const juce::MouseEvent& e)
+{
+    if (dragStartBeat < 0 || e.getDistanceFromDragStartX() == 0) return;
+    const double b = ohm::snapBeat(beatAtX(static_cast<float>(e.x)), 1.0);
+    const double a = std::min(dragStartBeat, b), z = std::max(dragStartBeat, b);
+    if (z - a < 1.0) return;
+    if (!draggingLoop) { session.beginGesture(); draggingLoop = true; }
+    session.edit([&](ohm::Project& p) { p.loop = true; p.loopStart = a; p.loopEnd = z; }, false);
+}
+
+void TimelineView::mouseUp(const juce::MouseEvent&)
+{
+    if (dragStartBeat >= 0 && !draggingLoop) session.setPosition(dragStartBeat);
+    dragStartBeat = -1;
+}
+
+void TimelineView::updatePlayhead()
+{
+    const float x = xAtBeat(session.engine.position());
+    playhead.setBounds(static_cast<int>(x), 0, 2, getHeight());
+    for (auto& h : rows->headers) h->updateMeter();
+}

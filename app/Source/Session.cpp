@@ -1,0 +1,436 @@
+#include "Session.h"
+
+#include "Theme.h"
+
+#include "ohm/Instruments.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+ohm::Project demoProject()
+{
+    // A short Pelog piece so the app makes sound the moment it opens.
+    ohm::Project p;
+    p.title = "Untitled";
+    p.bpm = 92;
+    p.key = 2;
+    p.scale = "pelog";
+    p.bars = 4;
+    p.loopEnd = 16;
+    ohm::Track saron;
+    saron.id = "t1"; saron.name = "Saron"; saron.instrument = "saron"; saron.color = ohm::trackColours()[0];
+    const int balungan[] = {2, 1, 2, 4, 2, 1, 0, 5, 4, 5, 4, 2, 1, 2, 1, 0};
+    for (int i = 0; i < 16; ++i) saron.notes.push_back({static_cast<double>(i), 0.9, balungan[i], 0.85, ""});
+    ohm::Track bonang;
+    bonang.id = "t2"; bonang.name = "Bonang"; bonang.instrument = "bonang"; bonang.color = ohm::trackColours()[1]; bonang.volume = 0.55;
+    for (int i = 0; i < 32; ++i) bonang.notes.push_back({i * 0.5 + 0.25, 0.4, balungan[(i / 2) % 16] + (i % 2 ? 2 : 0), 0.6, ""});
+    ohm::Track gong;
+    gong.id = "t3"; gong.name = "Gong Ageng"; gong.instrument = "gong"; gong.color = ohm::trackColours()[2];
+    gong.notes.push_back({15.0, 1.0, 0, 0.9, ""});
+    ohm::Track kendang;
+    kendang.id = "t4"; kendang.name = "Kendang"; kendang.instrument = "kendang"; kendang.color = ohm::trackColours()[3]; kendang.volume = 0.7;
+    const int kd[] = {0, 1, 2, 1, 0, 1, 3, 2};
+    for (int i = 0; i < 32; ++i) kendang.notes.push_back({i * 0.5, 0.25, kd[i % 8], i % 4 == 0 ? 0.9 : 0.6, ""});
+    p.tracks = {saron, bonang, gong, kendang};
+    return p;
+}
+} // namespace
+
+Session::Session()
+{
+    formats.registerBasicFormats();
+    project = demoProject();
+    publish();
+}
+
+void Session::publish()
+{
+    engine.setSong(ohm::compileSong(project, pool));
+}
+
+void Session::edit(const std::function<void(ohm::Project&)>& change, bool recordUndo)
+{
+    if (recordUndo) history.push(project);
+    change(project);
+    selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1));
+    dirty = true;
+    publish();
+    sendChangeMessage();
+}
+
+void Session::undo()
+{
+    if (history.undo(project)) { selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+}
+
+void Session::redo()
+{
+    if (history.redo(project)) { selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+}
+
+void Session::select(int index)
+{
+    if (index == selected || index < 0 || index >= static_cast<int>(project.tracks.size())) return;
+    selected = index;
+    sendChangeMessage();
+}
+
+const ohm::Tuning& Session::tuning() const
+{
+    const ohm::Tuning* t = ohm::findTuning(project.scale);
+    return t ? *t : *ohm::findTuning("major");
+}
+
+ohm::Track* Session::selectedTrack()
+{
+    if (selected < 0 || selected >= static_cast<int>(project.tracks.size())) return nullptr;
+    return &project.tracks[static_cast<size_t>(selected)];
+}
+
+void Session::addInstrumentTrack(const std::string& instrumentId)
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) return;
+    const auto& inst = ohm::instrumentOrDefault(instrumentId);
+    edit([&](ohm::Project& p) {
+        ohm::Track t;
+        t.id = p.newTrackId();
+        t.name = inst.name;
+        t.instrument = inst.id;
+        t.ampRig = inst.ampRig;
+        t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+        p.tracks.push_back(std::move(t));
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+}
+
+void Session::addAudioTrack()
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) return;
+    edit([&](ohm::Project& p) {
+        ohm::Track t;
+        t.kind = ohm::Track::Kind::Audio;
+        t.id = p.newTrackId();
+        int n = 1;
+        for (const auto& o : p.tracks) n += o.kind == ohm::Track::Kind::Audio ? 1 : 0;
+        t.name = "Audio " + std::to_string(n);
+        t.instrument = "audio";
+        t.armed = true;
+        t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+        p.tracks.push_back(std::move(t));
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+}
+
+void Session::removeTrack(int index)
+{
+    if (index < 0 || index >= static_cast<int>(project.tracks.size())) return;
+    edit([&](ohm::Project& p) { p.tracks.erase(p.tracks.begin() + index); });
+}
+
+void Session::duplicateTrack(int index)
+{
+    if (index < 0 || index >= static_cast<int>(project.tracks.size()) || project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) return;
+    edit([&](ohm::Project& p) {
+        ohm::Track t = p.tracks[static_cast<size_t>(index)];
+        t.id = p.newTrackId();
+        t.name += " copy";
+        p.tracks.insert(p.tracks.begin() + index + 1, std::move(t));
+    });
+    select(index + 1);
+}
+
+uint32_t Session::liveNoteOn(int track, int degree, float velocity)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return 0;
+    const auto& t = project.tracks[static_cast<size_t>(track)];
+    if (t.kind != ohm::Track::Kind::Instrument) return 0;
+    const auto& inst = ohm::instrumentOrDefault(t.instrument);
+    const uint32_t tag = nextTag++;
+    if (nextTag == 0) nextTag = 1;
+    engine.noteOn(track, &inst, ohm::noteFrequency(project, t, degree), velocity, degree, tag);
+    return tag;
+}
+
+void Session::previewNote(int track, int degree, float velocity, int milliseconds)
+{
+    const uint32_t tag = liveNoteOn(track, degree, velocity);
+    if (tag == 0) return;
+    juce::Timer::callAfterDelay(milliseconds, [this, tag, flag = alive] { if (*flag) engine.noteOff(tag); });
+}
+
+void Session::togglePlay()
+{
+    if (engine.isPlaying()) {
+        if (recordingAudio) stopAudioRecording();
+        engine.stop();
+    } else {
+        if (engine.position() >= project.lengthInBeats() - 0.01) engine.setPosition(project.loop ? project.loopStart : 0.0);
+        engine.play();
+    }
+    sendChangeMessage();
+}
+
+void Session::stopAndRewind()
+{
+    if (recordingAudio) stopAudioRecording();
+    engine.stop();
+    engine.setPosition(0.0);
+    sendChangeMessage();
+}
+
+// ---------------------------------------------------------------- recording
+
+bool Session::startAudioRecording(juce::String& whyNot)
+{
+    // Record into the selected audio track, or else the first record-armed one.
+    int target = -1;
+    if (const ohm::Track* t = selectedTrack(); t && t->kind == ohm::Track::Kind::Audio) target = selected;
+    for (size_t i = 0; target < 0 && i < project.tracks.size(); ++i)
+        if (project.tracks[i].kind == ohm::Track::Kind::Audio && project.tracks[i].armed) target = static_cast<int>(i);
+    if (target < 0) { whyNot = "Add an audio track (+ Audio) or select one to record into."; return false; }
+    take.clear();
+    take.reserve(static_cast<size_t>(engine.sampleRate() * 60));
+    engine.recordRing().drain([](float) {}); // discard anything stale
+    recordingTrack = target;
+    recordingAudio = true;
+    engine.setRecording(true);
+    engine.play();
+    sendChangeMessage();
+    return true;
+}
+
+void Session::pollRecording()
+{
+    engine.collectGarbage();
+    if (!recordingAudio) return;
+    engine.recordRing().drain([this](float s) { take.push_back(s); });
+}
+
+void Session::stopAudioRecording()
+{
+    if (!recordingAudio) return;
+    engine.setRecording(false);
+    recordingAudio = false;
+    pollRecording();
+    engine.recordRing().drain([this](float s) { take.push_back(s); });
+    const double startBeat = engine.recordingStartBeat();
+    const double sr = engine.sampleRate();
+    if (take.size() < static_cast<size_t>(sr * 0.05) || startBeat < 0 || recordingTrack < 0
+        || recordingTrack >= static_cast<int>(project.tracks.size())) { take.clear(); sendChangeMessage(); return; }
+
+    auto data = std::make_shared<ohm::AudioData>();
+    data->sampleRate = sr;
+    data->left = std::move(take);
+    take.clear();
+    const std::string name = uniqueAudioName("rec");
+    pool[name] = data;
+    const double latency = std::clamp(inputLatencySeconds, 0.0, 0.5);
+    const double seconds = std::max(0.01, data->seconds() - latency);
+    const int trackIndex = recordingTrack;
+    edit([&](ohm::Project& p) {
+        ohm::AudioClip c;
+        c.file = name;
+        c.start = startBeat;
+        c.offset = latency;  // line the take up with what the performer heard
+        c.length = seconds * p.bpm / 60.0;
+        p.tracks[static_cast<size_t>(trackIndex)].clips.push_back(c);
+        p.bars = std::max(p.bars, static_cast<int>(std::ceil((c.start + c.length) / 4.0)));
+    });
+}
+
+std::string Session::uniqueAudioName(const juce::String& stem) const
+{
+    for (int n = 1;; ++n) {
+        const std::string name = ("audio/" + stem + "-" + juce::String(n) + ".wav").toStdString();
+        if (pool.find(name) == pool.end()) return name;
+    }
+}
+
+const std::vector<float>& Session::overview(const std::string& name)
+{
+    auto it = overviews.find(name);
+    if (it != overviews.end()) return it->second;
+    std::vector<float> peaks;
+    auto p = pool.find(name);
+    if (p != pool.end() && p->second) {
+        const auto& d = *p->second;
+        const size_t bins = (d.frames() + 255) / 256;
+        peaks.resize(bins, 0.0f);
+        for (size_t i = 0; i < d.frames(); ++i) {
+            float v = std::fabs(d.left[i]);
+            if (d.right.size() == d.frames()) v = std::max(v, std::fabs(d.right[i]));
+            peaks[i / 256] = std::max(peaks[i / 256], v);
+        }
+    }
+    return overviews[name] = std::move(peaks);
+}
+
+// ---------------------------------------------------------------- files
+
+void Session::newProject()
+{
+    engine.stop();
+    engine.allNotesOff();
+    project = ohm::Project{};
+    project.title = "Untitled";
+    pool.clear();
+    overviews.clear();
+    history.clear();
+    file = juce::File();
+    dirty = false;
+    selected = 0;
+    engine.setPosition(0.0);
+    addInstrumentTrack("piano");
+    history.clear();
+    dirty = false;
+    sendChangeMessage();
+}
+
+juce::String Session::displayName() const
+{
+    return (file == juce::File() ? juce::String("Untitled") : file.getFileNameWithoutExtension()) + (dirty ? " *" : "");
+}
+
+std::shared_ptr<ohm::AudioData> Session::readAudio(juce::InputStream* stream, juce::String& error)
+{
+    std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(std::unique_ptr<juce::InputStream>(stream)));
+    if (!reader) { error = "Unsupported or damaged audio file."; return nullptr; }
+    const auto frames = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 48000LL * 60 * 30));
+    juce::AudioBuffer<float> buf(static_cast<int>(std::min<unsigned>(2, reader->numChannels)), frames);
+    reader->read(&buf, 0, frames, 0, true, buf.getNumChannels() > 1);
+    auto d = std::make_shared<ohm::AudioData>();
+    d->sampleRate = reader->sampleRate;
+    d->left.assign(buf.getReadPointer(0), buf.getReadPointer(0) + frames);
+    if (buf.getNumChannels() > 1) d->right.assign(buf.getReadPointer(1), buf.getReadPointer(1) + frames);
+    return d;
+}
+
+static bool writeWav(juce::OutputStream* out, double sr, const float* l, const float* r, size_t frames, int bits)
+{
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(out, sr, r ? 2u : 1u, bits, {}, 0));
+    if (!w) { delete out; return false; }
+    const float* chans[2] = {l, r};
+    return w->writeFromFloatArrays(chans, r ? 2 : 1, static_cast<int>(frames));
+}
+
+bool Session::save(const juce::File& target, juce::String& error)
+{
+    // .ohm = zip container: project.json + audio/*.wav
+    juce::ZipFile::Builder zip;
+    const std::string json = project.toJson();
+    zip.addEntry(new juce::MemoryInputStream(json.data(), json.size(), true), 6, "project.json", juce::Time::getCurrentTime());
+    std::vector<std::string> written;
+    for (const auto& t : project.tracks)
+        for (const auto& c : t.clips) {
+            if (std::find(written.begin(), written.end(), c.file) != written.end()) continue;
+            auto it = pool.find(c.file);
+            if (it == pool.end() || !it->second) continue;
+            const auto& d = *it->second;
+            juce::MemoryBlock block;
+            if (!writeWav(new juce::MemoryOutputStream(block, false), d.sampleRate, d.left.data(),
+                          d.right.size() == d.frames() ? d.right.data() : nullptr, d.frames(), 24)) {
+                error = "Could not encode " + theme::utf8(c.file);
+                return false;
+            }
+            zip.addEntry(new juce::MemoryInputStream(block, true), 0, theme::utf8(c.file), juce::Time::getCurrentTime());
+            written.push_back(c.file);
+        }
+    juce::TemporaryFile tmp(target);
+    {
+        juce::FileOutputStream out(tmp.getFile());
+        if (!out.openedOk() || !zip.writeToStream(out, nullptr)) { error = "Could not write " + target.getFullPathName(); return false; }
+    }
+    if (!tmp.overwriteTargetFileWithTemporary()) { error = "Could not replace " + target.getFullPathName(); return false; }
+    file = target;
+    dirty = false;
+    sendChangeMessage();
+    return true;
+}
+
+bool Session::load(const juce::File& source, juce::String& error)
+{
+    juce::MemoryBlock bytes;
+    if (!source.loadFileAsData(bytes)) { error = "Could not read " + source.getFullPathName(); return false; }
+    const bool isZip = bytes.getSize() > 4 && static_cast<const char*>(bytes.getData())[0] == 'P' && static_cast<const char*>(bytes.getData())[1] == 'K';
+    ohm::Project p;
+    ohm::AudioPool newPool;
+    std::string err;
+    if (isZip) {
+        juce::ZipFile zip(new juce::MemoryInputStream(bytes, false), true);
+        const int idx = zip.getIndexOfFileName("project.json");
+        if (idx < 0) { error = "This .ohm file has no project.json."; return false; }
+        std::unique_ptr<juce::InputStream> js(zip.createStreamForEntry(idx));
+        if (!js) { error = "Could not open project.json."; return false; }
+        const std::string text = js->readEntireStreamAsString().toStdString();
+        if (!ohm::Project::fromJson(text, p, &err)) { error = theme::utf8(err); return false; }
+        for (const auto& t : p.tracks)
+            for (const auto& c : t.clips) {
+                if (newPool.count(c.file)) continue;
+                const int e = zip.getIndexOfFileName(theme::utf8(c.file));
+                if (e < 0) continue;
+                juce::String why;
+                if (auto d = readAudio(zip.createStreamForEntry(e), why)) newPool[c.file] = d;
+            }
+    } else {
+        if (!ohm::Project::fromJson(bytes.toString().toStdString(), p, &err)) { error = theme::utf8(err); return false; }
+        for (const auto& t : p.tracks) // plain JSON: audio files sit next to it
+            for (const auto& c : t.clips) {
+                const juce::File f = source.getParentDirectory().getChildFile(theme::utf8(c.file));
+                juce::String why;
+                if (!newPool.count(c.file) && f.existsAsFile())
+                    if (auto d = readAudio(f.createInputStream().release(), why)) newPool[c.file] = d;
+            }
+    }
+    engine.stop();
+    engine.allNotesOff();
+    project = std::move(p);
+    pool = std::move(newPool);
+    overviews.clear();
+    history.clear();
+    selected = 0;
+    file = source.hasFileExtension("ohm") ? source : juce::File();
+    dirty = false;
+    engine.setPosition(0.0);
+    publish();
+    sendChangeMessage();
+    return true;
+}
+
+bool Session::exportWav(const juce::File& target, juce::String& error)
+{
+    const double sr = 48000.0;
+    const double seconds = project.lengthInBeats() * 60.0 / project.bpm + 3.0; // + reverb/decay tail
+    std::vector<float> l, r;
+    auto song = ohm::compileSong(project, pool);
+    song->loop = false;
+    ohm::Engine::renderOffline(std::move(song), sr, seconds, l, r);
+    target.deleteFile();
+    auto out = target.createOutputStream();
+    if (!out) { error = "Could not write " + target.getFullPathName(); return false; }
+    if (!writeWav(out.release(), sr, l.data(), r.data(), l.size(), 24)) { error = "WAV encoding failed."; return false; }
+    return true;
+}
+
+bool Session::importAudio(const juce::File& source, juce::String& error)
+{
+    ohm::Track* t = selectedTrack();
+    if (!t || t->kind != ohm::Track::Kind::Audio) { error = "Select an audio track first (+ Audio)."; return false; }
+    auto d = readAudio(source.createInputStream().release(), error);
+    if (!d) return false;
+    const std::string name = uniqueAudioName(source.getFileNameWithoutExtension().retainCharacters(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_").substring(0, 40).toLowerCase());
+    pool[name] = d;
+    const double at = engine.position();
+    const int index = selected;
+    edit([&](ohm::Project& p) {
+        ohm::AudioClip c;
+        c.file = name;
+        c.start = at;
+        c.length = d->seconds() * p.bpm / 60.0;
+        p.tracks[static_cast<size_t>(index)].clips.push_back(c);
+        p.bars = std::max(p.bars, static_cast<int>(std::ceil((c.start + c.length) / 4.0)));
+    });
+    return true;
+}

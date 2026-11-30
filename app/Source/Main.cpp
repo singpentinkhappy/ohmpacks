@@ -2,16 +2,33 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+int runSelfTest(); // SelfTest.cpp
+
 class OhmpacksApplication final : public juce::JUCEApplication
 {
 public:
     const juce::String getApplicationName() override    { return JUCE_APPLICATION_NAME_STRING; }
     const juce::String getApplicationVersion() override { return JUCE_APPLICATION_VERSION_STRING; }
-    bool moreThanOneInstanceAllowed() override          { return false; }
+    bool moreThanOneInstanceAllowed() override          { return true; }
 
-    void initialise(const juce::String&) override { mainWindow = std::make_unique<MainWindow>(getApplicationName()); }
+    void initialise(const juce::String& commandLine) override
+    {
+        if (commandLine.contains("--self-test")) { // headless smoke test for CI
+            setApplicationReturnValue(runSelfTest());
+            quit();
+            return;
+        }
+        mainWindow = std::make_unique<MainWindow>(getApplicationName());
+    }
     void shutdown() override                      { mainWindow = nullptr; }
-    void systemRequestedQuit() override           { quit(); }
+    void systemRequestedQuit() override
+    {
+        // Offer to save unsaved work before quitting.
+        if (auto* mc = mainWindow ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
+            mc->confirmDiscard([](bool ok) { if (ok) JUCEApplication::getInstance()->quit(); });
+        else
+            quit();
+    }
 
     class MainWindow final : public juce::DocumentWindow
     {
@@ -22,7 +39,7 @@ public:
             setUsingNativeTitleBar(true);
             setContentOwned(new MainComponent(), true);
             setResizable(true, true);
-            setResizeLimits(640, 480, 4096, 4096);
+            setResizeLimits(960, 600, 8192, 8192);
             centreWithSize(getWidth(), getHeight());
             setVisible(true);
         }

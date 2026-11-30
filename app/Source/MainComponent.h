@@ -1,50 +1,73 @@
 #pragma once
-// Phase 0 "hello audio": choose an audio device, play a tuned sine through a
-// smoothed gain fader, show a level meter. Proves the audio path, the
-// threading model (atomics only between UI and audio thread) and the tuning
-// engine (Pelog, Slendro, Maqam...) on every platform.
+// OHMPACKS main window: transport bar, arrange timeline, and the editor tabs
+// (Piano Roll, Mixer, Musical Typing). Owns the audio device callback.
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#include "ohm/Dsp.h"
-#include "ohm/Tuning.h"
+#include "MixerView.h"
+#include "PianoRoll.h"
+#include "Session.h"
+#include "Theme.h"
+#include "TimelineView.h"
+#include "TypingPanel.h"
 
 class MainComponent final : public juce::AudioAppComponent,
-                            private juce::Timer
-{
+                            private juce::Timer,
+                            private juce::ChangeListener {
 public:
     MainComponent();
     ~MainComponent() override;
 
+    // Audio thread.
     void prepareToPlay(int samplesPerBlockExpected, double sampleRate) override;
     void getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill) override;
     void releaseResources() override {}
 
     void paint(juce::Graphics&) override;
     void resized() override;
+    bool keyPressed(const juce::KeyPress&) override;
+    bool keyStateChanged(bool isKeyDown) override;
+    void focusLost(FocusChangeType) override;
+
+    // Asks to save unsaved work, then calls done(true) when it is fine to quit.
+    void confirmDiscard(std::function<void(bool)> done);
 
 private:
     void timerCallback() override;
-    void updateFrequency();
+    void changeListenerCallback(juce::ChangeBroadcaster*) override;
+    void refreshControls();
+    void toggleRecord();
+    void openProject();
+    void saveProject(bool saveAs, std::function<void(bool)> then = {});
+    void exportAudio();
+    void importAudio();
+    void showAudioSettings();
+    void showFileMenu();
+    void newProject();
+    void showError(const juce::String& title, const juce::String& message);
 
-    // Shared with the audio thread (written by UI, read by audio).
-    std::atomic<float> targetGain{0.0f};
-    std::atomic<double> frequencyHz{261.6256};
-    std::atomic<bool> playing{false};
+    theme::LookAndFeel lnf;
+    Session session;
+    juce::TooltipWindow tooltips{this, 600};
 
-    // Audio-thread state.
-    ohm::SineOsc osc;
-    ohm::Smoother gainSmoother;
-    ohm::PeakMeter meter;
+    // Transport bar.
+    juce::TextButton fileButton{"File"}, saveButton{"Save"}, undoButton{"Undo"}, redoButton{"Redo"}, rewindButton{"|<"},
+        playButton{"Play"}, recordButton{"Rec"}, loopButton{"Loop"}, metroButton{"Click"}, settingsButton{"Audio"};
+    juce::Slider bpm, bars;
+    juce::ComboBox keyBox, scaleBox;
+    juce::Label lcd;
 
-    // UI.
-    juce::AudioDeviceSelectorComponent deviceSelector;
-    juce::TextButton playButton{"Play"};
-    juce::Slider gainSlider, degreeSlider;
-    juce::ComboBox tuningBox, keyBox;
-    juce::Label gainLabel{{}, "Volume"}, degreeLabel{{}, "Scale step"}, tuningLabel{{}, "Scale / Tuning"},
-                keyLabel{{}, "Key"}, noteLabel;
-    float meterLevel = 0.0f;
+    TimelineView timeline{session};
+    PianoRoll pianoRoll{session};
+    MixerView mixer{session};
+    TypingPanel typing{session};
+    juce::TabbedComponent tabs{juce::TabbedButtonBar::TabsAtTop};
+
+    std::unique_ptr<juce::FileChooser> chooser;
+    std::vector<float> inputMono;
+    std::atomic<double> deviceLatencySeconds{0.0};
+    std::atomic<int> activeInputs{0};
+    juce::String lastTitle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

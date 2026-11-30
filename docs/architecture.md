@@ -22,6 +22,12 @@ ai (AI Service interface: on-device ONNX first, optional cloud)
 
 Graph changes are built off the audio thread and swapped in atomically.
 
+Phase 1 implementation: the UI edits `ohm::Project`, compiles it into an immutable `ohm::Song`
+(`compileSong`) and publishes it with `SnapshotExchange`; the audio thread picks up the newest Song
+at the start of each block and hands the old one back to the UI thread to delete. Live notes, seeks
+and note-offs travel through an `SpscQueue`; recorded input goes back through a `SampleRing`.
+Sequencing runs in 32-sample chunks (0.7 ms at 48 kHz).
+
 ## Project model
 
 Notes are stored as scale steps plus a project-wide (later per-section) tuning map, so a song can
@@ -30,8 +36,8 @@ syllable. See `ohm-format.md`.
 
 ## Undo
 
-Command pattern on the project model; every edit is a command with `perform`/`undo`; the history
-panel lists them. Autosave every 60 s and crash recovery from the last autosave.
+Phase 1 uses snapshot undo (`ohm::History`, 200 steps): the project is copied before each edit.
+A command pattern with named steps can replace it when projects get large. Autosave every 60 s and crash recovery from the last autosave.
 
 ## Plugins
 
