@@ -9,6 +9,7 @@
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
+#include "ohm/Vocal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -474,6 +475,81 @@ static void testCapture()
     }
 }
 
+static void testVocalFix()
+{
+    const double sr = 48000.0;
+    // A sung note in Pelog: 35 cents sharp of a scale step, with a 5.5 Hz vibrato of +-30 cents.
+    const auto& pelog = *ohm::findTuning("pelog");
+    const auto steps = ohm::scaleStepsCents(pelog, 2);
+    CHECK(steps.size() > 20 && std::is_sorted(steps.begin(), steps.end()));
+    const double target = steps[steps.size() / 2]; // a step near the middle
+    auto sing = [&](double offsetCents, double vibCents) {
+        ohm::AudioData a;
+        a.sampleRate = sr;
+        a.left.assign(static_cast<size_t>(2.0 * sr), 0.0f);
+        double ph = 0;
+        for (size_t i = 0; i < a.left.size(); ++i) {
+            const double t = static_cast<double>(i) / sr;
+            const double cents = target + offsetCents + vibCents * std::sin(6.283185307179586 * 5.5 * t);
+            ph += 440.0 * std::exp2(cents / 1200.0) / sr;
+            double x = 0;
+            for (int k = 1; k <= 12; ++k) x += std::sin(6.283185307179586 * k * ph) / k * (k == 3 ? 2.0 : 1.0); // a voice-like spectrum
+            a.left[i] = static_cast<float>(0.3 * x * std::min(1.0, t / 0.05) * std::min(1.0, (2.0 - t) / 0.05));
+        }
+        return a;
+    };
+    // Mean offset from the target step and the vibrato depth (cents), between 0.4 s and 1.6 s.
+    auto measure = [&](const ohm::AudioData& a, double& mean, double& depth) {
+        const auto tr = ohm::trackPitch(a);
+        std::vector<double> c;
+        for (double t = 0.4; t < 1.6; t += tr.hopSeconds) {
+            const float hz = tr.hz[tr.frameAt(t)];
+            if (hz > 0) c.push_back(1200.0 * std::log2(hz / 440.0) - target);
+        }
+        mean = 0;
+        for (double v : c) mean += v;
+        mean /= std::max<size_t>(1, c.size());
+        double var = 0;
+        for (double v : c) var += (v - mean) * (v - mean);
+        depth = std::sqrt(2.0 * var / std::max<size_t>(1, c.size())); // sine amplitude from RMS
+        return c.size();
+    };
+    const auto voice = sing(35.0, 30.0);
+    double m0, d0;
+    CHECK(measure(voice, m0, d0) > 150);
+    CHECK(std::fabs(m0 - 35.0) < 4.0 && std::fabs(d0 - 30.0) < 6.0); // the tracker hears the voice right
+    const auto tr = ohm::trackPitch(voice);
+    // Natural correction: centred on the Pelog step, vibrato kept.
+    const auto natural = ohm::shiftPitch(voice, tr, ohm::correctionRatios(tr, steps, {0.15, 1.0}));
+    CHECK(natural.frames() == voice.frames());
+    double m1, d1;
+    measure(natural, m1, d1);
+    if (std::fabs(m1) >= 8.0 || d1 <= 0.7 * d0) std::printf("  natural fix: %.1f cents off, vibrato %.1f of %.1f\n", m1, d1, d0);
+    CHECK(std::fabs(m1) < 8.0);
+    CHECK(d1 > 0.7 * d0);
+    // Hard tune: centred and the vibrato flattened.
+    const auto hard = ohm::shiftPitch(voice, tr, ohm::correctionRatios(tr, steps, {0.0, 1.0}));
+    double m2, d2;
+    measure(hard, m2, d2);
+    if (std::fabs(m2) >= 8.0 || d2 >= 0.35 * d0) std::printf("  hard tune: %.1f cents off, vibrato %.1f of %.1f\n", m2, d2, d0);
+    CHECK(std::fabs(m2) < 8.0 && d2 < 0.35 * d0);
+    // A harmony two scale steps up lands on that step, ornaments and all.
+    const auto in = sing(0.0, 20.0);
+    const auto trIn = ohm::trackPitch(in);
+    const auto harm = ohm::shiftPitch(in, trIn, ohm::harmonyRatios(trIn, steps, 2));
+    const size_t mid = static_cast<size_t>(std::lower_bound(steps.begin(), steps.end(), target - 1.0) - steps.begin());
+    double m3, d3;
+    measure(harm, m3, d3);
+    const double want = steps[mid + 2] - target;
+    if (std::fabs(m3 - want) >= 10.0) std::printf("  harmony: %.1f cents, want %.1f\n", m3, want);
+    CHECK(std::fabs(m3 - want) < 10.0 && d3 > 12.0);
+    // With every ratio at 1 the shifter gives the input back.
+    const auto same = ohm::shiftPitch(in, trIn, std::vector<float>(trIn.hz.size(), 1.0f));
+    double err = 0, ref = 0;
+    for (size_t i = static_cast<size_t>(0.2 * sr); i < static_cast<size_t>(1.8 * sr); ++i) { const double e = same.left[i] - in.left[i]; err += e * e; ref += in.left[i] * in.left[i]; }
+    CHECK(err < 0.01 * ref);
+}
+
 static void testSampler()
 {
     const double sr = 48000.0;
@@ -722,6 +798,7 @@ int main()
     testSynthEngines();
     testSampler();
     testCapture();
+    testVocalFix();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

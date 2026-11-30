@@ -53,6 +53,11 @@ public:
     bool captureFromClip(int track, int clip, juce::String& error);
     bool captureFromFile(const juce::File& file, juce::String& error);
     bool captureFromAudio(const ohm::AudioData& recording, const std::string& name, juce::String& error);
+    // Vocal Fix on an audio clip, in the song's tuning (one undo step each).
+    enum class VocalFix { Natural, Medium, Hard };
+    bool vocalFix(int track, int clip, VocalFix style, juce::String& error);      // replaces the clip's audio
+    bool addHarmony(int track, int clip, int scaleSteps, juce::String& error);    // new track under it
+    bool doubleVocal(int track, int clip, juce::String& error);                  // new track under it
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();

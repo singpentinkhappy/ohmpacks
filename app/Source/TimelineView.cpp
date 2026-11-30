@@ -273,15 +273,30 @@ public:
             if (beat >= clip.start && beat <= clip.start + clip.length) {
                 if (e.mods.isPopupMenu()) {
                     juce::PopupMenu m;
+                    juce::PopupMenu fix;
+                    fix.addItem(10, "Natural   keeps vibrato and ornaments (luk, gregel, cengkok)");
+                    fix.addItem(11, "Medium");
+                    fix.addItem(12, "Hard Tune   the robotic effect");
+                    m.addSubMenu("Vocal Fix (in the song's scale)", fix);
+                    juce::PopupMenu harm;
+                    for (int k : {2, 4, -2, -3}) harm.addItem(20 + k, (k > 0 ? "+" : "") + juce::String(k) + " scale steps " + (k > 0 ? "above" : "below"));
+                    m.addSubMenu("Add Harmony", harm);
+                    m.addItem(30, "Double (second take)");
+                    m.addSeparator();
                     m.addItem(2, "Capture Anything: Make an Instrument from this Recording");
                     m.addSeparator();
                     m.addItem(1, "Delete clip");
                     m.showMenuAsync(juce::PopupMenu::Options(), [this, track, c](int r) {
                         if (r == 1) session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); });
-                        if (r == 2) {
-                            juce::String err;
-                            if (!session.captureFromClip(track, c, err)) captureFailed(err);
-                        }
+                        juce::String err;
+                        bool ok = true;
+                        if (r == 2) { if (!session.captureFromClip(track, c, err)) captureFailed(err); return; }
+                        if (r >= 10 && r <= 12) ok = session.vocalFix(track, c, static_cast<Session::VocalFix>(r - 10), err);
+                        if (r >= 16 && r <= 24) ok = session.addHarmony(track, c, r - 20, err);
+                        if (r == 30) ok = session.doubleVocal(track, c, err);
+                        if (!ok && err.isNotEmpty())
+                            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                                             .withTitle("Vocal").withMessage(err).withButton("OK"), nullptr);
                     });
                     return;
                 }

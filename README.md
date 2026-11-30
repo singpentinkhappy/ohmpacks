@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 2c (synth engines, Capture Anything)
+## Status: Phase 3a (Vocal Fix)
 
 What the desktop app does now:
 
@@ -33,6 +33,11 @@ What the desktop app does now:
   models: a mallet strike excites tuned modes (harder = brighter), gongs bloom and bend in pitch,
   ombak beats around the true pitch, and a player's hand damps the bar on release. Pitch accuracy
   is tested to within 3 cents in Pelog and Slendro.
+- **Vocal Fix**: right-click a recorded vocal clip > Vocal Fix. It corrects pitch to the song's own
+  scale (Pelog, Slendro, Maqam, Raga... not only 12-TET). Natural keeps vibrato and ornaments such as
+  luk, gregel and cengkok; Hard Tune gives the robotic effect. The original take comes back with Undo.
+  **Add Harmony** (scale steps above or below, ornaments kept) and **Double** make new tracks under the
+  vocal. Pitch shifting keeps the timing and the voice's formants.
 - **Synth engines**: Analog (subtractive, unison, resonant filter with its own envelope), FM (two
   operators, feedback, a second modulator), Wavetable (band-limited Classic, Vocal and Digital tables
   moved by an envelope and an LFO), Additive (drawbars, fading harmonics) and Granular. 14 presets in

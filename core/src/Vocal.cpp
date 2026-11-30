@@ -1,0 +1,239 @@
+#include "ohm/Vocal.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+namespace ohm {
+
+namespace {
+constexpr double kPi = 3.141592653589793;
+
+std::vector<float> monoOf(const AudioData& a)
+{
+    std::vector<float> m(a.frames());
+    const bool stereo = a.right.size() == a.left.size();
+    for (size_t i = 0; i < m.size(); ++i) m[i] = stereo ? 0.5f * (a.left[i] + a.right[i]) : a.left[i];
+    return m;
+}
+
+double centsOf(double hz) { return 1200.0 * std::log2(hz / 440.0); }
+
+// Nearest step with hysteresis: keep the current step until another is clearly closer.
+struct StepFollower {
+    const std::vector<double>& steps;
+    long current = -1;
+    long follow(double cents)
+    {
+        const auto it = std::lower_bound(steps.begin(), steps.end(), cents);
+        long best = static_cast<long>(it - steps.begin());
+        if (best >= static_cast<long>(steps.size())) best = static_cast<long>(steps.size()) - 1;
+        if (best > 0 && std::fabs(steps[static_cast<size_t>(best - 1)] - cents) < std::fabs(steps[static_cast<size_t>(best)] - cents)) --best;
+        if (current < 0 || std::fabs(steps[static_cast<size_t>(best)] - cents) + 20.0 < std::fabs(steps[static_cast<size_t>(current)] - cents))
+            current = best;
+        return current;
+    }
+};
+} // namespace
+
+PitchTrack trackPitch(const AudioData& audio)
+{
+    PitchTrack tr;
+    if (audio.frames() < 1024 || audio.sampleRate <= 0) return tr;
+    // Work at about 24 kHz: enough for a voice's fundamental and four times cheaper.
+    const auto mono = monoOf(audio);
+    const int dec = audio.sampleRate >= 40000 ? 2 : 1;
+    std::vector<float> x(mono.size() / static_cast<size_t>(dec));
+    for (size_t i = 0; i < x.size(); ++i) {
+        const size_t j = i * static_cast<size_t>(dec);
+        x[i] = dec == 1 ? mono[j] : 0.25f * mono[j > 0 ? j - 1 : 0] + 0.5f * mono[j] + 0.25f * mono[std::min(mono.size() - 1, j + 1)];
+    }
+    const double sr = audio.sampleRate / dec;
+    const size_t hop = static_cast<size_t>(tr.hopSeconds * sr);
+    const size_t win = static_cast<size_t>(0.025 * sr);
+    const size_t tauMin = static_cast<size_t>(sr / 1000.0), tauMax = static_cast<size_t>(sr / 70.0);
+    const size_t frames = x.size() / hop + 1;
+    tr.hz.assign(frames, 0.0f);
+    float loudest = 0;
+    std::vector<float> level(frames, 0.0f);
+    for (size_t f = 0; f < frames; ++f) {
+        const size_t s = f * hop;
+        double e = 0;
+        for (size_t i = s; i < std::min(x.size(), s + win); ++i) e += x[i] * x[i];
+        level[f] = static_cast<float>(std::sqrt(e / static_cast<double>(win)));
+        loudest = std::max(loudest, level[f]);
+    }
+    std::vector<double> d(tauMax + 2), cm(tauMax + 2);
+    for (size_t f = 0; f < frames; ++f) {
+        const size_t s = f * hop;
+        if (s + win + tauMax + 1 >= x.size() || level[f] < loudest * 0.03f) continue;
+        double run = 0;
+        cm[0] = 1;
+        for (size_t tau = 1; tau <= tauMax + 1; ++tau) {
+            double sum = 0;
+            const float* a = x.data() + s;
+            const float* b = a + tau;
+            for (size_t i = 0; i < win; ++i) { const double v = a[i] - b[i]; sum += v * v; }
+            d[tau] = sum;
+            run += sum;
+            cm[tau] = run > 0 ? sum * static_cast<double>(tau) / run : 1.0;
+        }
+        size_t best = 0;
+        for (size_t tau = tauMin; tau <= tauMax; ++tau)
+            if (cm[tau] < 0.15) {
+                while (tau + 1 <= tauMax && cm[tau + 1] < cm[tau]) ++tau;
+                best = tau;
+                break;
+            }
+        if (best == 0) {
+            best = tauMin;
+            for (size_t tau = tauMin; tau <= tauMax; ++tau) if (cm[tau] < cm[best]) best = tau;
+            if (cm[best] > 0.3) continue;
+        }
+        const double a = cm[best - 1], b = cm[best], c = cm[best + 1];
+        const double den = a - 2 * b + c;
+        const double shift = std::fabs(den) > 1e-12 ? std::clamp(0.5 * (a - c) / den, -0.5, 0.5) : 0.0;
+        tr.hz[f] = static_cast<float>(sr / (static_cast<double>(best) + shift));
+    }
+    // Remove single-frame octave jumps with a 5-frame median on voiced runs.
+    std::vector<float> out = tr.hz;
+    for (size_t f = 2; f + 2 < frames; ++f) {
+        if (tr.hz[f] <= 0) continue;
+        float w[5];
+        int n = 0;
+        for (size_t k = f - 2; k <= f + 2; ++k) if (tr.hz[k] > 0) w[n++] = tr.hz[k];
+        if (n >= 3) { std::nth_element(w, w + n / 2, w + n); out[f] = w[n / 2]; }
+    }
+    tr.hz = std::move(out);
+    return tr;
+}
+
+std::vector<double> scaleStepsCents(const Tuning& tuning, int key)
+{
+    std::vector<double> steps;
+    const int n = std::max(1, tuning.notesPerOctave());
+    for (int deg = -6 * n; deg <= 6 * n; ++deg) {
+        const double hz = tuning.frequency(deg, key, 0);
+        if (hz >= 30.0 && hz <= 4000.0) steps.push_back(centsOf(hz));
+    }
+    std::sort(steps.begin(), steps.end());
+    return steps;
+}
+
+std::vector<float> correctionRatios(const PitchTrack& tr, const std::vector<double>& steps, const VocalFixSettings& s)
+{
+    std::vector<float> r(tr.hz.size(), 1.0f);
+    if (steps.empty()) return r;
+    StepFollower follow{steps};
+    const double coeff = s.speed > 0 ? std::exp(-tr.hopSeconds / s.speed) : 0.0;
+    double shift = 0;
+    bool wasVoiced = false;
+    for (size_t f = 0; f < tr.hz.size(); ++f) {
+        if (tr.hz[f] <= 0) { wasVoiced = false; follow.current = -1; r[f] = static_cast<float>(std::exp2(shift * s.amount / 1200.0)); continue; }
+        const double c = centsOf(tr.hz[f]);
+        const double err = steps[static_cast<size_t>(follow.follow(c))] - c;
+        // A new note starts already corrected; inside a note the correction moves
+        // only as fast as the speed allows, so faster movements (ornaments) stay.
+        shift = wasVoiced ? err + (shift - err) * coeff : err;
+        wasVoiced = true;
+        r[f] = static_cast<float>(std::exp2(shift * s.amount / 1200.0));
+    }
+    return r;
+}
+
+std::vector<float> harmonyRatios(const PitchTrack& tr, const std::vector<double>& steps, int k)
+{
+    std::vector<float> r(tr.hz.size(), 1.0f);
+    if (steps.empty()) return r;
+    StepFollower follow{steps};
+    float last = 1.0f;
+    for (size_t f = 0; f < tr.hz.size(); ++f) {
+        if (tr.hz[f] <= 0) { follow.current = -1; r[f] = last; continue; }
+        const long s = follow.follow(centsOf(tr.hz[f]));
+        const long t = std::clamp(s + k, 0L, static_cast<long>(steps.size()) - 1);
+        last = r[f] = static_cast<float>(std::exp2((steps[static_cast<size_t>(t)] - steps[static_cast<size_t>(s)]) / 1200.0));
+    }
+    return r;
+}
+
+std::vector<float> doubleRatios(const PitchTrack& tr, unsigned seed)
+{
+    std::vector<float> r(tr.hz.size(), 1.0f);
+    double a = 0, b = 0;
+    uint32_t x = seed * 2654435761u + 1u;
+    for (size_t f = 0; f < r.size(); ++f) {
+        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+        const double n = static_cast<double>(x) / 4294967296.0 * 2.0 - 1.0;
+        a += (n * 7.0 - a) * 0.02; // slow wander of a few cents
+        b += (a - b) * 0.05;
+        r[f] = static_cast<float>(std::exp2(b / 1200.0));
+    }
+    return r;
+}
+
+AudioData shiftPitch(const AudioData& in, const PitchTrack& tr, const std::vector<float>& ratios)
+{
+    AudioData out;
+    out.sampleRate = in.sampleRate;
+    const size_t n = in.frames();
+    out.left.assign(n, 0.0f);
+    const bool stereo = in.right.size() == n;
+    if (stereo) out.right.assign(n, 0.0f);
+    if (n == 0 || tr.hz.empty()) { out = in; return out; }
+    const double sr = in.sampleRate;
+    const auto mono = monoOf(in);
+    const size_t fixedP = static_cast<size_t>(0.005 * sr);
+
+    // Analysis marks: one per period on the waveform peaks when voiced, every 5 ms otherwise.
+    struct Mark { size_t at, period; bool voiced; };
+    std::vector<Mark> marks;
+    size_t t = 0;
+    while (t < n) {
+        const float hz = tr.hz[tr.frameAt(static_cast<double>(t) / sr)];
+        if (hz <= 0) { marks.push_back({t, fixedP, false}); t += fixedP; continue; }
+        const size_t p = std::max<size_t>(16, static_cast<size_t>(sr / hz));
+        const bool follows = !marks.empty() && marks.back().voiced;
+        const size_t lo = follows ? marks.back().at + p * 8 / 10 : t;
+        const size_t hi = std::min(n - 1, follows ? marks.back().at + p * 12 / 10 : t + p);
+        if (lo >= n) break;
+        size_t best = lo;
+        for (size_t i = lo; i <= hi; ++i) if (mono[i] > mono[best]) best = i;
+        marks.push_back({best, p, true});
+        t = best + p; // where an unvoiced stretch would continue
+    }
+    if (marks.empty()) { out = in; return out; }
+    // The real spacing of the marks is the local period, so ratio 1 gives the input back.
+    for (size_t i = 0; i + 1 < marks.size(); ++i)
+        if (marks[i].voiced && marks[i + 1].voiced) {
+            const size_t gap = marks[i + 1].at - marks[i].at;
+            if (gap > marks[i].period / 2 && gap < marks[i].period * 3 / 2) marks[i].period = gap;
+        }
+
+    std::vector<float> wsum(n, 0.0f);
+    double ts = static_cast<double>(marks.front().at);
+    size_t mi = 0;
+    while (ts < static_cast<double>(n)) {
+        while (mi + 1 < marks.size() && std::fabs(static_cast<double>(marks[mi + 1].at) - ts) <= std::fabs(static_cast<double>(marks[mi].at) - ts)) ++mi;
+        const Mark& m = marks[mi];
+        const float ratio = m.voiced ? std::clamp(ratios[tr.frameAt(static_cast<double>(m.at) / sr)], 0.5f, 2.0f) : 1.0f;
+        const long p = static_cast<long>(m.period);
+        const long centre = static_cast<long>(std::lround(ts));
+        for (long k = -p; k <= p; ++k) {
+            const long src = static_cast<long>(m.at) + k, dst = centre + k;
+            if (src < 0 || dst < 0 || src >= static_cast<long>(n) || dst >= static_cast<long>(n)) continue;
+            const float w = 0.5f + 0.5f * static_cast<float>(std::cos(kPi * static_cast<double>(k) / static_cast<double>(p)));
+            out.left[static_cast<size_t>(dst)] += in.left[static_cast<size_t>(src)] * w;
+            if (stereo) out.right[static_cast<size_t>(dst)] += in.right[static_cast<size_t>(src)] * w;
+            wsum[static_cast<size_t>(dst)] += w;
+        }
+        ts += static_cast<double>(m.period) / ratio;
+    }
+    for (size_t i = 0; i < n; ++i) {
+        const float g = 1.0f / std::max(0.25f, wsum[i]);
+        out.left[i] *= g;
+        if (stereo) out.right[i] *= g;
+    }
+    return out;
+}
+
+} // namespace ohm
