@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 3c (vocal editing: takes, pitch editor, clean-up)
+## Status: Phase 4a (effects and the amp rig)
 
 What the desktop app does now:
 
@@ -82,6 +82,18 @@ What the desktop app does now:
   for device latency.
   Import WAV/AIFF/FLAC/OGG onto audio tracks.
 - **Mixer**: channel strips with fader, pan, mute, solo and meters, plus master.
+- **Effects**: the Effects tab shows the selected track's effects as a row of pedals, in signal
+  order. + Add Effect: Noise Gate, Compressor, EQ, Boost, Overdrive, Distortion, Fuzz, Wah, Amp,
+  Cabinet, Chorus, Flanger, Phaser, Tremolo, Auto Pan, Delay and Reverb. The footswitch bypasses a
+  pedal (without a click), right-click moves, resets or removes it, double-click a knob for its
+  default. Turning a knob never cuts a delay or reverb tail. Delays can follow the tempo (1/4, 1/8
+  dotted...). Presets load a whole chain: Clean Chorus, Crunch Rhythm, High Gain Lead, Modern Metal,
+  Fuzz Solo, Funk Wah, Surf Spring, Bass Amp, Acoustic Through Amp, Ethnic Crunch, Vocal Chain,
+  Ambient Wash. Every track also has a Reverb Send to one shared hall.
+- **Amp rig**: Electric Guitar tracks start with a gate, amp, cabinet and room reverb. Amps: Clean
+  Amp, Bright Clean Amp, Crunch Amp, Classic Rock Amp, High Gain Amp, Modern High Gain Amp, Bass Amp,
+  Acoustic Amp (oversampled tube stages, tone stack, power amp sag, presence). Cabinets: 1x12 and 2x12
+  Open Back, 4x12 Closed Back, Bass 4x10, Bass 1x15, Acoustic Body, with a Close, Edge or Room mic.
 - **Undo/redo** for every edit (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z). Tracks can be moved up and down
   (track header menu).
 - **Autosave**: unsaved work is copied every minute; after a crash, OHMPACKS offers to recover it.

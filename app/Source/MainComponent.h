@@ -1,9 +1,10 @@
 #pragma once
 // OHMPACKS main window: transport bar, arrange timeline, and the editor tabs
-// (Piano Roll, Mixer, Musical Typing). Owns the audio device callback.
+// (Piano Roll, Mixer, Effects, Musical Typing). Owns the audio device callback.
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "EffectsView.h"
 #include "MixerView.h"
 #include "PianoRoll.h"
 #include "Session.h"
@@ -68,6 +69,7 @@ private:
     TimelineView timeline{session};
     PianoRoll pianoRoll{session};
     MixerView mixer{session};
+    EffectsView effects{session};
     TypingPanel typing{session};
     juce::TabbedComponent tabs{juce::TabbedButtonBar::TabsAtTop};
 

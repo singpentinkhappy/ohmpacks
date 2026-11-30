@@ -41,6 +41,7 @@ public:
     bool canUndo() const { return history.canUndo(); }
     bool canRedo() const { return history.canRedo(); }
     void select(int index);
+    void refreshEngine() { publish(); } // e.g. after the audio device changes its sample rate
 
     const ohm::Tuning& tuning() const;
     // The instrument a track plays (library instrument or one of the song's samplers).
@@ -140,6 +141,7 @@ private:
     juce::AudioFormatManager formats;
     std::map<std::string, std::vector<float>> overviews;
     ohm::CustomInstruments custom;
+    ohm::FxCache fxCache; // effect chains kept between edits, so tails and knobs carry on
     std::vector<std::shared_ptr<const ohm::Instrument>> retiredInstruments; // voices may still play them
     std::string customSignature;
     uint32_t nextTag = 1;

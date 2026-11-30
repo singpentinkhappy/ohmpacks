@@ -32,7 +32,7 @@ namespace {
 const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
                                     "loop", "tracks", "samplers"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
-                                  "lock", "amp", "arm", "color", "notes", "clips"};
+                                  "lock", "amp", "arm", "color", "notes", "clips", "fx"};
 
 template <size_t N>
 bool known(const std::string& k, const char* const (&list)[N])
@@ -148,6 +148,19 @@ Json Project::toJsonValue() const
                 clips.push(std::move(cj));
             }
             j.set("clips", std::move(clips));
+        }
+        if (!t.effects.empty()) {
+            Json fx = Json::array();
+            for (const auto& slot : t.effects) {
+                Json sj = Json::object();
+                sj.set("type", slot.type);
+                sj.set("on", slot.on);
+                Json pj = Json::object();
+                for (const auto& [k, v] : slot.params) pj.set(k, v);
+                sj.set("p", std::move(pj));
+                fx.push(std::move(sj));
+            }
+            j.set("fx", std::move(fx));
         }
         for (const auto& m : t.extra.members()) j.set(m.first, m.second);
         ts.push(std::move(j));
@@ -341,6 +354,15 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
                     c.noteEdits.push_back(e);
                 }
             t.clips.push_back(std::move(c));
+        }
+        for (const auto& sj : tj["fx"].items()) {
+            FxSlot slot;
+            slot.type = sj["type"].string("");
+            if (slot.type.empty() || slot.type.size() > 40) continue;
+            slot.on = sj["on"].boolean(true);
+            for (const auto& m : sj["p"].members())
+                if (m.second.isNumber() && std::isfinite(m.second.number())) slot.params.emplace_back(m.first, m.second.number());
+            if (t.effects.size() < 16) t.effects.push_back(std::move(slot));
         }
         for (const auto& m : tj.members())
             if (!known(m.first, kTrackKeys)) t.extra.set(m.first, m.second);

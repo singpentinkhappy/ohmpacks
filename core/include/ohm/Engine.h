@@ -4,6 +4,7 @@
 // immutable Song and publishes it; the audio thread only reads Songs.
 
 #include "ohm/Dsp.h"
+#include "ohm/Effects.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
 #include "ohm/Lockfree.h"
@@ -48,6 +49,8 @@ struct SongTrack {
     std::vector<SongNote> notes; // sorted by start
     std::vector<SongClip> clips;
     float gainL = 0, gainR = 0;  // after volume, pan, mute and solo
+    float reverbSend = 0;        // post-fader send to the shared reverb
+    std::shared_ptr<FxChain> fx; // insert effects (null = none)
 };
 struct Song {
     std::vector<std::shared_ptr<const Instrument>> instruments; // keeps custom instruments alive
@@ -67,7 +70,10 @@ CustomInstruments buildCustomInstruments(const Project& project, const AudioPool
 const Instrument& trackInstrument(const Track& track, const CustomInstruments* custom);
 
 // UI thread: turn the editable project into a playable snapshot.
-std::unique_ptr<Song> compileSong(const Project& project, const AudioPool& pool = {}, const CustomInstruments* custom = nullptr);
+// With an FxCache, effect chains are kept from compile to compile (tails and
+// state survive edits); without one, fresh chains are made at `sampleRate`.
+std::unique_ptr<Song> compileSong(const Project& project, const AudioPool& pool = {}, const CustomInstruments* custom = nullptr,
+                                  FxCache* fx = nullptr, double sampleRate = 48000.0);
 // Frequency of a note on a track (tuning, key, instrument and track octave).
 double noteFrequency(const Project& project, const Track& track, int degree);
 // Constant-power pan: centre = volume on both sides.
@@ -156,6 +162,8 @@ private:
     std::array<PeakMeter, kMaxTracks> meters_;
     Smoother master_;
     PeakMeter masterMeter_;
+    std::unique_ptr<FxUnit> sendReverb_; // the reverb every track's "Rev" send feeds
+    int revTail_ = 0;
     float clickEnv_ = 0, clickCoeff_ = 0.999f;
     double clickPhase_ = 0, clickHz_ = 1000;
 };

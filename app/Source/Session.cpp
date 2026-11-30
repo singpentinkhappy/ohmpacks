@@ -53,7 +53,7 @@ Session::Session()
 void Session::publish()
 {
     refreshCustomInstruments();
-    engine.setSong(ohm::compileSong(project, pool, &custom));
+    engine.setSong(ohm::compileSong(project, pool, &custom, &fxCache, engine.sampleRate()));
 }
 
 void Session::edit(const std::function<void(ohm::Project&)>& change, bool recordUndo)
@@ -105,6 +105,7 @@ void Session::addInstrumentTrack(const std::string& instrumentId)
         t.name = inst.name;
         t.instrument = inst.id;
         t.ampRig = inst.ampRig;
+        t.effects = ohm::defaultChainFor(inst);
         t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
         p.tracks.push_back(std::move(t));
     });
@@ -541,7 +542,7 @@ bool Session::exportWav(const juce::File& target, juce::String& error)
     const double seconds = project.lengthInBeats() * 60.0 / project.bpm + 3.0; // + reverb/decay tail
     std::vector<float> l, r;
     refreshCustomInstruments();
-    auto song = ohm::compileSong(project, pool, &custom);
+    auto song = ohm::compileSong(project, pool, &custom, nullptr, sr); // fresh effects at the export rate
     song->loop = false;
     ohm::Engine::renderOffline(std::move(song), sr, seconds, l, r);
     target.deleteFile();

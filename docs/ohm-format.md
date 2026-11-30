@@ -41,6 +41,8 @@ The browser prototype saves the same JSON as `*.ohm.json`.
 | `ly` | optional lyric syllable for vocal instruments |
 | `lock` | AI Hybrid mode keeps this track unchanged |
 | `amp` | track is routed through the Amp Rig |
+| `fx` | insert effects in signal order: `[{"type": "amp", "on": true, "p": {"model": 4, "gain": 0.7}}]`. `type` is an effect id (`gate`, `compressor`, `eq`, `boost`, `overdrive`, `distortion`, `fuzz`, `wah`, `amp`, `cabinet`, `chorus`, `flanger`, `phaser`, `tremolo`, `autopan`, `delay`, `reverb`); `p` holds parameter values (a choice such as an amp model is its index); missing parameters use their defaults. At most 16 |
+| `rev` | send to the shared hall reverb, 0..1 (post-fader) |
 | `kind` | `inst` (default) or `audio` |
 | `clips` | audio clips: `file` inside the container, `t` start beat, `len` length in beats, `off` seconds skipped at the start of the file (used for latency compensation), `gain` |
 | `arm` | audio track is armed for recording |
