@@ -3,6 +3,7 @@
 // The same model is used by the web prototype, so projects move between them.
 
 #include "ohm/Json.h"
+#include "ohm/Tuning.h"
 
 #include <string>
 #include <vector>
@@ -41,22 +42,44 @@ struct Track {
     Json extra = Json::object(); // unknown fields, written back unchanged
 };
 
+// A sampler instrument made from the user's own audio files. Each zone is one
+// file: the key it was recorded at (MIDI note number, fractional = cents), the
+// key and velocity range it plays, and its level. Zones with the same ranges
+// alternate (round robin). Tracks play it with instrument "sampler:<id>".
+struct SampleZone {
+    std::string file;              // audio pool key, stored inside the .ohm
+    double rootKey = 60.0;
+    int loKey = 0, hiKey = 127, loVel = 1, hiVel = 127;
+    double gain = 1.0;
+};
+struct SamplerDef {
+    std::string id, name;
+    std::vector<SampleZone> zones;
+    double attack = 0.002, release = 0.25; // seconds
+    bool oneShot = false;                  // play to the end, ignoring note length (drums, hits)
+    std::string instrumentId() const { return "sampler:" + id; }
+};
+
 struct Project {
     static constexpr int kFormatVersion = 1;
     std::string title = "Untitled";
     double bpm = 120.0;
     int key = 0;                 // 0 = C
-    std::string scale = "major"; // Tuning id
+    std::string scale = "major"; // Tuning id, or "custom" for customTuning
+    Tuning customTuning;         // imported (Scala) or edited tuning, saved inside the project
     int bars = 8;                // 4/4
     double masterVolume = 0.8;
     bool loop = false;
     double loopStart = 0.0, loopEnd = 16.0; // beats
     std::vector<Track> tracks;
+    std::vector<SamplerDef> samplers;
     Json extra = Json::object(); // unknown fields (e.g. the prototype's "rig"), kept
 
     double lengthInBeats() const noexcept { return bars * 4.0; }
     int indexOf(const std::string& trackId) const noexcept;
     std::string newTrackId() const;  // unique "t<n>"
+    std::string newSamplerId() const; // unique "s<n>"
+    const SamplerDef* findSampler(std::string_view instrumentId) const noexcept; // "sampler:<id>"
 
     Json toJsonValue() const;
     std::string toJson() const { return toJsonValue().dump(); }
@@ -64,6 +87,10 @@ struct Project {
     // returns false, fills error and leaves out unchanged.
     static bool fromJson(std::string_view text, Project& out, std::string* error = nullptr);
 };
+
+// The tuning a project plays in: its custom tuning when scale == "custom",
+// otherwise the built-in tuning with that id (Major when unknown).
+const Tuning& projectTuning(const Project& project);
 
 // Default colours, same order as the prototype.
 const std::vector<std::string>& trackColours();

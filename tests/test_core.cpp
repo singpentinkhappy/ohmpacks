@@ -43,7 +43,7 @@ static void testTunings()
     CHECK(rast && near(rast->cents[2], 350.0, 1e-9));               // quarter-tone third
 
     CHECK(ohm::findTuning("nope") == nullptr);
-    CHECK(ohm::builtInTunings().size() == 11);
+    CHECK(ohm::builtInTunings().size() == 21);
 }
 
 static void testScala()
@@ -58,6 +58,26 @@ static void testScala()
     const char* cents = "Cents\n2\n150.0\n1200.0\n";
     CHECK(ohm::parseScala(cents, t) && t.notesPerOctave() == 2 && near(t.cents[1], 150.0, 1e-9));
     CHECK(!ohm::parseScala("bad", t));
+    CHECK(!ohm::parseScala("x\n2\nabc\n2/1\n", t));          // garbage number
+    CHECK(!ohm::parseScala("x\n3\n300.0\n200.0\n2/1\n", t)); // not rising
+    // Non-octave scale: Bohlen-Pierce repeats at the tritave (3/1).
+    CHECK(ohm::parseScala("BP\n13\n27/25\n25/21\n9/7\n7/5\n75/49\n5/3\n9/5\n49/25\n15/7\n7/3\n63/25\n25/9\n3/1\n", t));
+    CHECK(t.notesPerOctave() == 13 && near(t.period, 1901.955, 0.01));
+    CHECK(near(t.frequency(13) / t.frequency(0), 3.0, 1e-9));
+
+    // A project carries its own tuning and plays in it after saving and loading.
+    ohm::Project p;
+    ohm::parseScala("! slendro.scl\nMy gamelan slendro\n5\n240.0\n475.0\n720.0\n950.0\n2/1\n", p.customTuning);
+    p.customTuning.id = "custom";
+    p.scale = "custom";
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q));
+    CHECK(q.scale == "custom" && ohm::projectTuning(q).name == "My gamelan slendro");
+    CHECK(near(ohm::projectTuning(q).cents[3], 720.0, 1e-9) && ohm::projectTuning(q).notesPerOctave() == 5);
+    q.scale = "pelog_solo";
+    CHECK(ohm::projectTuning(q).name == "Pelog (Surakarta)");
+    q.scale = "nope";
+    CHECK(ohm::projectTuning(q).id == "major");
 }
 
 static void testDsp()
@@ -286,6 +306,121 @@ static double rms(const std::vector<float>& x, size_t from, size_t to)
     return std::sqrt(s / std::max<size_t>(1, to - from));
 }
 
+// Renders one voice straight from the synth.
+static std::vector<float> renderVoice(const char* id, double hz, float vel, double seconds, double sr, int64_t gate = -1)
+{
+    ohm::Voice v;
+    v.prepare(sr);
+    ohm::VoiceStart s;
+    s.instrument = ohm::findInstrument(id);
+    s.frequency = hz; s.velocity = vel; s.gateSamples = gate;
+    v.start(s);
+    std::vector<float> out(static_cast<size_t>(seconds * sr), 0.0f);
+    for (size_t i = 0; i < out.size(); i += 64) v.render(out.data() + i, static_cast<int>(std::min<size_t>(64, out.size() - i)));
+    return out;
+}
+
+static void testPhysicalModels()
+{
+    const double sr = 48000.0;
+    // Blown pipes and struck bars sound the exact frequency, whatever the tuning.
+    const auto& pelog = *ohm::findTuning("pelog");
+    for (const char* id : {"suling", "bansuri", "ney", "saron", "gender", "bonang"})
+        for (int degree : {0, 3, 6, 9}) {
+            const double hz = pelog.frequency(degree, 0, 0);
+            const auto x = renderVoice(id, hz, 0.8f, 2.2, sr);
+            const double f = estimatePitch(x, static_cast<size_t>(sr), static_cast<size_t>(sr), sr, hz);
+            const double c = 1200.0 * std::log2(f / hz);
+            if (std::fabs(c) >= 3.0) std::printf("  %s degree %d: %.2f Hz vs %.2f Hz (%.1f cents)\n", id, degree, f, hz, c);
+            CHECK(std::fabs(c) < 3.0);
+        }
+    // A player's hand damps a saron: after release it stops much sooner than when left ringing.
+    const auto ring = renderVoice("saron", 440.0, 0.8f, 1.0, sr);
+    const auto damped = renderVoice("saron", 440.0, 0.8f, 1.0, sr, static_cast<int64_t>(0.2 * sr));
+    CHECK(rms(damped, 24000, 28800) < 0.1 * rms(ring, 24000, 28800));
+    // Harder strikes are brighter: more energy above the fundamental.
+    auto brightness = [&](float vel) {
+        const auto x = renderVoice("saron", 300.0, vel, 0.2, sr);
+        double hi = 0, all = 0;
+        for (size_t i = 1; i < x.size(); ++i) { const double d = x[i] - x[i - 1]; hi += d * d; all += x[i] * x[i]; }
+        return hi / std::max(1e-12, all);
+    };
+    CHECK(brightness(1.0f) > brightness(0.2f) * 1.2);
+    // The great gong rings for many seconds.
+    const auto gong = renderVoice("gong", 65.0, 0.9f, 6.0, sr);
+    CHECK(rms(gong, static_cast<size_t>(5.0 * sr), static_cast<size_t>(5.5 * sr)) > 0.02 * rms(gong, 0, static_cast<size_t>(0.5 * sr)));
+    // Every engine stays finite and below full scale at full velocity across the range.
+    for (const auto& inst : ohm::instrumentLibrary()) {
+        if (inst.isDrum()) continue;
+        for (double hz : {60.0, 250.0, 1000.0, 3000.0}) {
+            const auto x = renderVoice(inst.id.c_str(), hz, 1.0f, 0.5, sr, static_cast<int64_t>(0.3 * sr));
+            float pk = 0;
+            bool finite = true;
+            for (float s : x) { pk = std::max(pk, std::fabs(s)); finite &= std::isfinite(s); }
+            if (!finite || pk >= 1.0f) std::printf("  %s at %.0f Hz: peak %.3f\n", inst.id.c_str(), hz, pk);
+            CHECK(finite && pk < 1.0f);
+        }
+    }
+}
+
+static void testSampler()
+{
+    const double sr = 48000.0;
+    // Three recordings of an A (440 Hz): one soft layer, two loud alternates.
+    auto sine = [&](double hz, float amp, double fileSr) {
+        auto d = std::make_shared<ohm::AudioData>();
+        d->sampleRate = fileSr;
+        d->left.resize(static_cast<size_t>(fileSr * 2.0));
+        for (size_t i = 0; i < d->left.size(); ++i) d->left[i] = amp * static_cast<float>(std::sin(6.283185307179586 * hz * static_cast<double>(i) / fileSr));
+        return d;
+    };
+    ohm::AudioPool pool{{"samples/soft.wav", sine(440.0, 0.2f, 44100.0)},
+                        {"samples/loud1.wav", sine(440.0, 0.6f, 48000.0)},
+                        {"samples/loud2.wav", sine(440.0, 0.4f, 48000.0)}};
+    ohm::Project p;
+    p.bpm = 120; p.bars = 2; p.scale = "slendro";
+    ohm::SamplerDef def;
+    def.id = p.newSamplerId();
+    def.name = "My Bowl";
+    def.zones = {{"samples/soft.wav", 69.0, 0, 127, 1, 63, 1.0},
+                 {"samples/loud1.wav", 69.0, 0, 127, 64, 127, 1.0},
+                 {"samples/loud2.wav", 69.0, 0, 127, 64, 127, 1.0}};
+    p.samplers.push_back(def);
+    CHECK(def.id == "s1" && p.findSampler("sampler:s1") && !p.findSampler("piano"));
+
+    // Saved and loaded with the song.
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q));
+    CHECK(q.samplers.size() == 1 && q.samplers[0].zones.size() == 3 && q.samplers[0].zones[2].loVel == 64 && q.samplers[0].name == "My Bowl");
+
+    ohm::Track t;
+    t.id = "t1"; t.instrument = "sampler:s1";
+    t.notes.push_back({0.0, 1.5, 2, 0.9, ""}); // Slendro step 3, loud
+    p.tracks.push_back(t);
+    const auto custom = ohm::buildCustomInstruments(p, pool);
+    CHECK(ohm::trackInstrument(p.tracks[0], &custom).engine == ohm::SoundEngine::Sampler);
+    const double expected = ohm::noteFrequency(p, p.tracks[0], 2);
+    std::vector<float> L, R;
+    ohm::Engine::renderOffline(ohm::compileSong(p, pool, &custom), sr, 1.0, L, R);
+    const double f = estimatePitch(L, 4800, 9600, sr, expected);
+    CHECK(std::fabs(1200.0 * std::log2(f / expected)) < 1.0); // resampled to the microtonal pitch
+    // Velocity layers and round robin: soft hits use the soft file, loud hits alternate.
+    auto level = [&](double vel) {
+        p.tracks[0].notes = {{0.0, 0.5, 0, vel, ""}};
+        ohm::Engine::renderOffline(ohm::compileSong(p, pool, &custom), sr, 0.3, L, R);
+        return rms(L, 2400, 9600);
+    };
+    const double soft = level(0.3), loudA = level(1.0), loudB = level(1.0);
+    CHECK(soft > 0.001 && soft < loudA && soft < loudB);
+    CHECK(std::fabs(loudA - loudB) > 0.1 * std::max(loudA, loudB));
+    // A missing sample does not crash and plays nothing.
+    ohm::Project empty = p;
+    empty.samplers[0].zones = {{"samples/missing.wav", 60.0, 0, 127, 1, 127, 1.0}};
+    const auto none = ohm::buildCustomInstruments(empty, pool);
+    ohm::Engine::renderOffline(ohm::compileSong(empty, pool, &none), sr, 0.3, L, R);
+    CHECK(rms(L, 0, L.size()) < 1e-6);
+}
+
 static void testEngine()
 {
     const double sr = 48000.0;
@@ -437,6 +572,8 @@ int main()
     testLockfree();
     testEditing();
     testInstruments();
+    testPhysicalModels();
+    testSampler();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;

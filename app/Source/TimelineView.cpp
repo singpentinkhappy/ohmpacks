@@ -17,14 +17,15 @@ public:
         };
         addAndMakeVisible(name);
 
-        widgets::fillInstrumentCombo(instrument);
+        widgets::fillInstrumentCombo(instrument, &session.project);
+        comboSignature = widgets::instrumentComboSignature(session.project);
         instrument.onChange = [this] {
-            const std::string id = widgets::instrumentFromItemId(instrument.getSelectedId());
+            const std::string id = widgets::instrumentFromItemId(instrument.getSelectedId(), &session.project);
             if (id == track().instrument) return;
+            const std::string oldName = session.instrumentFor(track()).name, newName = session.instrumentFor(id).name;
             session.edit([&](ohm::Project& p) {
                 auto& t = p.tracks[static_cast<size_t>(index)];
-                const auto& old = ohm::instrumentOrDefault(t.instrument);
-                if (t.name == old.name) t.name = ohm::instrumentOrDefault(id).name; // keep custom names
+                if (t.name == oldName) t.name = newName; // keep custom names
                 t.instrument = id;
             });
         };
@@ -68,7 +69,11 @@ public:
         const bool audio = t.kind == ohm::Track::Kind::Audio;
         instrument.setVisible(!audio);
         armButton.setVisible(audio);
-        if (!audio) instrument.setSelectedId(widgets::instrumentItemId(t.instrument), juce::dontSendNotification);
+        if (!audio) {
+            const std::string sig = widgets::instrumentComboSignature(session.project);
+            if (sig != comboSignature) { comboSignature = sig; widgets::fillInstrumentCombo(instrument, &session.project); }
+            instrument.setSelectedId(widgets::instrumentItemId(t.instrument, &session.project), juce::dontSendNotification);
+        }
         muteButton.setToggleState(t.mute, juce::dontSendNotification);
         soloButton.setToggleState(t.solo, juce::dontSendNotification);
         armButton.setToggleState(t.armed, juce::dontSendNotification);
@@ -139,6 +144,7 @@ private:
     int index;
     juce::Label name;
     juce::ComboBox instrument;
+    std::string comboSignature;
     juce::TextButton muteButton{"M"}, soloButton{"S"}, armButton{"R"};
     juce::Slider volume;
 };
@@ -286,7 +292,10 @@ TimelineView::TimelineView(Session& s) : session(s)
     addAndMakeVisible(playhead);
     addInstrument.setWantsKeyboardFocus(false);
     addAudio.setWantsKeyboardFocus(false);
-    addInstrument.onClick = [this] { widgets::showInstrumentMenu(&addInstrument, [this](std::string id) { session.addInstrumentTrack(id); }); };
+    addInstrument.onClick = [this] {
+        widgets::showInstrumentMenu(&addInstrument, &session.project, [this](std::string id) { session.addInstrumentTrack(id); },
+                                    [this] { newSampler(); });
+    };
     addAudio.onClick = [this] { session.addAudioTrack(); };
     addInstrument.setTooltip("Add a software instrument track");
     addAudio.setTooltip("Add an audio track for microphone recording or imported audio");
@@ -388,4 +397,20 @@ void TimelineView::updatePlayhead()
     const float x = xAtBeat(session.engine.position());
     playhead.setBounds(static_cast<int>(x), 0, 2, getHeight());
     for (auto& h : rows->headers) h->updateMeter();
+}
+
+void TimelineView::newSampler()
+{
+    chooser = std::make_unique<juce::FileChooser>("Choose the samples (name them with notes like C3 or F#4, and pp/mf/ff for layers)",
+                                                  juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
+                             | juce::FileBrowserComponent::canSelectMultipleItems,
+                         [this](const juce::FileChooser& fc) {
+        const auto files = fc.getResults();
+        if (files.isEmpty()) return;
+        juce::String err;
+        if (!session.createSampler(files, err))
+            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                             .withTitle("Could not make the sampler").withMessage(err).withButton("OK"), nullptr);
+    });
 }

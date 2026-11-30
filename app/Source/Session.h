@@ -41,6 +41,12 @@ public:
     void select(int index);
 
     const ohm::Tuning& tuning() const;
+    // The instrument a track plays (library instrument or one of the song's samplers).
+    const ohm::Instrument& instrumentFor(const ohm::Track& t) const { return ohm::trackInstrument(t, &custom); }
+    const ohm::Instrument& instrumentFor(const std::string& instrumentId) const;
+    // Makes a sampler instrument from audio files (root notes and velocity layers are
+    // read from the file names, e.g. "Gong C3 ff.wav") and adds a track playing it.
+    bool createSampler(const juce::Array<juce::File>& files, juce::String& error);
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();
@@ -82,6 +88,8 @@ public:
 
 private:
     void publish();
+    void refreshCustomInstruments();
+    static std::vector<std::string> referencedAudio(const ohm::Project& p); // clips and sampler zones
     bool writeOhm(const juce::File& target, juce::String& error);
     std::shared_ptr<ohm::AudioData> readAudio(juce::InputStream* stream, juce::String& error); // takes ownership
     std::string uniqueAudioName(const juce::String& stem) const;
@@ -89,6 +97,9 @@ private:
     ohm::History history;
     juce::AudioFormatManager formats;
     std::map<std::string, std::vector<float>> overviews;
+    ohm::CustomInstruments custom;
+    std::vector<std::shared_ptr<const ohm::Instrument>> retiredInstruments; // voices may still play them
+    std::string customSignature;
     uint32_t nextTag = 1;
     uint64_t editVersion = 0, autosavedVersion = 0;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true); // guards delayed note-offs

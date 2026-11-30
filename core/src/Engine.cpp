@@ -20,13 +20,54 @@ void panGains(double volume, double pan, float& left, float& right)
 
 double noteFrequency(const Project& project, const Track& track, int degree)
 {
-    const Tuning* t = findTuning(project.scale);
-    if (!t) t = findTuning("major");
-    const Instrument& inst = instrumentOrDefault(track.instrument);
-    return t->frequency(degree, project.key, inst.octave + track.octave);
+    const int instOctave = track.instrument.rfind("sampler:", 0) == 0 ? 0 : instrumentOrDefault(track.instrument).octave;
+    return projectTuning(project).frequency(degree, project.key, instOctave + track.octave);
 }
 
-std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool)
+std::shared_ptr<const Instrument> buildSampler(const SamplerDef& def, const AudioPool& pool)
+{
+    auto inst = std::make_shared<Instrument>();
+    inst->id = def.instrumentId();
+    inst->name = def.name;
+    inst->category = "My Samplers";
+    inst->description = std::to_string(def.zones.size()) + " samples";
+    inst->engine = SoundEngine::Sampler;
+    inst->attack = static_cast<float>(def.attack);
+    inst->release = static_cast<float>(def.release);
+    inst->oneShot = def.oneShot;
+    inst->roundRobin = std::make_shared<std::atomic<uint32_t>>(0u);
+    for (const auto& z : def.zones) {
+        auto it = pool.find(z.file);
+        if (it == pool.end() || !it->second || it->second->frames() == 0) continue;
+        SamplerZone rz;
+        rz.data = it->second;
+        rz.rootHz = 440.0 * std::pow(2.0, (z.rootKey - 69.0) / 12.0);
+        rz.loKey = static_cast<float>(z.loKey) - 0.5f;
+        rz.hiKey = static_cast<float>(z.hiKey) + 0.5f;
+        rz.loVel = z.loVel; rz.hiVel = z.hiVel;
+        rz.gain = static_cast<float>(z.gain);
+        inst->zones.push_back(std::move(rz));
+    }
+    return inst;
+}
+
+CustomInstruments buildCustomInstruments(const Project& project, const AudioPool& pool)
+{
+    CustomInstruments out;
+    for (const auto& d : project.samplers) out[d.instrumentId()] = buildSampler(d, pool);
+    return out;
+}
+
+const Instrument& trackInstrument(const Track& track, const CustomInstruments* custom)
+{
+    if (custom) {
+        auto it = custom->find(track.instrument);
+        if (it != custom->end() && it->second) return *it->second;
+    }
+    return instrumentOrDefault(track.instrument);
+}
+
+std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const CustomInstruments* custom)
 {
     auto song = std::make_unique<Song>();
     song->bpm = std::clamp(p.bpm, 20.0, 400.0);
@@ -35,6 +76,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool)
     song->loopStart = p.loopStart;
     song->loopEnd = p.loopEnd;
     song->master = static_cast<float>(p.masterVolume);
+    if (custom) for (const auto& [id, inst] : *custom) song->instruments.push_back(inst);
 
     const bool anySolo = std::any_of(p.tracks.begin(), p.tracks.end(), [](const Track& t) { return t.solo; });
     const size_t count = std::min<size_t>(p.tracks.size(), Engine::kMaxTracks);
@@ -42,7 +84,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool)
     for (size_t i = 0; i < count; ++i) {
         const Track& t = p.tracks[i];
         SongTrack& st = song->tracks[i];
-        st.instrument = &instrumentOrDefault(t.instrument);
+        st.instrument = &trackInstrument(t, custom);
         const bool audible = !t.mute && (!anySolo || t.solo);
         panGains(audible ? t.volume : 0.0, t.pan, st.gainL, st.gainR);
         if (t.kind == Track::Kind::Instrument) {

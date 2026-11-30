@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 1b (core DAW + comfortable editing)
+## Status: Phase 2a (instrument engines)
 
 What the desktop app does now:
 
@@ -29,7 +29,16 @@ What the desktop app does now:
 - **53 built-in instruments** with the same ids as the prototype: gamelan (Saron, Bonang, Gender,
   Kenong, Kempul, Gong Ageng), Kendang, Suling, Kacapi, Sasando, Sape', Angklung, Kolintang, Talempong,
   Jegog, Tifa, world instruments, found sounds, simple vocal voices, piano, synths and drums.
-  Gamelan metal uses ombak beating. Pitch accuracy is tested to within 3 cents.
+  Gamelan bars, kettles and gongs, kendang skins, bamboo flutes and plucked strings are physical
+  models: a mallet strike excites tuned modes (harder = brighter), gongs bloom and bend in pitch,
+  ombak beats around the true pitch, and a player's hand damps the bar on release. Pitch accuracy
+  is tested to within 3 cents in Pelog and Slendro.
+- **Tunings**: Pelog and Slendro of Surakarta and Yogyakarta, Degung (Sunda), Selisir (Bali), Maqam,
+  Makam Rast in 53 commas, Raga, Japanese scales. Import any Scala `.scl` file; the tuning is saved in
+  the song (non-octave scales work too).
+- **Samplers from your own sounds**: + Instrument > New Sampler from Audio Files. Notes and dynamics
+  come from the file names ("Gong C3 ff.wav"), files on the same note alternate (round robin), and
+  the samples are stored inside the `.ohm`.
 - **Musical typing**: the computer keyboard plays the selected instrument in the song's scale
   (A S D F G H J K L, octave Z/X, velocity C/V). Rec records the notes into the track, after one bar
   of count-in clicks.

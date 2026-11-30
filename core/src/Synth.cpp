@@ -1,5 +1,7 @@
 #include "ohm/Synth.h"
 
+#include "ohm/Engine.h" // AudioData
+
 #include <algorithm>
 #include <cmath>
 
@@ -63,6 +65,100 @@ float Voice::saw(double& phase, double inc) noexcept
     return static_cast<float>(v);
 }
 
+float Voice::readDelay(const float* buf, int mask, int writePos, float delay) const noexcept
+{
+    const float rp = static_cast<float>(writePos) - delay;
+    const int i0 = static_cast<int>(std::floor(rp));
+    const float fr = rp - static_cast<float>(i0);
+    const float a = buf[static_cast<size_t>(i0 & mask)], b = buf[static_cast<size_t>((i0 + 1) & mask)];
+    return a + fr * (b - a);
+}
+
+// ---- modal bank ----------------------------------------------------------
+// Each mode is a decaying complex phasor driven by the mallet force. A short,
+// hard contact excites the high modes; a long, soft one mostly the low ones,
+// which is how real mallets and hands change the tone with velocity.
+
+namespace {
+void modeCoeffs(double hz, double decaySec, double sr, float& cr, float& ci)
+{
+    const double w = kTwoPi * std::min(hz, sr * 0.49) / sr;
+    const double r = std::exp(-6.907755 / (std::max(1e-3, decaySec) * sr));
+    cr = static_cast<float>(r * std::cos(w));
+    ci = static_cast<float>(r * std::sin(w));
+}
+} // namespace
+
+void Voice::startModes(const Instrument& in, float level) noexcept
+{
+    numModes_ = 0;
+    const size_t count = std::min(in.modeRatios.size(), in.modeAmps.size());
+    for (size_t i = 0; i < count && numModes_ < kModes; ++i) {
+        const double ratio = in.modeRatios[i];
+        const double hz = freq_ * ratio;
+        if (hz > sr_ * 0.45) break;
+        const double dec = in.decay / (1.0 + in.modeDamping * std::max(0.0, ratio - 1.0));
+        const float amp = in.modeAmps[i];
+        auto add = [&](double f, float a) {
+            if (numModes_ >= kModes) return;
+            const int m = numModes_++;
+            mHz_[m] = f; mDecay_[m] = dec; mGain_[m] = a;
+            mRe_[m] = mIm_[m] = 0;
+            modeCoeffs(f, dec, sr_, mCr_[m], mCi_[m]);
+        };
+        if (in.ombak > 0 && i < 2) { // ombak: two slightly detuned twins beat around the true pitch
+            const double half = 0.5 * in.ombak * (i + 1);
+            add(hz - half, amp * 0.5f);
+            add(hz + half, amp * 0.5f);
+        } else add(hz, amp);
+    }
+    // Mallet: half-sine force pulse. Softer playing = longer contact = darker tone.
+    // Contact never lasts longer than a third of a period, or high notes would choke.
+    const double ms = std::min(in.mallet * (1.8 - 0.8 * vel_), 1000.0 / (3.0 * freq_));
+    malletLen_ = std::max(2, static_cast<int>(ms * 0.001 * sr_));
+    malletAmp_ = level * static_cast<float>(kPi / (2.0 * malletLen_)); // pulse area = level
+    glideNow_ = 1.0 + in.glide * (0.5 + 0.5 * vel_);
+    glideCoeff_ = tau(0.35, sr_);
+    appliedGlide_ = 1.0;
+    if (glideNow_ != 1.0) retuneModes(glideNow_);
+    bloomEnv_ = 0; bloomCoeff_ = tau(0.3, sr_);
+}
+
+void Voice::setModeDecays(double maxSeconds) noexcept
+{
+    for (int m = 0; m < numModes_; ++m) {
+        const double dec = std::min(mDecay_[m], maxSeconds);
+        const double mag = std::exp(-6.907755 / (std::max(1e-3, dec) * sr_));
+        const double w = std::atan2(mCi_[m], mCr_[m]);
+        mCr_[m] = static_cast<float>(mag * std::cos(w));
+        mCi_[m] = static_cast<float>(mag * std::sin(w));
+        mDecay_[m] = dec;
+    }
+}
+
+void Voice::retuneModes(double ratio) noexcept
+{
+    appliedGlide_ = ratio;
+    for (int m = 0; m < numModes_; ++m) {
+        const double mag = std::hypot(static_cast<double>(mCr_[m]), static_cast<double>(mCi_[m]));
+        const double w = kTwoPi * std::min(mHz_[m] * ratio, sr_ * 0.49) / sr_;
+        mCr_[m] = static_cast<float>(mag * std::cos(w));
+        mCi_[m] = static_cast<float>(mag * std::sin(w));
+    }
+}
+
+float Voice::tickModes(float x) noexcept
+{
+    float out = 0;
+    for (int m = 0; m < numModes_; ++m) {
+        const float re = mRe_[m] * mCr_[m] - mIm_[m] * mCi_[m] + mGain_[m] * x;
+        mIm_[m] = mRe_[m] * mCi_[m] + mIm_[m] * mCr_[m];
+        mRe_[m] = re;
+        out += mIm_[m];
+    }
+    return out;
+}
+
 void Voice::start(const VoiceStart& s)
 {
     inst_ = s.instrument;
@@ -79,6 +175,8 @@ void Voice::start(const VoiceStart& s)
     phase_[0] = phase_[1] = phase_[2] = 0;
     vibPhase_ = 0;
     numRes_ = 0;
+    numModes_ = 0;
+    malletLen_ = 0;
     f1_ = {}; f2_ = {}; f3_ = {};
     stage_ = Stage::Attack;
     env_ = 0;
@@ -132,6 +230,60 @@ void Voice::start(const VoiceStart& s)
             releaseCoeff_ = t60(in.engine == SoundEngine::Angklung ? 0.35 : std::clamp(in.decay * 0.25, 0.08, 2.0), sr_);
             break;
         }
+        case SoundEngine::Bar:
+            startModes(in, v * 1.3f);
+            attack(0.0002);
+            releaseCoeff_ = t60(std::max(0.05, in.damp * 2.0), sr_);
+            break;
+        case SoundEngine::Gong:
+            startModes(in, v * 1.3f);
+            attack(0.0002);
+            releaseCoeff_ = t60(std::max(0.5, in.damp * 2.0), sr_);
+            break;
+        case SoundEngine::Sampler: {
+            // Pick the zone: key and velocity in range, nearest root; several equal
+            // candidates take turns (round robin) so repeated notes are not identical.
+            zone_ = nullptr;
+            const float key = static_cast<float>(69.0 + 12.0 * std::log2(freq_ / 440.0));
+            const int v127 = std::clamp(static_cast<int>(std::lround(vel_ * 127.0f)), 1, 127);
+            const SamplerZone* cand[16];
+            int count = 0;
+            double bestDist = 1e9;
+            for (int pass = 0; pass < 2 && count == 0; ++pass)  // pass 1 ignores the ranges
+                for (const auto& z : in.zones) {
+                    if (pass == 0 && (key < z.loKey || key > z.hiKey || v127 < z.loVel || v127 > z.hiVel)) continue;
+                    const double d = std::fabs(12.0 * std::log2(freq_ / z.rootHz));
+                    if (d < bestDist - 1e-6) { bestDist = d; count = 0; }
+                    if (std::fabs(d - bestDist) <= 1e-6 && count < 16) cand[count++] = &z;
+                }
+            const SamplerZone* best = count == 0 ? nullptr : cand[0];
+            if (count > 1 && in.roundRobin)
+                best = cand[in.roundRobin->fetch_add(1, std::memory_order_relaxed) % static_cast<uint32_t>(count)];
+            if (!best || !best->data || best->data->frames() < 2) { active_ = false; break; }
+            zone_ = best;
+            samplePos_ = 0;
+            sampleInc_ = (freq_ / best->rootHz) * (best->data->sampleRate / sr_);
+            sampleGain_ = best->gain * (0.3f + 0.7f * vel_) * 0.8f;
+            attack(in.attack);
+            releaseCoeff_ = t60(in.release, sr_);
+            if (in.oneShot) gate_ = -1;
+            break;
+        }
+        case SoundEngine::Pipe: {
+            // Bore = feedback delay line tuned to the note (its loss filter's phase delay is
+            // subtracted so the pitch stays exact in any tuning), driven by the air jet:
+            // a saturated edge tone plus breath noise.
+            const double w = kTwoPi * freq_ / sr_;
+            const double p = 0.35;
+            const double lpDelay = std::atan2(p * std::sin(w), 1.0 - p * std::cos(w)) / w;
+            delaySamples_ = static_cast<float>(std::clamp(sr_ / freq_ - lpDelay, 4.0, kDelaySize - 4.0));
+            std::fill(delay_.get(), delay_.get() + kDelaySize, 0.0f);
+            writePos_ = 0;
+            lpState_ = dcX_ = dcY_ = 0;
+            breath_ = static_cast<float>(0.6 + 0.4 * vel_);
+            adsr(0.05, 0.2, 0.85f, 0.08);
+            break;
+        }
         case SoundEngine::Pluck: {
             bright_ = in.brightness;
             const double period = sr_ / freq_;
@@ -143,7 +295,11 @@ void Voice::start(const VoiceStart& s)
             const float a = 0.15f + 0.8f * bright_ * (0.5f + 0.5f * vel_);
             std::fill(delay_.get(), delay_.get() + kDelaySize, 0.0f);
             for (int i = 0; i < len; ++i) { lp += a * (noise() - lp); delay_[static_cast<size_t>(i)] = lp * v * 2.2f; }
+            // Plucking position: a string plucked at 1/k of its length has no k-th harmonics.
+            const int pos = std::clamp(static_cast<int>(in.pluckPos * delaySamples_), 1, len - 1);
+            for (int i = len - 1; i >= pos; --i) delay_[static_cast<size_t>(i)] -= delay_[static_cast<size_t>(i - pos)];
             writePos_ = len;
+            if (in.bodyLevel > 0) { body1_ = {}; body2_ = {}; body1_.set(in.bodyHz1, 6.0, sr_); body2_.set(in.bodyHz2, 8.0, sr_); }
             attack(0.0005);
             releaseCoeff_ = t60(0.12, sr_);
             break;
@@ -185,6 +341,25 @@ void Voice::start(const VoiceStart& s)
             noiseDecay_ = t60(p.noiseDecay, sr_);
             dropEnv_ = 1.0f; dropCoeff_ = tau(0.035, sr_);
             f1_.set(p.noiseHz, p.noiseQ, sr_);
+            numModes_ = 0;
+            if (p.membrane && p.toneHz > 0) { // circular membrane: Bessel-zero mode ratios
+                static const float ratios[] = {1.0f, 1.594f, 2.136f, 2.296f, 2.653f, 2.918f, 3.156f, 3.501f};
+                static const float amps[] = {1.0f, 0.6f, 0.45f, 0.3f, 0.25f, 0.18f, 0.12f, 0.08f};
+                freq_ = p.toneHz;
+                for (int m = 0; m < 8; ++m) {
+                    const double hz = p.toneHz * ratios[m];
+                    if (hz > sr_ * 0.45) break;
+                    mHz_[m] = hz; mDecay_[m] = p.toneDecay / (1.0 + 0.9 * (ratios[m] - 1.0));
+                    mGain_[m] = amps[m]; mRe_[m] = mIm_[m] = 0;
+                    modeCoeffs(hz, mDecay_[m], sr_, mCr_[m], mCi_[m]);
+                    numModes_ = m + 1;
+                }
+                const double ms = 1.2 * (1.8 - 0.8 * vel_); // a hand, softer than a stick
+                malletLen_ = std::max(2, static_cast<int>(ms * 0.001 * sr_));
+                malletAmp_ = toneAmp_ * 1.1f * static_cast<float>(kPi / (2.0 * malletLen_));
+                appliedGlide_ = 1.0;
+                if (drop_ != 1.0f) retuneModes(drop_);
+            }
             attack(0.0003);
             gate_ = -1; // one-shot
             break;
@@ -195,9 +370,10 @@ void Voice::start(const VoiceStart& s)
 void Voice::release() noexcept
 {
     if (!active_ || stage_ == Stage::Release) return;
-    if (inst_ && inst_->engine == SoundEngine::Drums) return; // one-shots ring out
+    if (inst_ && (inst_->engine == SoundEngine::Drums || (inst_->engine == SoundEngine::Sampler && inst_->oneShot))) return; // one-shots ring out
     stage_ = Stage::Release;
     if (inst_ && inst_->engine == SoundEngine::Pluck) feedback_ *= 0.97f; // fingers damp the string
+    if (inst_ && (inst_->engine == SoundEngine::Bar || inst_->engine == SoundEngine::Gong)) setModeDecays(inst_->damp); // hand on the bar
 }
 
 float Voice::envNext() noexcept
@@ -253,6 +429,79 @@ void Voice::render(float* out, int n) noexcept
             }
             break;
         }
+        case SoundEngine::Bar:
+        case SoundEngine::Gong: {
+            const bool gong = in.engine == SoundEngine::Gong;
+            for (int i = 0; i < n && active_; ++i) {
+                float x = 0;
+                if (t_ < malletLen_) x = malletAmp_ * static_cast<float>(std::sin(kPi * (static_cast<double>(t_) + 0.5) / malletLen_));
+                if ((t_ & 31) == 0 && std::fabs(glideNow_ - 1.0) > 1e-6) {
+                    glideNow_ = 1.0 + (glideNow_ - 1.0) * std::pow(static_cast<double>(glideCoeff_), 32.0);
+                    retuneModes(glideNow_);
+                }
+                float y = tickModes(x);
+                if (gong && in.bloom > 0 && numModes_ > 0) { // the fundamental swells after the strike
+                    bloomEnv_ = 1.0 - (1.0 - bloomEnv_) * bloomCoeff_;
+                    y += in.bloom * static_cast<float>(bloomEnv_) * mIm_[0];
+                }
+                out[i] += y * envNext();
+            }
+            if (t_ > malletLen_) {
+                float level = 0;
+                for (int m = 0; m < numModes_; ++m) level += std::fabs(mRe_[m]) + std::fabs(mIm_[m]);
+                if (level < 1.0e-5f) active_ = false;
+            }
+            break;
+        }
+        case SoundEngine::Sampler: {
+            if (!zone_) { active_ = false; break; }
+            const AudioData& d = *zone_->data;
+            const size_t frames = d.frames();
+            const bool stereo = d.right.size() == frames;
+            for (int i = 0; i < n && active_; ++i) {
+                const size_t i0 = static_cast<size_t>(samplePos_);
+                if (i0 + 1 >= frames) { active_ = false; break; }
+                const float fr = static_cast<float>(samplePos_ - static_cast<double>(i0));
+                // 4-point Hermite interpolation.
+                auto at = [&](size_t k) {
+                    const size_t j = std::min(k, frames - 1);
+                    return stereo ? 0.5f * (d.left[j] + d.right[j]) : d.left[j];
+                };
+                const float xm = at(i0 == 0 ? 0 : i0 - 1), x0 = at(i0), x1 = at(i0 + 1), x2 = at(i0 + 2);
+                const float c1 = 0.5f * (x1 - xm), c2 = xm - 2.5f * x0 + 2.0f * x1 - 0.5f * x2, c3 = 0.5f * (x2 - xm) + 1.5f * (x0 - x1);
+                const float y = ((c3 * fr + c2) * fr + c1) * fr + x0;
+                samplePos_ += sampleInc_;
+                out[i] += y * sampleGain_ * envNext();
+            }
+            break;
+        }
+        case SoundEngine::Pipe: {
+            const int mask = kDelaySize - 1;
+            const double vr = in.vibratoRate / sr_;
+            const float pole = 0.35f, fb = 0.96f;
+            const float jetGain = 1.0f - in.breath * 0.6f; // breathier pipes: less edge tone, more air
+            const int64_t vibStart = static_cast<int64_t>(0.25 * sr_);
+            for (int i = 0; i < n && active_; ++i) {
+                vibPhase_ += vr;
+                if (vibPhase_ >= 1.0) vibPhase_ -= 1.0;
+                const double fade = std::clamp(static_cast<double>(t_ - vibStart) / (0.3 * sr_), 0.0, 1.0);
+                const double f = freq_ * (1.0 + in.vibratoDepth * fade * std::sin(kTwoPi * vibPhase_)) / sr_;
+                phase_[0] += f;
+                if (phase_[0] >= 1.0) phase_[0] -= 1.0;
+                const float env = envNext();
+                const float edge = std::tanh(2.2f * static_cast<float>(std::sin(kTwoPi * phase_[0])));
+                const float excite = breath_ * env * (jetGain * edge + in.breath * 1.2f * noise());
+                const float boreOut = readDelay(delay_.get(), mask, writePos_, delaySamples_);
+                lpState_ = (1.0f - pole) * boreOut + pole * lpState_;   // wall and open-end losses
+                const float y = excite * 0.08f + fb * lpState_;
+                delay_[static_cast<size_t>(writePos_ & mask)] = y;
+                writePos_ = (writePos_ + 1) & mask;
+                const float dc = y - dcX_ + 0.995f * dcY_;                // output DC blocker
+                dcX_ = y; dcY_ = dc;
+                out[i] += 0.22f * dc;
+            }
+            break;
+        }
         case SoundEngine::Pluck: {
             const int mask = kDelaySize - 1;
             const float b = bright_;
@@ -268,7 +517,14 @@ void Voice::render(float* out, int n) noexcept
                 const float y = feedback_ * (0.5f * (1 + b) * cur + 0.5f * (1 - b) * prev);
                 delay_[static_cast<size_t>(writePos_ & mask)] = y;
                 writePos_ = (writePos_ + 1) & mask;
-                out[i] += y * envNext();
+                float o = y;
+                if (in.bodyLevel > 0) { // wooden body resonances
+                    float lp, b1, b2;
+                    body1_.process(y, lp, b1);
+                    body2_.process(y, lp, b2);
+                    o += in.bodyLevel * (b1 + 0.6f * b2);
+                }
+                out[i] += o * envNext();
             }
             break;
         }
@@ -346,11 +602,21 @@ void Voice::render(float* out, int n) noexcept
                 if (phase_[0] >= 1.0) phase_[0] -= 1.0;
                 float lp, bp;
                 f1_.process(noise(), lp, bp);
-                const float s = toneAmp_ * static_cast<float>(std::sin(kTwoPi * phase_[0])) + noiseAmp_ * bp;
+                float body;
+                if (numModes_ > 0) { // membrane: modes, pitch falling as the skin relaxes
+                    if ((t_ & 31) == 0) retuneModes(1.0 + (drop_ - 1.0) * dropEnv_);
+                    const float x = t_ < malletLen_ ? malletAmp_ * static_cast<float>(std::sin(kPi * (static_cast<double>(t_) + 0.5) / malletLen_)) : 0.0f;
+                    body = tickModes(x);
+                } else body = toneAmp_ * static_cast<float>(std::sin(kTwoPi * phase_[0]));
+                const float s = body + noiseAmp_ * bp;
                 toneAmp_ *= toneDecay_;
                 noiseAmp_ *= noiseDecay_;
                 out[i] += s * envNext();
-                if (toneAmp_ + noiseAmp_ < 1.0e-5f) active_ = false;
+                if (toneAmp_ + noiseAmp_ < 1.0e-5f && t_ > malletLen_) {
+                    float level = 0;
+                    for (int m = 0; m < numModes_; ++m) level += std::fabs(mRe_[m]) + std::fabs(mIm_[m]);
+                    if (level < 1.0e-5f) active_ = false;
+                }
             }
             break;
         }

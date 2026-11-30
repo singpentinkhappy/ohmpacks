@@ -25,6 +25,7 @@ private:
     class Rows;
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     void rebuild();
+    void newSampler();
     double beatAtX(float x) const;
     float xAtBeat(double beat) const;
 
@@ -35,4 +36,5 @@ private:
     widgets::Playhead playhead;
     double dragStartBeat = -1;
     bool draggingLoop = false;
+    std::unique_ptr<juce::FileChooser> chooser;
 };

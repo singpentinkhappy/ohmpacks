@@ -51,3 +51,12 @@ Audio inside a `.ohm` container is stored as 24-bit WAV.
 
 Rules: readers ignore unknown fields; writers keep them. A new major version comes with a migration
 function `vN → vN+1`.
+
+## Tuning and samplers (format version 1, added in Phase 2)
+
+- `"scale": "custom"` with `"tuning": {"name", "cents": [0, ...], "names"?: [...], "period"?: 1200}` stores an
+  imported or edited tuning inside the song. `period` is the repeat interval in cents (default an octave).
+- `"samplers": [{"id": "s1", "name", "attack", "release", "oneShot", "zones": [{"file", "root", "lo", "hi",
+  "vlo", "vhi", "gain"}]}]`. `root` is a MIDI note number (fractional = cents), `lo`/`hi` the key range,
+  `vlo`/`vhi` the velocity range (1 to 127). Zone files are WAVs inside the zip, under `samples/`.
+  A track plays a sampler with `"inst": "sampler:s1"`.
