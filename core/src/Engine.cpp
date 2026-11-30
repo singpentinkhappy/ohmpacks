@@ -1,0 +1,340 @@
+#include "ohm/Engine.h"
+
+#include "ohm/Tuning.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace ohm {
+
+namespace {
+constexpr double kTwoPi = 6.283185307179586;
+}
+
+void panGains(double volume, double pan, float& left, float& right)
+{
+    const double a = (std::clamp(pan, -1.0, 1.0) + 1.0) * 0.25 * 3.141592653589793;
+    left = static_cast<float>(volume * std::cos(a) * 1.4142135623730951);
+    right = static_cast<float>(volume * std::sin(a) * 1.4142135623730951);
+}
+
+double noteFrequency(const Project& project, const Track& track, int degree)
+{
+    const Tuning* t = findTuning(project.scale);
+    if (!t) t = findTuning("major");
+    const Instrument& inst = instrumentOrDefault(track.instrument);
+    return t->frequency(degree, project.key, inst.octave + track.octave);
+}
+
+std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool)
+{
+    auto song = std::make_unique<Song>();
+    song->bpm = std::clamp(p.bpm, 20.0, 400.0);
+    song->length = p.lengthInBeats();
+    song->loop = p.loop && p.loopEnd > p.loopStart + 0.01;
+    song->loopStart = p.loopStart;
+    song->loopEnd = p.loopEnd;
+    song->master = static_cast<float>(p.masterVolume);
+
+    const bool anySolo = std::any_of(p.tracks.begin(), p.tracks.end(), [](const Track& t) { return t.solo; });
+    const size_t count = std::min<size_t>(p.tracks.size(), Engine::kMaxTracks);
+    song->tracks.resize(count);
+    for (size_t i = 0; i < count; ++i) {
+        const Track& t = p.tracks[i];
+        SongTrack& st = song->tracks[i];
+        st.instrument = &instrumentOrDefault(t.instrument);
+        const bool audible = !t.mute && (!anySolo || t.solo);
+        panGains(audible ? t.volume : 0.0, t.pan, st.gainL, st.gainR);
+        if (t.kind == Track::Kind::Instrument) {
+            st.notes.reserve(t.notes.size());
+            for (const Note& n : t.notes)
+                st.notes.push_back({n.start, n.end(), noteFrequency(p, t, n.degree), static_cast<float>(n.velocity), n.degree});
+            std::sort(st.notes.begin(), st.notes.end(), [](const SongNote& a, const SongNote& b) { return a.start < b.start; });
+        }
+        for (const AudioClip& c : t.clips) {
+            auto it = pool.find(c.file);
+            if (it == pool.end() || !it->second) continue;
+            st.clips.push_back({c.start, c.start + c.length, c.offset, static_cast<float>(c.gain), it->second});
+        }
+    }
+    return song;
+}
+
+Engine::Engine() = default;
+
+void Engine::prepare(double sampleRate, int /*maxBlockSize*/)
+{
+    sr_ = sampleRate > 0 ? sampleRate : 48000.0;
+    for (auto& v : voices_) v.prepare(sr_);
+    for (size_t i = 0; i < static_cast<size_t>(kMaxTracks); ++i) {
+        gainL_[i].prepare(sr_, 15.0);
+        gainR_[i].prepare(sr_, 15.0);
+        meters_[i].prepare(sr_);
+    }
+    master_.prepare(sr_, 15.0);
+    masterMeter_.prepare(sr_);
+    clickCoeff_ = std::exp(-1.0f / static_cast<float>(0.012 * sr_));
+    lastSong_ = nullptr;
+}
+
+void Engine::setPosition(double beats) noexcept
+{
+    Event e;
+    e.type = Event::Type::Seek;
+    e.value = std::max(0.0, beats);
+    events_.push(e);
+    position_.store(e.value);
+}
+
+void Engine::setRecording(bool on) noexcept
+{
+    if (on) { recordStart_.store(-1.0); ring_.resetDropped(); }
+    recording_.store(on);
+}
+
+bool Engine::noteOn(int track, const Instrument* instrument, double frequency, float velocity, int row, uint32_t tag)
+{
+    Event e;
+    e.type = Event::Type::NoteOn;
+    e.track = track; e.instrument = instrument; e.value = frequency; e.velocity = velocity; e.row = row; e.tag = tag;
+    return events_.push(e);
+}
+
+bool Engine::noteOff(uint32_t tag)
+{
+    Event e;
+    e.type = Event::Type::NoteOff;
+    e.tag = tag;
+    return events_.push(e);
+}
+
+void Engine::allNotesOff()
+{
+    Event e;
+    e.type = Event::Type::AllOff;
+    events_.push(e);
+}
+
+void Engine::startVoice(const VoiceStart& vs) noexcept
+{
+    Voice* best = nullptr;
+    for (auto& v : voices_)
+        if (!v.active()) { best = &v; break; }
+    if (!best) { // steal: oldest releasing voice, else oldest voice
+        for (auto& v : voices_)
+            if (v.releasing() && (!best || v.startOrder() < best->startOrder())) best = &v;
+        if (!best)
+            for (auto& v : voices_)
+                if (!best || v.startOrder() < best->startOrder()) best = &v;
+    }
+    best->start(vs);
+    best->setStartOrder(++voiceCounter_);
+}
+
+void Engine::resetCursors(const Song& song) noexcept
+{
+    for (size_t t = 0; t < song.tracks.size() && t < cursor_.size(); ++t) {
+        const auto& notes = song.tracks[t].notes;
+        cursor_[t] = static_cast<size_t>(std::lower_bound(notes.begin(), notes.end(), pos_ - 1e-9,
+                         [](const SongNote& n, double b) { return n.start < b; }) - notes.begin());
+    }
+}
+
+void Engine::process(float* left, float* right, int n, const float* input) noexcept
+{
+    const Song* song = songs_.acquire();
+    bool reset = song != lastSong_;
+    lastSong_ = song;
+
+    Event e;
+    while (events_.pop(e)) {
+        switch (e.type) {
+            case Event::Type::NoteOn: {
+                VoiceStart vs;
+                vs.instrument = e.instrument; vs.frequency = e.value; vs.velocity = e.velocity;
+                vs.row = e.row; vs.track = e.track; vs.tag = e.tag; vs.gateSamples = -1;
+                if (vs.instrument) startVoice(vs);
+                break;
+            }
+            case Event::Type::NoteOff:
+                for (auto& v : voices_) if (v.active() && v.tag() == e.tag) v.release();
+                break;
+            case Event::Type::AllOff:
+                for (auto& v : voices_) v.release();
+                break;
+            case Event::Type::Seek:
+                pos_ = e.value;
+                reset = true;
+                for (auto& v : voices_) if (v.tag() == 0) v.release();
+                break;
+        }
+    }
+
+    const bool playing = playing_.load(std::memory_order_relaxed) && song != nullptr;
+    if (!playing && wasPlaying_)
+        for (auto& v : voices_) if (v.tag() == 0) v.release(); // sequenced notes stop with the transport
+    if (playing && !wasPlaying_) reset = true;
+    wasPlaying_ = playing;
+    if (reset && song) resetCursors(*song);
+
+    const bool rec = recording_.load(std::memory_order_relaxed);
+    if (!rec) wasRecording_ = false;
+
+    for (int done = 0; done < n;) {
+        int c = std::min(kChunk, n - done);
+        if (playing && song->loop && pos_ < song->loopEnd) { // stop the chunk exactly at the loop end
+            const double spS = sr_ * 60.0 / song->bpm;
+            const int toEnd = static_cast<int>(std::ceil((song->loopEnd - pos_) * spS));
+            c = std::clamp(toEnd, 1, c);
+        }
+        renderChunk(song, done, c, playing, input, left, right);
+        done += c;
+    }
+    position_.store(pos_, std::memory_order_relaxed);
+    for (auto& m : meters_) m.publish();
+    masterMeter_.publish();
+}
+
+void Engine::renderChunk(const Song* song, int offset, int n, bool playing, const float* input, float* left, float* right) noexcept
+{
+    const size_t numTracks = song ? std::min<size_t>(song->tracks.size(), kMaxTracks) : 0;
+    for (size_t t = 0; t < numTracks; ++t) {
+        std::fill_n(busMono_[t].begin(), n, 0.0f);
+        std::fill_n(busL_[t].begin(), n, 0.0f);
+        std::fill_n(busR_[t].begin(), n, 0.0f);
+    }
+    float* outL = left + offset;
+    float* outR = right + offset;
+    std::fill_n(outL, n, 0.0f);
+    std::fill_n(outR, n, 0.0f);
+
+    if (playing) {
+        const double spb = 60.0 / song->bpm;
+        const double spS = sr_ * spb; // samples per beat
+        const double b0 = pos_, b1 = pos_ + n / spS;
+
+        // Sequencer: start notes that begin in this chunk.
+        for (size_t t = 0; t < numTracks; ++t) {
+            const SongTrack& st = song->tracks[t];
+            size_t& cur = cursor_[t];
+            while (cur < st.notes.size() && st.notes[cur].start < b1) {
+                const SongNote& sn = st.notes[cur++];
+                if (sn.start < b0 - 1e-9) continue;
+                VoiceStart vs;
+                vs.instrument = st.instrument; vs.frequency = sn.frequency; vs.velocity = sn.velocity; vs.row = sn.row;
+                vs.gateSamples = static_cast<int64_t>((sn.end - sn.start) * spS);
+                vs.track = static_cast<int>(t);
+                vs.tag = 0;
+                startVoice(vs);
+            }
+            // Audio clips.
+            for (const SongClip& clip : st.clips) {
+                if (clip.end <= b0 || clip.start >= b1 || !clip.data) continue;
+                const AudioData& d = *clip.data;
+                const size_t frames = d.frames();
+                const bool stereo = d.right.size() == frames;
+                for (int i = 0; i < n; ++i) {
+                    const double beat = b0 + i / spS;
+                    if (beat < clip.start || beat >= clip.end) continue;
+                    const double src = (clip.offsetSeconds + (beat - clip.start) * spb) * d.sampleRate;
+                    const size_t i0 = static_cast<size_t>(src);
+                    if (i0 + 1 >= frames) continue;
+                    const float fr = static_cast<float>(src - static_cast<double>(i0));
+                    const float l = d.left[i0] + fr * (d.left[i0 + 1] - d.left[i0]);
+                    const float r = stereo ? d.right[i0] + fr * (d.right[i0 + 1] - d.right[i0]) : l;
+                    busL_[t][static_cast<size_t>(i)] += l * clip.gain;
+                    busR_[t][static_cast<size_t>(i)] += r * clip.gain;
+                }
+            }
+        }
+
+        // Metronome: a click on every beat, accent on the bar.
+        if (metronome_.load(std::memory_order_relaxed)) {
+            const double nextBeat = std::ceil(b0 - 1e-9);
+            if (nextBeat < b1) {
+                clickEnv_ = 0.35f;
+                clickHz_ = (static_cast<long long>(nextBeat) % 4 == 0) ? 1600.0 : 1000.0;
+                clickPhase_ = 0;
+            }
+        }
+
+        // Recording tap.
+        if (recording_.load(std::memory_order_relaxed) && input) {
+            if (!wasRecording_) { recordStart_.store(b0); wasRecording_ = true; }
+            ring_.write(input + offset, static_cast<size_t>(n));
+        }
+
+        pos_ = b1;
+        if (song->loop && pos_ >= song->loopEnd - 1e-9) {
+            pos_ = song->loopStart + std::max(0.0, pos_ - song->loopEnd);
+            if (!recording_.load(std::memory_order_relaxed)) resetCursors(*song);
+            for (auto& v : voices_) if (v.tag() == 0) v.release();
+        } else if (!song->loop && pos_ >= song->length && !recording_.load(std::memory_order_relaxed)) {
+            playing_.store(false); // end of song
+        }
+    }
+
+    // Voices into their track bus (live voices on a missing track go to master).
+    std::array<float, kChunk> orphan{};
+    for (auto& v : voices_) {
+        if (!v.active()) continue;
+        const size_t t = static_cast<size_t>(v.track());
+        v.render(t < numTracks ? busMono_[t].data() : orphan.data(), n);
+    }
+
+    // Mix.
+    for (size_t t = 0; t < numTracks; ++t) {
+        const SongTrack& st = song->tracks[t];
+        gainL_[t].setTarget(st.gainL);
+        gainR_[t].setTarget(st.gainR);
+        for (int i = 0; i < n; ++i) {
+            const size_t k = static_cast<size_t>(i);
+            const float gl = gainL_[t].next(), gr = gainR_[t].next();
+            const float l = (busMono_[t][k] + busL_[t][k]) * gl;
+            const float r = (busMono_[t][k] + busR_[t][k]) * gr;
+            meters_[t].push(std::max(std::fabs(l), std::fabs(r)));
+            outL[i] += l;
+            outR[i] += r;
+        }
+    }
+    master_.setTarget(song ? song->master : 0.8f);
+    for (int i = 0; i < n; ++i) {
+        float click = 0;
+        if (clickEnv_ > 1e-4f) {
+            click = clickEnv_ * static_cast<float>(std::sin(kTwoPi * clickPhase_));
+            clickPhase_ += clickHz_ / sr_;
+            clickEnv_ *= clickCoeff_;
+        }
+        const float g = master_.next();
+        auto soft = [](float x) { // gentle safety clip above -1 dBFS
+            const float a = std::fabs(x);
+            if (a <= 0.89f) return x;
+            const float y = 0.89f + 0.11f * std::tanh((a - 0.89f) / 0.11f);
+            return x < 0 ? -y : y;
+        };
+        outL[i] = soft((outL[i] + orphan[static_cast<size_t>(i)]) * g + click);
+        outR[i] = soft((outR[i] + orphan[static_cast<size_t>(i)]) * g + click);
+        masterMeter_.push(std::max(std::fabs(outL[i]), std::fabs(outR[i])));
+    }
+}
+
+void Engine::renderOffline(std::unique_ptr<Song> song, double sampleRate, double seconds,
+                           std::vector<float>& left, std::vector<float>& right)
+{
+    auto engine = std::make_unique<Engine>();
+    engine->prepare(sampleRate, 512);
+    engine->setSong(std::move(song));
+    engine->setPosition(0.0);
+    engine->play();
+    const size_t total = static_cast<size_t>(std::max(0.0, seconds) * sampleRate);
+    left.assign(total, 0.0f);
+    right.assign(total, 0.0f);
+    for (size_t done = 0; done < total;) {
+        const int n = static_cast<int>(std::min<size_t>(512, total - done));
+        engine->playing_.store(true); // keep the tail rendering after the song end
+        engine->process(left.data() + done, right.data() + done, n, nullptr);
+        done += static_cast<size_t>(n);
+    }
+}
+
+} // namespace ohm

@@ -1,6 +1,11 @@
 add_library(ohm_core STATIC
     src/Tuning.cpp
-    src/Project.cpp)
+    src/Json.cpp
+    src/Project.cpp
+    src/Instruments.cpp
+    src/Synth.cpp
+    src/Engine.cpp
+    src/Editing.cpp)
 
 target_include_directories(ohm_core PUBLIC include)
 target_compile_features(ohm_core PUBLIC cxx_std_20)

@@ -8,11 +8,20 @@ juce_add_gui_app(OHMPACKS
 
 target_sources(OHMPACKS PRIVATE
     Source/Main.cpp
-    Source/MainComponent.cpp)
+    Source/MainComponent.cpp
+    Source/Session.cpp
+    Source/TimelineView.cpp
+    Source/PianoRoll.cpp
+    Source/MixerView.cpp
+    Source/TypingPanel.cpp
+    Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
+    JUCE_USE_FLAC=1
+    JUCE_USE_OGGVORBIS=1
+    JUCE_USE_MP3AUDIOFORMAT=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_VERSION>"
     JUCE_ASIO=0)   # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)

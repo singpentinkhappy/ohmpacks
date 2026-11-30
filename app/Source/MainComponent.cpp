@@ -1,63 +1,113 @@
 #include "MainComponent.h"
 
 namespace {
-const juce::Colour kBg{0xff131418}, kPanel{0xff1b1d23}, kBrass{0xffd9a944}, kInk{0xffece7dc}, kMute{0xff9b9ca6};
+constexpr int kBar = 52;
 const juce::String kDot = juce::String::fromUTF8("  \xc2\xb7  ");
-const char* kKeys[] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
-} // namespace
+}
 
 MainComponent::MainComponent()
-    : deviceSelector(deviceManager, 0, 2, 0, 2, false, false, true, false)
 {
-    addAndMakeVisible(deviceSelector);
+    setLookAndFeel(&lnf);
+    juce::LookAndFeel::setDefaultLookAndFeel(&lnf);
+    setWantsKeyboardFocus(true);
 
-    playButton.setClickingTogglesState(true);
-    playButton.setColour(juce::TextButton::buttonOnColourId, kBrass);
-    playButton.onClick = [this] {
-        playing.store(playButton.getToggleState());
-        playButton.setButtonText(playButton.getToggleState() ? "Stop" : "Play");
+    for (auto* b : {&fileButton, &saveButton, &undoButton, &redoButton, &rewindButton, &playButton, &recordButton, &loopButton, &metroButton, &settingsButton}) {
+        b->setWantsKeyboardFocus(false);
+        addAndMakeVisible(b);
+    }
+    widgets::styleToggle(playButton, theme::green);
+    widgets::styleToggle(recordButton, theme::red);
+    widgets::styleToggle(loopButton);
+    widgets::styleToggle(metroButton);
+    playButton.setClickingTogglesState(false);
+    recordButton.setClickingTogglesState(false);
+
+    fileButton.onClick = [this] { showFileMenu(); };
+    saveButton.onClick = [this] { saveProject(false); };
+    undoButton.onClick = [this] { session.undo(); };
+    redoButton.onClick = [this] { session.redo(); };
+    rewindButton.onClick = [this] { session.stopAndRewind(); };
+    playButton.onClick = [this] { session.togglePlay(); };
+    recordButton.onClick = [this] { toggleRecord(); };
+    loopButton.onClick = [this] {
+        const bool on = loopButton.getToggleState();
+        session.edit([&](ohm::Project& p) {
+            p.loop = on;
+            if (on && p.loopEnd <= p.loopStart + 0.01) { p.loopStart = 0; p.loopEnd = p.lengthInBeats(); }
+        });
     };
-    addAndMakeVisible(playButton);
+    metroButton.onClick = [this] { session.engine.setMetronome(metroButton.getToggleState()); };
+    settingsButton.onClick = [this] { showAudioSettings(); };
 
-    gainSlider.setRange(0.0, 1.0, 0.001);
-    gainSlider.setValue(0.25);
-    gainSlider.onValueChange = [this] { targetGain.store(static_cast<float>(gainSlider.getValue())); };
-    targetGain.store(0.25f);
-    addAndMakeVisible(gainSlider);
+    fileButton.setTooltip("New, open, save, import audio, export WAV");
+    saveButton.setTooltip("Save as .ohm (Ctrl/Cmd+S)");
+    rewindButton.setTooltip("Stop and go to the start (Enter)");
+    playButton.setTooltip("Play / stop (Space)");
+    recordButton.setTooltip("Record: microphone into an audio track, or musical typing into an instrument track");
+    loopButton.setTooltip("Loop the region (drag on the ruler to set it)");
+    metroButton.setTooltip("Metronome");
+    settingsButton.setTooltip("Audio device, inputs and outputs");
 
-    int id = 1;
-    for (const auto& t : ohm::builtInTunings())
-        tuningBox.addItem(juce::String::fromUTF8(t.name.c_str()), id++);
-    tuningBox.setSelectedId(6, juce::dontSendNotification); // Pelog by default
-    tuningBox.onChange = [this] { updateFrequency(); };
-    addAndMakeVisible(tuningBox);
+    bpm.setSliderStyle(juce::Slider::LinearBar);
+    bpm.setRange(20.0, 300.0, 1.0);
+    bpm.setTextValueSuffix(" bpm");
+    bpm.setWantsKeyboardFocus(false);
+    bpm.onDragStart = [this] { session.beginGesture(); };
+    bpm.onValueChange = [this] { const double v = bpm.getValue(); session.edit([&](ohm::Project& p) { p.bpm = v; }, false); };
+    bpm.setTooltip("Tempo (drag or double-click to type)");
+    addAndMakeVisible(bpm);
 
-    for (int k = 0; k < 12; ++k) keyBox.addItem(kKeys[k], k + 1);
-    keyBox.setSelectedId(3, juce::dontSendNotification);    // D
-    keyBox.onChange = [this] { updateFrequency(); };
+    bars.setSliderStyle(juce::Slider::LinearBar);
+    bars.setRange(1.0, 512.0, 1.0);
+    bars.setTextValueSuffix(" bars");
+    bars.setWantsKeyboardFocus(false);
+    bars.onDragStart = [this] { session.beginGesture(); };
+    bars.onValueChange = [this] { const int v = static_cast<int>(bars.getValue()); session.edit([&](ohm::Project& p) { p.bars = v; }, false); };
+    bars.setTooltip("Song length");
+    addAndMakeVisible(bars);
+
+    for (int k = 0; k < 12; ++k) keyBox.addItem(juce::String("Key ") + ohm::keyName(k), k + 1);
+    keyBox.setWantsKeyboardFocus(false);
+    keyBox.onChange = [this] { const int k = keyBox.getSelectedId() - 1; if (k != session.project.key) session.edit([&](ohm::Project& p) { p.key = k; }); };
     addAndMakeVisible(keyBox);
 
-    degreeSlider.setRange(-7.0, 14.0, 1.0);
-    degreeSlider.setValue(0.0);
-    degreeSlider.onValueChange = [this] { updateFrequency(); };
-    addAndMakeVisible(degreeSlider);
+    int id = 1;
+    for (const auto& t : ohm::builtInTunings()) scaleBox.addItem(theme::utf8(t.name), id++);
+    scaleBox.setWantsKeyboardFocus(false);
+    scaleBox.setTooltip("Scale / tuning. Notes are stored as scale steps, so changing this re-tunes the whole song.");
+    scaleBox.onChange = [this] {
+        const auto& list = ohm::builtInTunings();
+        const int i = scaleBox.getSelectedId() - 1;
+        if (i < 0 || i >= static_cast<int>(list.size()) || list[static_cast<size_t>(i)].id == session.project.scale) return;
+        const std::string sid = list[static_cast<size_t>(i)].id;
+        session.edit([&](ohm::Project& p) { p.scale = sid; });
+    };
+    addAndMakeVisible(scaleBox);
 
-    for (auto* l : {&gainLabel, &degreeLabel, &tuningLabel, &keyLabel, &noteLabel}) {
-        l->setColour(juce::Label::textColourId, kMute);
-        addAndMakeVisible(l);
-    }
-    noteLabel.setColour(juce::Label::textColourId, kBrass);
+    lcd.setJustificationType(juce::Justification::centred);
+    lcd.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 17.0f, juce::Font::bold));
+    lcd.setColour(juce::Label::textColourId, theme::brass);
+    lcd.setColour(juce::Label::backgroundColourId, juce::Colour(0xff0d0e11));
+    addAndMakeVisible(lcd);
 
-    updateFrequency();
-    setSize(980, 640);
+    addAndMakeVisible(timeline);
+    tabs.addTab("Piano Roll", theme::bg, &pianoRoll, false);
+    tabs.addTab("Mixer", theme::bg, &mixer, false);
+    tabs.addTab("Musical Typing", theme::bg, &typing, false);
+    tabs.setTabBarDepth(30);
+    tabs.setOutline(0);
+    addAndMakeVisible(tabs);
 
-    // Ask for the microphone where the OS requires it, then open 2 outputs.
+    session.addChangeListener(this);
+    refreshControls();
+    setSize(1280, 820);
+
     if (juce::RuntimePermissions::isRequired(juce::RuntimePermissions::recordAudio)
         && !juce::RuntimePermissions::isGranted(juce::RuntimePermissions::recordAudio))
         juce::RuntimePermissions::request(juce::RuntimePermissions::recordAudio,
                                           [this](bool granted) { setAudioChannels(granted ? 2 : 0, 2); });
     else
-        setAudioChannels(0, 2);
+        setAudioChannels(2, 2);
 
     startTimerHz(30);
 }
@@ -65,104 +115,311 @@ MainComponent::MainComponent()
 MainComponent::~MainComponent()
 {
     stopTimer();
+    typing.releaseAll();
     shutdownAudio();
+    session.removeChangeListener(this);
+    juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+    setLookAndFeel(nullptr);
 }
 
-void MainComponent::updateFrequency()
-{
-    const auto& list = ohm::builtInTunings();
-    const auto idx = static_cast<size_t>(juce::jlimit(1, static_cast<int>(list.size()), tuningBox.getSelectedId()) - 1);
-    const auto& tuning = list[idx];
-    const int key = keyBox.getSelectedId() - 1;
-    const int degree = static_cast<int>(degreeSlider.getValue());
-    const double hz = tuning.frequency(degree, key, 0);
-    frequencyHz.store(hz);
+// ------------------------------------------------------------------ audio
 
-    const int n = tuning.notesPerOctave();
-    const int i = ((degree % n) + n) % n;
-    juce::String step = tuning.degreeNames.empty() ? juce::String(i + 1) : juce::String(tuning.degreeNames[static_cast<size_t>(i)]);
-    noteLabel.setText("Step " + step + kDot + juce::String(hz, 2) + " Hz" + kDot + juce::String(tuning.cents[static_cast<size_t>(i)], 0) + " cents",
-                      juce::dontSendNotification);
-}
-
-void MainComponent::prepareToPlay(int, double sampleRate)
+void MainComponent::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
-    osc.prepare(sampleRate);
-    gainSmoother.prepare(sampleRate, 20.0);
-    gainSmoother.snap(0.0f);
-    meter.prepare(sampleRate);
+    // Called while the device is stopped; the engine is not running here.
+    session.engine.prepare(sampleRate, samplesPerBlockExpected);
+    inputMono.assign(static_cast<size_t>(std::max(8192, samplesPerBlockExpected)), 0.0f);
+    if (auto* dev = deviceManager.getCurrentAudioDevice()) {
+        activeInputs.store(dev->getActiveInputChannels().countNumberOfSetBits());
+        deviceLatencySeconds.store((dev->getInputLatencyInSamples() + dev->getOutputLatencyInSamples()) / sampleRate);
+    } else activeInputs.store(0);
 }
 
 void MainComponent::getNextAudioBlock(const juce::AudioSourceChannelInfo& info)
 {
-    // Real-time thread: atomics only, no allocation, no locks.
-    osc.setFrequency(frequencyHz.load(std::memory_order_relaxed));
-    gainSmoother.setTarget(playing.load(std::memory_order_relaxed) ? targetGain.load(std::memory_order_relaxed) : 0.0f);
-
+    // Real-time thread: no allocation, no locks.
     auto* buffer = info.buffer;
     const int chans = buffer->getNumChannels();
-    for (int s = 0; s < info.numSamples; ++s) {
-        const float v = osc.next() * gainSmoother.next();
-        meter.push(v);
-        for (int c = 0; c < chans; ++c)
-            buffer->setSample(c, info.startSample + s, v);
+    if (chans == 0) return;
+    const int ins = juce::jmin(chans, activeInputs.load(std::memory_order_relaxed));
+    for (int done = 0; done < info.numSamples;) {
+        const int n = juce::jmin(info.numSamples - done, static_cast<int>(inputMono.size()));
+        const int start = info.startSample + done;
+        const float* input = nullptr;
+        if (ins > 0) {
+            for (int i = 0; i < n; ++i) {
+                float s = 0;
+                for (int c = 0; c < ins; ++c) s += buffer->getSample(c, start + i);
+                inputMono[static_cast<size_t>(i)] = s / static_cast<float>(ins);
+            }
+            input = inputMono.data();
+        }
+        float* l = buffer->getWritePointer(0, start);
+        float* r = chans > 1 ? buffer->getWritePointer(1, start) : l;
+        if (chans > 1) session.engine.process(l, r, n, input);
+        else session.engine.process(l, l, n, input); // mono device: the right channel wins
+        for (int c = 2; c < chans; ++c) buffer->clear(c, start, n);
+        done += n;
     }
-    meter.publish();
+}
+
+// ------------------------------------------------------------------ UI
+
+void MainComponent::changeListenerCallback(juce::ChangeBroadcaster*) { refreshControls(); }
+
+void MainComponent::refreshControls()
+{
+    const auto& p = session.project;
+    if (!bpm.isMouseButtonDown()) bpm.setValue(p.bpm, juce::dontSendNotification);
+    if (!bars.isMouseButtonDown()) bars.setValue(p.bars, juce::dontSendNotification);
+    keyBox.setSelectedId(p.key + 1, juce::dontSendNotification);
+    const auto& list = ohm::builtInTunings();
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].id == p.scale) scaleBox.setSelectedId(static_cast<int>(i) + 1, juce::dontSendNotification);
+    loopButton.setToggleState(p.loop, juce::dontSendNotification);
+    undoButton.setEnabled(session.canUndo());
+    redoButton.setEnabled(session.canRedo());
+}
+
+void MainComponent::newProject()
+{
+    confirmDiscard([this](bool ok) { if (ok) session.newProject(); });
+}
+
+void MainComponent::showFileMenu()
+{
+    const ohm::Track* t = session.selectedTrack();
+    juce::PopupMenu m;
+    m.addItem(1, "New Song", true, false);
+    m.addItem(2, "Open...");
+    m.addSeparator();
+    m.addItem(3, "Save");
+    m.addItem(4, "Save As...");
+    m.addSeparator();
+    m.addItem(5, "Import Audio onto Selected Track...", t && t->kind == ohm::Track::Kind::Audio);
+    m.addItem(6, "Export Song as WAV...");
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
+        switch (r) {
+            case 1: newProject(); break;
+            case 2: openProject(); break;
+            case 3: saveProject(false); break;
+            case 4: saveProject(true); break;
+            case 5: importAudio(); break;
+            case 6: exportAudio(); break;
+            default: break;
+        }
+    });
 }
 
 void MainComponent::timerCallback()
 {
-    meterLevel = meter.read();
-    repaint(getLocalBounds().removeFromTop(90));
+    session.inputLatencySeconds = deviceLatencySeconds.load();
+    session.pollRecording();
+
+    const bool playing = session.engine.isPlaying();
+    playButton.setToggleState(playing, juce::dontSendNotification);
+    playButton.setButtonText(playing ? "Stop" : "Play");
+    const bool rec = session.isRecordingAudio() || (typing.recordInto && playing);
+    recordButton.setToggleState(rec, juce::dontSendNotification);
+    if (!playing && typing.recordInto) { typing.recordInto = false; typing.repaint(); }
+    if (!playing && session.isRecordingAudio()) session.stopAudioRecording();
+
+    const double beat = session.engine.position();
+    const int bar = static_cast<int>(beat / 4.0) + 1;
+    const int b = static_cast<int>(std::fmod(beat, 4.0)) + 1;
+    const int tick = static_cast<int>(std::fmod(beat, 1.0) * 100.0);
+    const double seconds = beat * 60.0 / session.project.bpm;
+    lcd.setText(juce::String(bar).paddedLeft('0', 3) + "." + juce::String(b) + "." + juce::String(tick).paddedLeft('0', 2)
+                    + "   " + juce::String(static_cast<int>(seconds) / 60) + ":" + juce::String(static_cast<int>(seconds) % 60).paddedLeft('0', 2),
+                juce::dontSendNotification);
+
+    timeline.updatePlayhead();
+    pianoRoll.updatePlayhead();
+    if (mixer.isShowing()) mixer.updateMeters();
+
+    const juce::String title = "OHMPACKS" + kDot + session.displayName();
+    if (title != lastTitle) { lastTitle = title; if (auto* w = getTopLevelComponent()) w->setName(title); }
+
+    if (isShowing() && juce::Component::getCurrentlyFocusedComponent() == nullptr) grabKeyboardFocus();
 }
 
 void MainComponent::paint(juce::Graphics& g)
 {
-    g.fillAll(kBg);
-    auto top = getLocalBounds().removeFromTop(90).reduced(16, 12);
-
-    g.setColour(kBrass);
-    g.fillEllipse(top.getX() + 0.0f, top.getY() + 8.0f, 24.0f, 24.0f);
-    g.setColour(kInk);
-    g.setFont(juce::FontOptions(26.0f, juce::Font::bold));
-    g.drawText("OHMPACKS", top.withTrimmedLeft(34).removeFromTop(40), juce::Justification::centredLeft);
-    g.setColour(kMute);
-    g.setFont(juce::FontOptions(14.0f));
-    g.drawText("Phase 0" + kDot + "audio engine check", top.withTrimmedLeft(34).withTrimmedTop(40), juce::Justification::centredLeft);
-
-    // Level meter.
-    auto m = top.removeFromRight(260).withSizeKeepingCentre(260, 14).toFloat();
-    g.setColour(kPanel);
-    g.fillRoundedRectangle(m, 7.0f);
-    const float db = ohm::PeakMeter::toDb(meterLevel);
-    const float frac = juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff3fd68c), m.getX(), 0, juce::Colour(0xffef4b4f), m.getRight(), 0, false));
-    g.fillRoundedRectangle(m.withWidth(m.getWidth() * frac), 7.0f);
-    g.setColour(kMute);
-    g.drawText(db <= -119.0f ? "-inf dB" : juce::String(db, 1) + " dB", m.translated(0, 16).toNearestInt(), juce::Justification::centredRight);
+    g.fillAll(theme::bg);
+    auto top = getLocalBounds().removeFromTop(kBar);
+    g.setColour(theme::panel);
+    g.fillRect(top);
+    g.setColour(theme::line);
+    g.drawHorizontalLine(kBar - 1, 0, static_cast<float>(getWidth()));
+    g.setColour(theme::brass);
+    g.fillEllipse(14.0f, kBar / 2.0f - 9.0f, 18.0f, 18.0f);
+    g.setColour(theme::ink);
+    g.setFont(juce::FontOptions(19.0f, juce::Font::bold));
+    g.drawText("OHMPACKS", 38, 0, 120, kBar, juce::Justification::centredLeft);
 }
 
 void MainComponent::resized()
 {
-    auto area = getLocalBounds().reduced(16);
-    area.removeFromTop(90);
+    auto r = getLocalBounds();
+    auto bar = r.removeFromTop(kBar).reduced(8, 10);
+    bar.removeFromLeft(140);
+    auto place = [&](juce::Component& c, int w, int gap = 4) { c.setBounds(bar.removeFromLeft(w)); bar.removeFromLeft(gap); };
+    place(fileButton, 48); place(saveButton, 50, 10);
+    place(undoButton, 50); place(redoButton, 50, 14);
+    place(rewindButton, 34); place(playButton, 58); place(recordButton, 46); place(loopButton, 48); place(metroButton, 50, 10);
+    place(lcd, 160, 10);
+    place(bpm, 86); place(keyBox, 84); place(scaleBox, 160); place(bars, 76, 10);
+    settingsButton.setBounds(bar.removeFromRight(56));
 
-    auto controls = area.removeFromTop(170);
-    auto row = [&](juce::Label& l, juce::Component& c) {
-        auto r = controls.removeFromTop(34);
-        l.setBounds(r.removeFromLeft(130));
-        c.setBounds(r.removeFromLeft(juce::jmin(420, r.getWidth())));
-        controls.removeFromTop(6);
-    };
-    row(tuningLabel, tuningBox);
-    row(keyLabel, keyBox);
-    row(degreeLabel, degreeSlider);
-    row(gainLabel, gainSlider);
+    const int timelineHeight = juce::jlimit(160, r.getHeight() - 220, static_cast<int>(r.getHeight() * 0.42));
+    timeline.setBounds(r.removeFromTop(timelineHeight));
+    r.removeFromTop(2);
+    tabs.setBounds(r);
+}
 
-    auto right = area.removeFromTop(40);
-    playButton.setBounds(right.removeFromLeft(120).reduced(0, 2));
-    noteLabel.setBounds(right.withTrimmedLeft(12));
+bool MainComponent::keyPressed(const juce::KeyPress& key)
+{
+    const auto mods = key.getModifiers();
+    const int code = key.getKeyCode();
+    if (mods.isCommandDown()) {
+        if (code == 'Z' || code == 'z') { if (mods.isShiftDown()) session.redo(); else session.undo(); return true; }
+        if (code == 'Y' || code == 'y') { session.redo(); return true; }
+        if (code == 'S' || code == 's') { saveProject(mods.isShiftDown()); return true; }
+        if (code == 'O' || code == 'o') { openProject(); return true; }
+        if (code == 'N' || code == 'n') { newProject(); return true; }
+        return false;
+    }
+    if (key == juce::KeyPress::spaceKey) { session.togglePlay(); return true; }
+    if (key == juce::KeyPress::returnKey) { session.stopAndRewind(); return true; }
+    if (key == juce::KeyPress::upKey) { session.select(session.selected - 1); return true; }
+    if (key == juce::KeyPress::downKey) { session.select(session.selected + 1); return true; }
+    return typing.keyDown(key);
+}
 
-    area.removeFromTop(10);
-    deviceSelector.setBounds(area);
+bool MainComponent::keyStateChanged(bool isKeyDown)
+{
+    if (!isKeyDown) typing.checkReleases();
+    return false;
+}
+
+void MainComponent::focusLost(FocusChangeType) { typing.releaseAll(); }
+
+void MainComponent::toggleRecord()
+{
+    if (session.isRecordingAudio() || (typing.recordInto && session.engine.isPlaying())) {
+        typing.releaseAll();
+        typing.recordInto = false;
+        if (session.isRecordingAudio()) session.stopAudioRecording();
+        session.engine.stop();
+        return;
+    }
+    const ohm::Track* t = session.selectedTrack();
+    if (!t) return;
+    if (t->kind == ohm::Track::Kind::Audio) { // microphone into this track
+        if (activeInputs.load() == 0) {
+            showError("No microphone", "No audio input is open. Choose an input under Audio, and allow microphone access.");
+            return;
+        }
+        juce::String why;
+        if (!session.startAudioRecording(why)) showError("Cannot record", why);
+    } else { // musical typing into the selected instrument track
+        typing.recordInto = true;
+        tabs.setCurrentTabIndex(2);
+        session.engine.play();
+    }
+    grabKeyboardFocus();
+}
+
+void MainComponent::showError(const juce::String& title, const juce::String& message)
+{
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                     .withTitle(title).withMessage(message).withButton("OK"), nullptr);
+}
+
+void MainComponent::openProject()
+{
+    confirmDiscard([this](bool ok) {
+        if (!ok) return;
+        chooser = std::make_unique<juce::FileChooser>("Open project", juce::File(), "*.ohm;*.json");
+        chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
+            const auto f = fc.getResult();
+            if (f == juce::File()) return;
+            juce::String err;
+            if (!session.load(f, err)) showError("Could not open " + f.getFileName(), err);
+        });
+    });
+}
+
+void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
+{
+    if (!saveAs && session.file.existsAsFile()) {
+        juce::String err;
+        const bool ok = session.save(session.file, err);
+        if (!ok) showError("Could not save", err);
+        if (then) then(ok);
+        return;
+    }
+    chooser = std::make_unique<juce::FileChooser>("Save project", juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                                                      .getChildFile(session.project.title + ".ohm"), "*.ohm");
+    chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                         [this, then](const juce::FileChooser& fc) {
+        auto f = fc.getResult();
+        if (f == juce::File()) { if (then) then(false); return; }
+        f = f.withFileExtension("ohm");
+        juce::String err;
+        const bool ok = session.save(f, err);
+        if (!ok) showError("Could not save", err);
+        if (then) then(ok);
+    });
+}
+
+void MainComponent::exportAudio()
+{
+    chooser = std::make_unique<juce::FileChooser>("Export WAV", juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                                                      .getChildFile(session.displayName().upToFirstOccurrenceOf(" *", false, false) + ".wav"), "*.wav");
+    chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this](const juce::FileChooser& fc) {
+        auto f = fc.getResult();
+        if (f == juce::File()) return;
+        juce::String err;
+        if (!session.exportWav(f.withFileExtension("wav"), err)) showError("Export failed", err);
+    });
+}
+
+void MainComponent::importAudio()
+{
+    chooser = std::make_unique<juce::FileChooser>("Import audio", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
+        const auto f = fc.getResult();
+        if (f == juce::File()) return;
+        juce::String err;
+        if (!session.importAudio(f, err)) showError("Could not import " + f.getFileName(), err);
+    });
+}
+
+void MainComponent::showAudioSettings()
+{
+    auto* selector = new juce::AudioDeviceSelectorComponent(deviceManager, 0, 2, 0, 2, false, false, true, false);
+    selector->setSize(520, 420);
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned(selector);
+    o.dialogTitle = "Audio settings";
+    o.dialogBackgroundColour = theme::panel;
+    o.escapeKeyTriggersCloseButton = true;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    o.launchAsync();
+}
+
+void MainComponent::confirmDiscard(std::function<void(bool)> done)
+{
+    if (!session.dirty) { done(true); return; }
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                                     .withTitle("Save changes?")
+                                     .withMessage("Save the changes to " + session.displayName().upToFirstOccurrenceOf(" *", false, false) + " first?")
+                                     .withButton("Save").withButton("Don't Save").withButton("Cancel"),
+                                 [this, done](int r) {
+        if (r == 1) saveProject(false, done); // Save
+        else if (r == 2) done(true);          // Don't Save
+        else done(false);                     // Cancel
+    });
 }

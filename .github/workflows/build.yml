@@ -44,6 +44,16 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: App self-test (save, open, export)
+        shell: bash
+        run: |
+          case "${{ matrix.name }}" in
+            windows) app=build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe ;;
+            macos)   app=build/app/OHMPACKS_artefacts/Release/OHMPACKS.app/Contents/MacOS/OHMPACKS ;;
+            linux)   app=build/app/OHMPACKS_artefacts/Release/OHMPACKS ;;
+          esac
+          "$app" --self-test
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:

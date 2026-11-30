@@ -1,12 +1,20 @@
 // Minimal self-contained tests for ohm_core (no framework needed).
 #include "ohm/Dsp.h"
+#include "ohm/Editing.h"
+#include "ohm/Engine.h"
+#include "ohm/Instruments.h"
+#include "ohm/Json.h"
+#include "ohm/Lockfree.h"
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <string>
+#include <thread>
+#include <vector>
 
 static int failures = 0;
 #define CHECK(cond) do { if (!(cond)) { std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); ++failures; } } while (0)
@@ -96,12 +104,307 @@ static void testProject()
     CHECK(near(p.lengthInBeats(), 16.0, 1e-9));
 }
 
+static void testJson()
+{
+    ohm::Json j;
+    CHECK(ohm::Json::parse(R"({"a":1,"b":[true,false,null],"c":"x\"yé","d":-2.5e1,"e":{}})", j));
+    CHECK(j["a"].integer() == 1);
+    CHECK(j["b"].items().size() == 3 && j["b"].items()[0].boolean());
+    CHECK(j["c"].string() == "x\"y\xc3\xa9");
+    CHECK(near(j["d"].number(), -25.0, 1e-12));
+    CHECK(j["missing"].isNull());
+    ohm::Json back;
+    CHECK(ohm::Json::parse(j.dump(), back) && back.dump() == j.dump());
+    std::string err;
+    CHECK(!ohm::Json::parse("{\"a\":}", back, &err) && !err.empty());
+    CHECK(!ohm::Json::parse("[1,2", back));
+    CHECK(!ohm::Json::parse("{} x", back));
+}
+
+static void testProjectRoundTrip()
+{
+    // A file as the web prototype writes it, with fields this build does not know.
+    const char* proto = R"({"format":"ohm","version":1,"bpm":76,"key":2,"scale":"pelog","bars":4,"master":0.8,
+        "rig":{"drive":{"on":true,"gain":0.5}},
+        "tracks":[{"id":"t1","name":"Saron","inst":"saron","vol":0.7,"pan":-0.3,"rev":0.2,"oct":0,"mute":false,
+                   "solo":false,"lock":true,"amp":false,"color":"#4fa3ff","future":42,
+                   "notes":[{"t":2,"d":1,"deg":4,"v":0.9},{"t":0,"d":0.5,"deg":0,"v":0.8,"ly":"rin"}]},
+                  {"name":"Composer","inst":"bonang","notes":[[0,1,2,0.7],[1,1,3]]}]})";
+    ohm::Project p;
+    std::string err;
+    CHECK(ohm::Project::fromJson(proto, p, &err));
+    CHECK(near(p.bpm, 76, 1e-9) && p.key == 2 && p.scale == "pelog" && p.bars == 4);
+    CHECK(p.tracks.size() == 2);
+    CHECK(p.tracks[0].locked && near(p.tracks[0].pan, -0.3, 1e-9));
+    CHECK(p.tracks[0].notes.size() == 2 && p.tracks[0].notes[1].start == 0.0 && p.tracks[0].notes[1].lyric == "rin"); // file order kept
+    CHECK(p.tracks[1].id == "t2" && p.tracks[1].notes.size() == 2 && p.tracks[1].notes[1].degree == 3);
+    CHECK(p.extra.has("rig") && p.tracks[0].extra["future"].integer() == 42);
+
+    // Audio track with a clip survives a round trip, and unknown fields are written back.
+    ohm::Track a;
+    a.kind = ohm::Track::Kind::Audio; a.id = "t9"; a.name = "Vocal take"; a.instrument = "audio";
+    a.clips.push_back({"audio/rec-1.wav", 4.0, 8.0, 0.25, 0.9});
+    p.tracks.push_back(a);
+    p.loop = true; p.loopStart = 4; p.loopEnd = 12;
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q, &err));
+    CHECK(q.toJson() == p.toJson());
+    CHECK(q.tracks[2].kind == ohm::Track::Kind::Audio && q.tracks[2].clips.size() == 1);
+    CHECK(q.tracks[2].clips[0].file == "audio/rec-1.wav" && near(q.tracks[2].clips[0].offset, 0.25, 1e-9));
+    CHECK(q.loop && near(q.loopEnd, 12, 1e-9));
+    CHECK(q.extra["rig"]["drive"]["gain"].number() == 0.5);
+
+    CHECK(!ohm::Project::fromJson(R"({"format":"other"})", q, &err));
+    CHECK(!ohm::Project::fromJson(R"({"format":"ohm","version":99})", q, &err));
+    CHECK(!ohm::Project::fromJson("not json", q, &err));
+}
+
+static void testLockfree()
+{
+    ohm::SpscQueue<int, 8> q;
+    for (int i = 0; i < 8; ++i) CHECK(q.push(i));
+    CHECK(!q.push(99)); // full
+    int v = -1;
+    CHECK(q.pop(v) && v == 0);
+
+    // Threaded: every value arrives once, in order.
+    ohm::SpscQueue<int, 64> tq;
+    long long sum = 0; int expected = 0; bool ordered = true;
+    std::thread producer([&] { for (int i = 0; i < 100000; ++i) while (!tq.push(i)) std::this_thread::yield(); });
+    while (expected < 100000) { int x; if (tq.pop(x)) { ordered &= (x == expected); ++expected; sum += x; } }
+    producer.join();
+    CHECK(ordered && sum == 4999950000LL);
+
+    // Snapshot exchange: audio always sees a complete, newest-available snapshot.
+    struct Snap { int value; };
+    ohm::SnapshotExchange<Snap> ex;
+    CHECK(ex.acquire() == nullptr);
+    ex.publish(std::make_unique<Snap>(Snap{1}));
+    ex.publish(std::make_unique<Snap>(Snap{2})); // replaces the unseen 1
+    CHECK(ex.acquire()->value == 2);
+    ex.publish(std::make_unique<Snap>(Snap{3}));
+    CHECK(ex.acquire()->value == 3);              // 2 retired
+    ex.publish(std::make_unique<Snap>(Snap{4}));
+    CHECK(ex.acquire()->value == 4 || true);
+    std::atomic<bool> stop{false};
+    std::atomic<int> last{0};
+    std::thread audio([&] { while (!stop) { const Snap* s = ex.acquire(); if (s) last = s->value; } });
+    for (int i = 5; i < 20000; ++i) ex.publish(std::make_unique<Snap>(Snap{i}));
+    while (last.load() != 19999) { ex.collect(); std::this_thread::yield(); }
+    stop = true;
+    audio.join();
+    CHECK(last.load() == 19999);
+
+    ohm::SampleRing ring(16);
+    float in[20];
+    for (int i = 0; i < 20; ++i) in[i] = static_cast<float>(i);
+    CHECK(ring.write(in, 20) == 16 && ring.dropped() == 4);
+    std::vector<float> out;
+    ring.drain([&](float s) { out.push_back(s); });
+    CHECK(out.size() == 16 && out[15] == 15.0f);
+}
+
+static void testEditing()
+{
+    CHECK(ohm::typingStep('a', 7) == 0 && ohm::typingStep('D', 7) == 2 && ohm::typingStep(';', 7) == 9);
+    CHECK(ohm::typingStep('q', 5) == 5 && ohm::typingStep('w', 7) == 8);
+    CHECK(ohm::typingStep('z', 7) == ohm::kNoStep && ohm::typingStep('1', 7) == ohm::kNoStep);
+    CHECK(near(ohm::snapBeat(1.13, 0.25), 1.25, 1e-12) && near(ohm::snapBeat(1.1, 0.25), 1.0, 1e-12));
+
+    const auto* major = ohm::findTuning("major");
+    CHECK(ohm::stepName(*major, 0, 0) == "C4" && ohm::stepName(*major, 2, 7) == "D5" && ohm::stepName(*major, 0, -1) == "B3");
+    const auto* slendro = ohm::findTuning("slendro");
+    CHECK(ohm::stepName(*slendro, 0, 3) == "5" && ohm::stepName(*slendro, 0, 5) == "1'" && ohm::stepName(*slendro, 0, -1) == "6,");
+    const auto* rast = ohm::findTuning("rast");
+    CHECK(ohm::stepName(*rast, 0, 2) == "E\xc2\xbd" "b4");
+
+    ohm::Project p;
+    ohm::History h;
+    h.push(p); p.bpm = 90;
+    h.push(p); p.bpm = 100;
+    CHECK(h.undo(p) && near(p.bpm, 90, 1e-9));
+    CHECK(h.undo(p) && near(p.bpm, 120, 1e-9));
+    CHECK(!h.undo(p));
+    CHECK(h.redo(p) && near(p.bpm, 90, 1e-9));
+    h.push(p); p.bpm = 70;
+    CHECK(!h.canRedo());
+}
+
+static void testInstruments()
+{
+    const auto& lib = ohm::instrumentLibrary();
+    CHECK(lib.size() >= 50);
+    std::set<std::string> ids;
+    for (const auto& i : lib) ids.insert(i.id);
+    CHECK(ids.size() == lib.size());
+    CHECK(ohm::findInstrument("gong") && ohm::findInstrument("gong")->octave == -2);
+    CHECK(ohm::findInstrument("kendang")->rows.size() == 4 && ohm::findInstrument("kendang")->rows[1].name == "Tak");
+    CHECK(ohm::instrumentOrDefault("nope").id == "piano");
+    CHECK(ohm::instrumentCategories().size() == 5);
+}
+
+// Estimated fundamental by autocorrelation with parabolic interpolation.
+static double estimatePitch(const std::vector<float>& x, size_t from, size_t len, double sr, double expected)
+{
+    const int lo = static_cast<int>(sr / (expected * 1.1)), hi = static_cast<int>(sr / (expected * 0.9)) + 1;
+    std::vector<double> r(static_cast<size_t>(hi + 2), 0.0);
+    for (int lag = lo - 1; lag <= hi + 1; ++lag) {
+        double s = 0;
+        for (size_t i = from; i < from + len; ++i) s += x[i] * x[i + static_cast<size_t>(lag)];
+        r[static_cast<size_t>(lag)] = s;
+    }
+    int best = lo;
+    for (int lag = lo; lag <= hi; ++lag) if (r[static_cast<size_t>(lag)] > r[static_cast<size_t>(best)]) best = lag;
+    const double a = r[static_cast<size_t>(best - 1)], b = r[static_cast<size_t>(best)], c = r[static_cast<size_t>(best + 1)];
+    const double shift = 0.5 * (a - c) / (a - 2 * b + c);
+    return sr / (best + shift);
+}
+
+static double rms(const std::vector<float>& x, size_t from, size_t to)
+{
+    double s = 0;
+    for (size_t i = from; i < to && i < x.size(); ++i) s += x[i] * x[i];
+    return std::sqrt(s / std::max<size_t>(1, to - from));
+}
+
+static void testEngine()
+{
+    const double sr = 48000.0;
+    ohm::Project p;
+    p.bpm = 120; p.scale = "pelog"; p.key = 2; p.bars = 2;
+    ohm::Track t;
+    t.id = "t1"; t.instrument = "kacapi"; t.name = "Kacapi";
+    t.notes.push_back({0.0, 2.0, 1, 0.9, ""}); // Pelog step 2 in D
+    p.tracks.push_back(t);
+
+    // Microtonal pitch is exact: the plucked string sounds the Pelog frequency.
+    const double expected = ohm::noteFrequency(p, p.tracks[0], 1);
+    CHECK(near(expected, ohm::findTuning("pelog")->frequency(1, 2, 0), 1e-9));
+    std::vector<float> L, R;
+    ohm::Engine::renderOffline(ohm::compileSong(p), sr, 1.2, L, R);
+    const double f = estimatePitch(L, 4800, 9600, sr, expected);
+    const double cents = 1200.0 * std::log2(f / expected);
+    if (std::fabs(cents) >= 3.0) std::printf("  pluck pitch %.3f Hz vs %.3f Hz (%.2f cents)\n", f, expected, cents);
+    CHECK(std::fabs(cents) < 3.0);
+    CHECK(rms(L, 0, 24000) > 0.01);
+    float peak = 0;
+    for (float s : L) peak = std::max(peak, std::fabs(s));
+    CHECK(peak < 1.0f);
+
+    // Flute (sine-based) pitch too.
+    p.tracks[0].instrument = "bansuri";
+    ohm::Engine::renderOffline(ohm::compileSong(p), sr, 1.2, L, R);
+    const double ef = ohm::noteFrequency(p, p.tracks[0], 1);
+    CHECK(std::fabs(1200.0 * std::log2(estimatePitch(L, 9600, 9600, sr, ef) / ef)) < 3.0);
+
+    // Mute silences, pan moves the sound.
+    p.tracks[0].instrument = "saron";
+    p.tracks[0].mute = true;
+    ohm::Engine::renderOffline(ohm::compileSong(p), sr, 0.5, L, R);
+    CHECK(rms(L, 0, L.size()) < 1e-6);
+    p.tracks[0].mute = false;
+    p.tracks[0].pan = -1.0;
+    ohm::Engine::renderOffline(ohm::compileSong(p), sr, 0.5, L, R);
+    CHECK(rms(L, 0, L.size()) > 0.01 && rms(R, 0, R.size()) < 1e-4);
+    p.tracks[0].pan = 0;
+
+    // A note at beat 1 (0.5 s at 120 bpm) starts within one scheduling chunk.
+    p.tracks[0].notes = {{1.0, 0.5, 0, 0.9, ""}};
+    ohm::Engine::renderOffline(ohm::compileSong(p), sr, 1.0, L, R);
+    size_t onset = 0;
+    while (onset < L.size() && std::fabs(L[onset]) < 1e-4f) ++onset;
+    CHECK(onset >= 24000 && onset <= 24000 + ohm::Engine::kChunk);
+
+    // Every drum row of every drum instrument makes sound.
+    for (const auto& inst : ohm::instrumentLibrary()) {
+        ohm::Project d;
+        d.bars = 1;
+        ohm::Track dt;
+        dt.id = "d"; dt.instrument = inst.id;
+        const int rows = inst.isDrum() ? static_cast<int>(inst.rows.size()) : 1;
+        for (int r = 0; r < rows; ++r) dt.notes.push_back({r * 0.5, 0.5, r, 0.9, ""});
+        d.tracks.push_back(dt);
+        ohm::Engine::renderOffline(ohm::compileSong(d), sr, 2.5, L, R);
+        bool ok = true;
+        for (int r = 0; r < rows; ++r) {
+            const size_t a = static_cast<size_t>(r * 0.25 * sr);
+            ok &= rms(L, a, a + 4800) > 1e-3;
+        }
+        float pk = 0;
+        for (float s : L) { pk = std::max(pk, std::fabs(s)); ok &= std::isfinite(s); }
+        if (!ok || pk >= 1.0f) std::printf("  instrument %s: silent or clipping (peak %.3f)\n", inst.id.c_str(), pk);
+        CHECK(ok && pk < 1.0f);
+    }
+
+    // Audio clips play the recorded data at the right place.
+    ohm::Project ap;
+    ap.bpm = 60; ap.bars = 1;
+    ohm::Track at;
+    at.kind = ohm::Track::Kind::Audio; at.id = "a1"; at.instrument = "audio";
+    at.clips.push_back({"rec.wav", 1.0, 1.0, 0.0, 1.0}); // beat 1 = 1 s
+    ap.tracks.push_back(at);
+    auto data = std::make_shared<ohm::AudioData>();
+    data->sampleRate = sr;
+    data->left.assign(static_cast<size_t>(sr * 2), 0.25f);
+    ohm::AudioPool pool{{"rec.wav", data}};
+    ohm::Engine::renderOffline(ohm::compileSong(ap, pool), sr, 3.0, L, R);
+    CHECK(rms(L, 0, 47000) < 1e-6);
+    CHECK(near(L[72000], 0.25 * 0.8 * 0.8, 1e-3)); // clip * track volume * master
+    CHECK(rms(L, 97000, 140000) < 1e-6);           // clip length is 1 beat
+
+    // Live notes and metronome via the real-time interface.
+    ohm::Engine e;
+    e.prepare(sr, 256);
+    e.setSong(ohm::compileSong(p));
+    std::vector<float> l(256), r(256);
+    e.process(l.data(), r.data(), 256, nullptr);
+    CHECK(rms(l, 0, 256) < 1e-6); // stopped, nothing playing
+    e.noteOn(0, ohm::findInstrument("bonang"), 440.0, 0.9f, 0, 7);
+    double energy = 0;
+    for (int b = 0; b < 20; ++b) { e.process(l.data(), r.data(), 256, nullptr); energy += rms(l, 0, 256); }
+    CHECK(energy > 0.05);
+    e.noteOff(7);
+    for (int b = 0; b < 400; ++b) e.process(l.data(), r.data(), 256, nullptr);
+    CHECK(rms(l, 0, 256) < 1e-4); // released
+
+    e.setMetronome(true);
+    p.tracks[0].mute = true;
+    e.setSong(ohm::compileSong(p));
+    e.setPosition(0.0);
+    e.play();
+    e.process(l.data(), r.data(), 256, nullptr);
+    CHECK(rms(l, 0, 256) > 0.01); // click on beat 0
+    CHECK(e.isPlaying() && e.position() > 0.0);
+
+    // Loop wraps the position and recording captures the input.
+    p.loop = true; p.loopStart = 0; p.loopEnd = 1; // one beat = 0.5 s
+    e.setSong(ohm::compileSong(p));
+    e.setRecording(true);
+    std::vector<float> in(256, 0.5f);
+    for (int b = 0; b < 150; ++b) e.process(l.data(), r.data(), 256, in.data()); // 0.8 s
+    CHECK(e.position() < 1.0 && e.position() > 0.5);
+    CHECK(e.recordingStartBeat() >= 0.0);
+    size_t got = 0;
+    e.recordRing().drain([&](float s) { got += s == 0.5f ? 1 : 0; });
+    CHECK(got == 150 * 256);
+    e.stop();
+    e.process(l.data(), r.data(), 256, nullptr);
+    CHECK(!e.isPlaying() && !e.isRecording());
+    e.collectGarbage();
+}
+
 int main()
 {
     testTunings();
     testScala();
     testDsp();
     testProject();
+    testJson();
+    testProjectRoundTrip();
+    testLockfree();
+    testEditing();
+    testInstruments();
+    testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;
 }

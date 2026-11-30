@@ -2,6 +2,8 @@
 // OHMPACKS project model (.ohm format v1, see docs/ohm-format.md).
 // The same model is used by the web prototype, so projects move between them.
 
+#include "ohm/Json.h"
+
 #include <string>
 #include <vector>
 
@@ -13,30 +15,57 @@ struct Note {
     int degree = 0;        // scale step (or drum row for drum instruments)
     double velocity = 0.8; // 0..1
     std::string lyric;     // optional syllable for vocal tracks
+
+    double end() const noexcept { return start + length; }
+};
+
+// A piece of recorded or imported audio placed on an audio track.
+struct AudioClip {
+    std::string file;      // path inside the .ohm container, e.g. "audio/rec-1.wav"
+    double start = 0.0;    // beats on the timeline
+    double length = 4.0;   // beats
+    double offset = 0.0;   // seconds skipped at the start of the file
+    double gain = 1.0;
 };
 
 struct Track {
+    enum class Kind { Instrument, Audio };
+    Kind kind = Kind::Instrument;
     std::string id, name, instrument;
-    std::vector<Note> notes;
+    std::vector<Note> notes;      // instrument tracks
+    std::vector<AudioClip> clips; // audio tracks
     double volume = 0.8, pan = 0.0, reverbSend = 0.2;
     int octave = 0;
-    bool mute = false, solo = false, locked = false, ampRig = false;
+    bool mute = false, solo = false, locked = false, ampRig = false, armed = false;
     std::string color = "#4fa3ff";
+    Json extra = Json::object(); // unknown fields, written back unchanged
 };
 
 struct Project {
     static constexpr int kFormatVersion = 1;
+    std::string title = "Untitled";
     double bpm = 120.0;
-    int key = 0;                // 0 = C
-    std::string scale = "major";// Tuning id
-    int bars = 8;               // 4/4
+    int key = 0;                 // 0 = C
+    std::string scale = "major"; // Tuning id
+    int bars = 8;                // 4/4
     double masterVolume = 0.8;
+    bool loop = false;
+    double loopStart = 0.0, loopEnd = 16.0; // beats
     std::vector<Track> tracks;
+    Json extra = Json::object(); // unknown fields (e.g. the prototype's "rig"), kept
 
     double lengthInBeats() const noexcept { return bars * 4.0; }
-    std::string toJson() const;  // writes the .ohm JSON manifest
+    int indexOf(const std::string& trackId) const noexcept;
+    std::string newTrackId() const;  // unique "t<n>"
+
+    Json toJsonValue() const;
+    std::string toJson() const { return toJsonValue().dump(); }
+    // Reads .ohm JSON (and *.ohm.json from the web prototype). On failure
+    // returns false, fills error and leaves out unchanged.
+    static bool fromJson(std::string_view text, Project& out, std::string* error = nullptr);
 };
 
-std::string escapeJson(const std::string& s);
+// Default colours, same order as the prototype.
+const std::vector<std::string>& trackColours();
 
 } // namespace ohm

@@ -1,67 +1,192 @@
 #include "ohm/Project.h"
 
-#include <cstdio>
-#include <sstream>
+#include <algorithm>
+#include <cmath>
 
 namespace ohm {
 
-std::string escapeJson(const std::string& s)
+const std::vector<std::string>& trackColours()
 {
-    std::string o;
-    o.reserve(s.size() + 2);
-    for (unsigned char c : s) {
-        switch (c) {
-            case '"':  o += "\\\""; break;
-            case '\\': o += "\\\\"; break;
-            case '\n': o += "\\n";  break;
-            case '\r': o += "\\r";  break;
-            case '\t': o += "\\t";  break;
-            default:
-                if (c < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; }
-                else o += static_cast<char>(c);
-        }
+    static const std::vector<std::string> c = {"#4fa3ff", "#3fd68c", "#f5b83d", "#ff7a59", "#c58cff",
+                                               "#2dd4bf", "#f472b6", "#a3e635", "#fb923c", "#7dd3fc"};
+    return c;
+}
+
+int Project::indexOf(const std::string& trackId) const noexcept
+{
+    for (size_t i = 0; i < tracks.size(); ++i)
+        if (tracks[i].id == trackId) return static_cast<int>(i);
+    return -1;
+}
+
+std::string Project::newTrackId() const
+{
+    for (int n = static_cast<int>(tracks.size()) + 1;; ++n) {
+        const std::string id = "t" + std::to_string(n);
+        if (indexOf(id) < 0) return id;
     }
-    return o;
 }
 
 namespace {
-std::string num(double v)
+
+const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "bars", "master",
+                                    "loop", "tracks"};
+const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
+                                  "lock", "amp", "arm", "color", "notes", "clips"};
+
+template <size_t N>
+bool known(const std::string& k, const char* const (&list)[N])
 {
-    char b[32];
-    std::snprintf(b, sizeof b, "%.6g", v);
-    return b;
+    return std::any_of(std::begin(list), std::end(list), [&](const char* s) { return k == s; });
 }
-const char* boolStr(bool b) { return b ? "true" : "false"; }
+
+double clampd(double v, double lo, double hi) { return std::isfinite(v) ? std::clamp(v, lo, hi) : lo; }
+
 } // namespace
 
-std::string Project::toJson() const
+Json Project::toJsonValue() const
 {
-    std::ostringstream o;
-    o << "{\"format\":\"ohm\",\"version\":" << kFormatVersion
-      << ",\"bpm\":" << num(bpm) << ",\"key\":" << key
-      << ",\"scale\":\"" << escapeJson(scale) << "\",\"bars\":" << bars
-      << ",\"master\":" << num(masterVolume) << ",\"tracks\":[";
-    for (size_t i = 0; i < tracks.size(); ++i) {
-        const auto& t = tracks[i];
-        if (i) o << ',';
-        o << "{\"id\":\"" << escapeJson(t.id) << "\",\"name\":\"" << escapeJson(t.name)
-          << "\",\"inst\":\"" << escapeJson(t.instrument) << "\",\"vol\":" << num(t.volume)
-          << ",\"pan\":" << num(t.pan) << ",\"rev\":" << num(t.reverbSend) << ",\"oct\":" << t.octave
-          << ",\"mute\":" << boolStr(t.mute) << ",\"solo\":" << boolStr(t.solo)
-          << ",\"lock\":" << boolStr(t.locked) << ",\"amp\":" << boolStr(t.ampRig)
-          << ",\"color\":\"" << escapeJson(t.color) << "\",\"notes\":[";
-        for (size_t j = 0; j < t.notes.size(); ++j) {
-            const auto& n = t.notes[j];
-            if (j) o << ',';
-            o << "{\"t\":" << num(n.start) << ",\"d\":" << num(n.length) << ",\"deg\":" << n.degree
-              << ",\"v\":" << num(n.velocity);
-            if (!n.lyric.empty()) o << ",\"ly\":\"" << escapeJson(n.lyric) << '"';
-            o << '}';
+    Json p = Json::object();
+    p.set("format", "ohm");
+    p.set("version", kFormatVersion);
+    p.set("title", title);
+    p.set("bpm", bpm);
+    p.set("key", key);
+    p.set("scale", scale);
+    p.set("bars", bars);
+    p.set("master", masterVolume);
+    Json lp = Json::object();
+    lp.set("on", loop);
+    lp.set("start", loopStart);
+    lp.set("end", loopEnd);
+    p.set("loop", std::move(lp));
+    for (const auto& m : extra.members()) p.set(m.first, m.second);
+
+    Json ts = Json::array();
+    for (const auto& t : tracks) {
+        Json j = Json::object();
+        j.set("id", t.id);
+        j.set("name", t.name);
+        j.set("kind", t.kind == Track::Kind::Audio ? "audio" : "inst");
+        j.set("inst", t.instrument);
+        j.set("vol", t.volume);
+        j.set("pan", t.pan);
+        j.set("rev", t.reverbSend);
+        j.set("oct", t.octave);
+        j.set("mute", t.mute);
+        j.set("solo", t.solo);
+        j.set("lock", t.locked);
+        j.set("amp", t.ampRig);
+        j.set("arm", t.armed);
+        j.set("color", t.color);
+        Json notes = Json::array();
+        for (const auto& n : t.notes) {
+            Json nj = Json::object();
+            nj.set("t", n.start);
+            nj.set("d", n.length);
+            nj.set("deg", n.degree);
+            nj.set("v", n.velocity);
+            if (!n.lyric.empty()) nj.set("ly", n.lyric);
+            notes.push(std::move(nj));
         }
-        o << "]}";
+        j.set("notes", std::move(notes));
+        if (t.kind == Track::Kind::Audio || !t.clips.empty()) {
+            Json clips = Json::array();
+            for (const auto& c : t.clips) {
+                Json cj = Json::object();
+                cj.set("file", c.file);
+                cj.set("t", c.start);
+                cj.set("len", c.length);
+                cj.set("off", c.offset);
+                cj.set("gain", c.gain);
+                clips.push(std::move(cj));
+            }
+            j.set("clips", std::move(clips));
+        }
+        for (const auto& m : t.extra.members()) j.set(m.first, m.second);
+        ts.push(std::move(j));
     }
-    o << "]}";
-    return o.str();
+    p.set("tracks", std::move(ts));
+    return p;
+}
+
+bool Project::fromJson(std::string_view text, Project& out, std::string* error)
+{
+    Json root;
+    if (!Json::parse(text, root, error)) return false;
+    if (!root.isObject()) { if (error) *error = "not a JSON object"; return false; }
+    if (root.has("format") && root["format"].string() != "ohm") { if (error) *error = "not an OHMPACKS project"; return false; }
+    if (root["version"].integer(1) > kFormatVersion) { if (error) *error = "project was saved by a newer OHMPACKS"; return false; }
+
+    Project p;
+    p.title = root["title"].string("Untitled");
+    p.bpm = clampd(root["bpm"].number(120.0), 20.0, 400.0);
+    p.key = ((root["key"].integer(0) % 12) + 12) % 12;
+    p.scale = root["scale"].string("major");
+    p.bars = std::clamp(root["bars"].integer(8), 1, 999);
+    p.masterVolume = clampd(root["master"].number(0.8), 0.0, 2.0);
+    const Json& lp = root["loop"];
+    p.loop = lp["on"].boolean(false);
+    p.loopStart = clampd(lp["start"].number(0.0), 0.0, 1e6);
+    p.loopEnd = clampd(lp["end"].number(p.lengthInBeats()), 0.0, 1e6);
+    for (const auto& m : root.members())
+        if (!known(m.first, kProjectKeys)) p.extra.set(m.first, m.second);
+
+    const auto& colours = trackColours();
+    for (const auto& tj : root["tracks"].items()) {
+        if (!tj.isObject()) continue;
+        Track t;
+        t.id = tj["id"].string("");
+        if (t.id.empty() || p.indexOf(t.id) >= 0) t.id = p.newTrackId();
+        t.kind = tj["kind"].string() == "audio" ? Track::Kind::Audio : Track::Kind::Instrument;
+        t.instrument = tj["inst"].string(t.kind == Track::Kind::Audio ? "audio" : "piano");
+        t.name = tj["name"].string(t.instrument);
+        t.volume = clampd(tj["vol"].number(0.8), 0.0, 2.0);
+        t.pan = clampd(tj["pan"].number(0.0), -1.0, 1.0);
+        t.reverbSend = clampd(tj["rev"].number(0.2), 0.0, 1.0);
+        t.octave = std::clamp(tj["oct"].integer(0), -4, 4);
+        t.mute = tj["mute"].boolean();
+        t.solo = tj["solo"].boolean();
+        t.locked = tj["lock"].boolean();
+        t.ampRig = tj["amp"].boolean();
+        t.armed = tj["arm"].boolean();
+        t.color = tj["color"].string(colours[p.tracks.size() % colours.size()]);
+        for (const auto& nj : tj["notes"].items()) {
+            Note n;
+            if (nj.isArray()) { // compact [t, d, deg, v] form used by the AI composer
+                const auto& a = nj.items();
+                if (a.size() < 3) continue;
+                n.start = a[0].number(); n.length = a[1].number(0.25); n.degree = a[2].integer();
+                n.velocity = a.size() > 3 ? a[3].number(0.8) : 0.8;
+            } else if (nj.isObject()) {
+                n.start = nj["t"].number();
+                n.length = nj["d"].number(0.25);
+                n.degree = nj["deg"].integer();
+                n.velocity = nj["v"].number(0.8);
+                n.lyric = nj["ly"].string("");
+            } else continue;
+            n.start = clampd(n.start, 0.0, 1e6);
+            n.length = clampd(n.length, 1.0 / 64.0, 1e4);
+            n.velocity = clampd(n.velocity, 0.0, 1.0);
+            n.degree = std::clamp(n.degree, -64, 64);
+            t.notes.push_back(std::move(n));
+        }
+        for (const auto& cj : tj["clips"].items()) {
+            AudioClip c;
+            c.file = cj["file"].string("");
+            if (c.file.empty()) continue;
+            c.start = clampd(cj["t"].number(), 0.0, 1e6);
+            c.length = clampd(cj["len"].number(4.0), 1.0 / 64.0, 1e6);
+            c.offset = clampd(cj["off"].number(), 0.0, 1e6);
+            c.gain = clampd(cj["gain"].number(1.0), 0.0, 4.0);
+            t.clips.push_back(std::move(c));
+        }
+        for (const auto& m : tj.members())
+            if (!known(m.first, kTrackKeys)) t.extra.set(m.first, m.second);
+        p.tracks.push_back(std::move(t));
+    }
+    out = std::move(p);
+    return true;
 }
 
 } // namespace ohm

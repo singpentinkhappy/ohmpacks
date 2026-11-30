@@ -1,0 +1,137 @@
+#pragma once
+// Playback engine: sequencer, synth voices, audio clips, mixer, metronome and
+// recording tap. The UI thread edits an ohm::Project, compiles it into an
+// immutable Song and publishes it; the audio thread only reads Songs.
+
+#include "ohm/Dsp.h"
+#include "ohm/Instruments.h"
+#include "ohm/Lockfree.h"
+#include "ohm/Project.h"
+#include "ohm/Synth.h"
+
+#include <array>
+#include <atomic>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace ohm {
+
+// Decoded audio for clips (recordings and imports).
+struct AudioData {
+    double sampleRate = 48000.0;
+    std::vector<float> left, right; // right empty = mono
+    size_t frames() const noexcept { return left.size(); }
+    double seconds() const noexcept { return sampleRate > 0 ? static_cast<double>(frames()) / sampleRate : 0.0; }
+};
+using AudioPool = std::map<std::string, std::shared_ptr<const AudioData>>; // key = AudioClip::file
+
+struct SongNote { double start, end; double frequency; float velocity; int row; };
+struct SongClip { double start, end, offsetSeconds; float gain; std::shared_ptr<const AudioData> data; };
+struct SongTrack {
+    const Instrument* instrument = nullptr;
+    std::vector<SongNote> notes; // sorted by start
+    std::vector<SongClip> clips;
+    float gainL = 0, gainR = 0;  // after volume, pan, mute and solo
+};
+struct Song {
+    double bpm = 120, length = 32;   // beats
+    bool loop = false;
+    double loopStart = 0, loopEnd = 16;
+    float master = 0.8f;
+    std::vector<SongTrack> tracks;
+};
+
+// UI thread: turn the editable project into a playable snapshot.
+std::unique_ptr<Song> compileSong(const Project& project, const AudioPool& pool = {});
+// Frequency of a note on a track (tuning, key, instrument and track octave).
+double noteFrequency(const Project& project, const Track& track, int degree);
+// Constant-power pan: centre = volume on both sides.
+void panGains(double volume, double pan, float& left, float& right);
+
+class Engine {
+public:
+    static constexpr int kMaxTracks = 64;
+    static constexpr int kMaxVoices = 64;
+    static constexpr int kChunk = 32; // scheduling resolution in samples
+
+    Engine();
+
+    // Call while audio is stopped.
+    void prepare(double sampleRate, int maxBlockSize);
+    double sampleRate() const noexcept { return sr_; }
+
+    // ---- UI thread ----
+    void setSong(std::unique_ptr<Song> song) { songs_.publish(std::move(song)); }
+    void collectGarbage() { songs_.collect(); }
+
+    void play() noexcept { playing_.store(true); }
+    void stop() noexcept { playing_.store(false); recording_.store(false); }
+    bool isPlaying() const noexcept { return playing_.load(); }
+    void setPosition(double beats) noexcept;          // seek
+    double position() const noexcept { return position_.load(std::memory_order_relaxed); }
+    void setMetronome(bool on) noexcept { metronome_.store(on); }
+    bool metronome() const noexcept { return metronome_.load(); }
+
+    // Recording: input samples are pushed to recordRing() while playing.
+    void setRecording(bool on) noexcept;
+    bool isRecording() const noexcept { return recording_.load(); }
+    double recordingStartBeat() const noexcept { return recordStart_.load(); } // < 0 until the first sample
+    SampleRing& recordRing() noexcept { return ring_; }
+
+    // Live notes (musical typing, piano-roll preview).
+    bool noteOn(int track, const Instrument* instrument, double frequency, float velocity, int row, uint32_t tag);
+    bool noteOff(uint32_t tag);
+    void allNotesOff();
+
+    float trackLevel(int track) const noexcept { return track >= 0 && track < kMaxTracks ? meters_[static_cast<size_t>(track)].read() : 0.0f; }
+    float masterLevel() const noexcept { return masterMeter_.read(); }
+
+    // ---- audio thread ----
+    // Renders n samples into left/right (overwrites). input may be null.
+    void process(float* left, float* right, int n, const float* input) noexcept;
+
+    // Offline bounce (any thread, not real-time): renders the whole song.
+    static void renderOffline(std::unique_ptr<Song> song, double sampleRate, double seconds,
+                              std::vector<float>& left, std::vector<float>& right);
+
+private:
+    struct Event {
+        enum class Type { NoteOn, NoteOff, AllOff, Seek } type = Type::NoteOn;
+        int track = 0, row = 0;
+        const Instrument* instrument = nullptr;
+        double value = 0; // frequency or seek position
+        float velocity = 0;
+        uint32_t tag = 0;
+    };
+
+    void startVoice(const VoiceStart& vs) noexcept;
+    void resetCursors(const Song& song) noexcept;
+    void renderChunk(const Song* song, int offset, int n, bool playing, const float* input, float* left, float* right) noexcept;
+
+    double sr_ = 48000.0;
+    SnapshotExchange<Song> songs_;
+    const Song* lastSong_ = nullptr;
+    SpscQueue<Event, 1024> events_;
+    SampleRing ring_;
+
+    std::atomic<bool> playing_{false}, recording_{false}, metronome_{false};
+    std::atomic<double> position_{0.0}, recordStart_{-1.0};
+
+    // Audio-thread state.
+    double pos_ = 0.0;
+    bool wasPlaying_ = false, wasRecording_ = false;
+    uint64_t voiceCounter_ = 0;
+    std::array<Voice, kMaxVoices> voices_;
+    std::array<size_t, kMaxTracks> cursor_{};
+    std::array<std::array<float, kChunk>, kMaxTracks> busMono_{}, busL_{}, busR_{};
+    std::array<Smoother, kMaxTracks> gainL_, gainR_;
+    std::array<PeakMeter, kMaxTracks> meters_;
+    Smoother master_;
+    PeakMeter masterMeter_;
+    float clickEnv_ = 0, clickCoeff_ = 0.999f;
+    double clickPhase_ = 0, clickHz_ = 1000;
+};
+
+} // namespace ohm
