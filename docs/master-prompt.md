@@ -28,6 +28,13 @@ LANGUAGE RULE
   their original names (e.g. "Saron", "Bonang", "Kendang", "Sasando", "Sinden", "Pelog",
   "Slendro", "Gamelan Degung", "Oud", "Maqam Hijaz", "Shakuhachi", "Raga Yaman").
   Show a short English description next to the original name (e.g. "Saron — metallophone, Javanese gamelan").
+- Effects, modulation and amp-rig modules use plain, generic DAW names: Delay, Reverb, Chorus,
+  Flanger, Phaser, Tremolo, Vibrato, Overdrive, Distortion, Fuzz, Compressor, EQ, Gate, Wah,
+  Pitch Shifter, Auto Pan, Amp, Cabinet. No branded or invented names for effects.
+- The same applies to everything else that is not a traditional instrument, scale or vocal
+  style: amp models, cabinets, mics, presets, modules and panels get descriptive generic names
+  (e.g. "Clean Amp", "Crunch Amp", "British Crunch", "High Gain Amp", "Bass Amp", "Cabinet 2x12",
+  "Dynamic Mic", "Plate Reverb", "Tape Delay"). No invented brand-style names.
 
 TARGET PLATFORMS
 - Desktop standalone apps: Windows 10/11 (x64 + ARM64) and macOS 12+ (Apple Silicon + Intel),
@@ -344,6 +351,7 @@ modelers):
   user IR loader.
 - Amps: 40+ original models covering clean American, British crunch, British high-gain,
   modern high-gain, boutique, bass amps, acoustic amps, and Indonesian-scene favorites.
+  Each is named by its sound, generically ("Clean Amp", "British Crunch", "Modern High Gain").
 - Stomps: overdrive, distortion, fuzz, boost, compressor, noise gate, wah, envelope filter,
   octaver, pitch shifter, harmonizer, whammy-style, chorus, flanger, phaser, tremolo, vibe,
   rotary, delays (tape, analog, digital, ping-pong, reverse), reverbs (spring, plate, hall,
@@ -354,7 +362,7 @@ modelers):
 Mixing & mastering effects (studio):
 - Dynamics: compressors (VCA, FET, Opto, Vari-Mu, multiband), limiter, expander, gate,
   transient shaper, de-esser, dynamic EQ.
-- EQ: parametric, linear-phase, vintage-style (Pultec-like, console-style), graphic, tilt.
+- EQ: parametric, linear-phase, vintage-style (passive tube EQ, console-style), graphic, tilt.
 - Space: algorithmic reverb, convolution reverb with IR library (including recorded spaces
   like a Javanese pendopo, Balinese temple courtyard, cave, cathedral), delays, echoes.
 - Modulation: chorus, ensemble, flanger, phaser, tremolo, auto-pan, rotary, ring mod, vocoder.
