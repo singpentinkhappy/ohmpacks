@@ -46,6 +46,7 @@ public:
     void addAudioTrack();
     void removeTrack(int index);
     void duplicateTrack(int index);
+    void moveTrack(int index, int delta);
 
     // ---- sound ----
     void previewNote(int track, int degree, float velocity = 0.8f, int milliseconds = 350);
@@ -59,6 +60,8 @@ public:
     bool startAudioRecording(juce::String& whyNot);
     void stopAudioRecording();
     bool isRecordingAudio() const { return recordingAudio; }
+    bool countIn = true;            // one bar of clicks before recording from a stop
+    double beginCountIn();          // seeks back a bar if needed; returns the beat recording starts at
     void pollRecording();          // UI timer: drain the engine's recording ring
     double inputLatencySeconds = 0; // input + output latency, set by the audio device
 
@@ -69,12 +72,17 @@ public:
     void newProject();
     bool save(const juce::File& target, juce::String& error);
     bool load(const juce::File& source, juce::String& error);
+    // Autosave: a copy of unsaved work in the app data folder, for crash recovery.
+    static juce::File autosaveFile();
+    void autosave();                   // call every minute; writes only when something changed
+    bool recoverAutosave(juce::String& error);
     bool exportWav(const juce::File& target, juce::String& error);
     bool importAudio(const juce::File& source, juce::String& error); // onto the selected audio track at the playhead
     juce::String displayName() const;
 
 private:
     void publish();
+    bool writeOhm(const juce::File& target, juce::String& error);
     std::shared_ptr<ohm::AudioData> readAudio(juce::InputStream* stream, juce::String& error); // takes ownership
     std::string uniqueAudioName(const juce::String& stem) const;
 
@@ -82,6 +90,7 @@ private:
     juce::AudioFormatManager formats;
     std::map<std::string, std::vector<float>> overviews;
     uint32_t nextTag = 1;
+    uint64_t editVersion = 0, autosavedVersion = 0;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true); // guards delayed note-offs
     bool recordingAudio = false;
     int recordingTrack = -1;

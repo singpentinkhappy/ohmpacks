@@ -218,6 +218,25 @@ static void testEditing()
     const auto* rast = ohm::findTuning("rast");
     CHECK(ohm::stepName(*rast, 0, 2) == "E\xc2\xbd" "b4");
 
+    // Draw Music: a rising line over 4 sixteenths, then a held step.
+    std::vector<ohm::StrokePoint> line;
+    for (int i = 0; i <= 40; ++i) line.push_back({i * 0.025, 0.0 + std::min(i, 30) * 0.1});
+    const auto drawn = ohm::notesFromStroke(line, 0.25, -7, 14);
+    CHECK(!drawn.empty() && drawn.front().start == 0.0 && drawn.front().degree == 0);
+    CHECK(drawn.back().degree == 3);
+    for (size_t i = 1; i < drawn.size(); ++i) CHECK(drawn[i].start >= drawn[i - 1].end() - 1e-9 && drawn[i].degree != drawn[i - 1].degree);
+    const auto clamped = ohm::notesFromStroke({{0.0, 50.0}, {0.1, 50.0}}, 0.25, 0, 6);
+    CHECK(clamped.size() == 1 && clamped[0].degree == 6);
+    CHECK(ohm::notesFromStroke({{0.0, 1.0}}, 0.25, 0, 6).empty());
+
+    // MIDI keyboard into any tuning.
+    CHECK(ohm::stepForMidiNote(*major, 0, 0, 60) == 0 && ohm::stepForMidiNote(*major, 0, 0, 72) == 7);
+    CHECK(ohm::stepForMidiNote(*major, 0, 0, 69) == 5 && ohm::stepForMidiNote(*major, 2, 0, 62) == 0);
+    CHECK(ohm::stepForMidiNote(*major, 0, -1, 60) == 7);           // instrument an octave down
+    const auto* pelog = ohm::findTuning("pelog");
+    CHECK(ohm::stepForMidiNote(*pelog, 0, 0, 61) == 1);            // Pelog step 2 is 120 cents up
+    CHECK(ohm::stepForMidiNote(*slendro, 0, 0, 67) == 3);          // 717 cents ~ G
+
     ohm::Project p;
     ohm::History h;
     h.push(p); p.bpm = 90;
@@ -383,13 +402,27 @@ static void testEngine()
     std::vector<float> in(256, 0.5f);
     for (int b = 0; b < 150; ++b) e.process(l.data(), r.data(), 256, in.data()); // 0.8 s
     CHECK(e.position() < 1.0 && e.position() > 0.5);
-    CHECK(e.recordingStartBeat() >= 0.0);
+    CHECK(e.hasRecordingStarted());
     size_t got = 0;
     e.recordRing().drain([&](float s) { got += s == 0.5f ? 1 : 0; });
     CHECK(got == 150 * 256);
     e.stop();
     e.process(l.data(), r.data(), 256, nullptr);
     CHECK(!e.isPlaying() && !e.isRecording());
+
+    // Count-in: one bar of clicks before beat 0, recording starts exactly at beat 0.
+    p.loop = false;
+    e.setSong(ohm::compileSong(p));
+    e.setMetronome(false);
+    e.setPosition(-4.0);
+    e.setRecording(true, 0.0);
+    e.play();
+    e.process(l.data(), r.data(), 256, in.data());
+    CHECK(rms(l, 0, 256) > 0.01);                  // count-in clicks even with the metronome off
+    CHECK(!e.hasRecordingStarted());              // not recording yet
+    for (int b = 0; b < 400; ++b) e.process(l.data(), r.data(), 256, in.data()); // ~2.1 s at 120 bpm
+    CHECK(std::fabs(e.recordingStartBeat()) < 0.01);
+    e.stop();
     e.collectGarbage();
 }
 

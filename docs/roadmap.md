@@ -3,7 +3,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repo, core tuning + DSP, hello-audio app, CI for Windows/macOS/Linux | Done |
-| 1 | Core DAW: transport, tracks, regions, piano roll, mixer, recording, musical typing, draw music, undo, .ohm save/load | Done except draw music, MIDI keyboards and region editing (moved to 1b) |
+| 1 | Core DAW: transport, tracks, regions, piano roll, mixer, recording, musical typing, draw music, undo, .ohm save/load | Done (1b added draw music, MIDI keyboards, selection, velocity lane, count-in, autosave) |
 | 2 | Instruments: sampler, synth engines, physical modelling for gamelan, tuning engine in every instrument, content packs | |
 | 3 | Vocals: recording, comping, Vocal Fix (microtonal aware), text-to-singing styles | |
 | 4 | Effects, modulators, amp rig (hardware-style UI, neural captures, IR cabs) | |
@@ -11,7 +11,8 @@
 | 6 | iPad, Android tablet, phone layouts | |
 | 7 | Export (WAV/MP3/FLAC/stems/MIDI/GarageBand package), installers, auto-update | |
 
-Phase 1b (next): draw music, MIDI keyboard input, note selection and copy/paste, velocity lane, track
-reordering, count-in, autosave.
+Phase 1b (done): draw music, MIDI keyboard input, note selection and copy/paste, velocity lane, track
+reordering, count-in, autosave. Still open from phase 1: region editing in the arrange view (split,
+move and copy clips), which comes with phase 2.
 
 The browser prototype already demonstrates parts of phases 1 to 5 and is the reference for UI behaviour.

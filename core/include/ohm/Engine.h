@@ -55,6 +55,7 @@ public:
     static constexpr int kMaxTracks = 64;
     static constexpr int kMaxVoices = 64;
     static constexpr int kChunk = 32; // scheduling resolution in samples
+    static constexpr double kNotRecorded = -1.0e9;
 
     Engine();
 
@@ -69,15 +70,17 @@ public:
     void play() noexcept { playing_.store(true); }
     void stop() noexcept { playing_.store(false); recording_.store(false); }
     bool isPlaying() const noexcept { return playing_.load(); }
-    void setPosition(double beats) noexcept;          // seek
+    void setPosition(double beats) noexcept;          // seek (down to -16 for a count-in)
     double position() const noexcept { return position_.load(std::memory_order_relaxed); }
     void setMetronome(bool on) noexcept { metronome_.store(on); }
     bool metronome() const noexcept { return metronome_.load(); }
 
     // Recording: input samples are pushed to recordRing() while playing.
-    void setRecording(bool on) noexcept;
+    // fromBeat: recording starts when the playhead reaches it (after a count-in).
+    void setRecording(bool on, double fromBeat = -1.0e9) noexcept;
     bool isRecording() const noexcept { return recording_.load(); }
-    double recordingStartBeat() const noexcept { return recordStart_.load(); } // < 0 until the first sample
+    bool hasRecordingStarted() const noexcept { return recordStart_.load() > kNotRecorded; }
+    double recordingStartBeat() const noexcept { return recordStart_.load(); } // beat of the first recorded sample
     SampleRing& recordRing() noexcept { return ring_; }
 
     // Live notes (musical typing, piano-roll preview).
@@ -117,7 +120,7 @@ private:
     SampleRing ring_;
 
     std::atomic<bool> playing_{false}, recording_{false}, metronome_{false};
-    std::atomic<double> position_{0.0}, recordStart_{-1.0};
+    std::atomic<double> position_{0.0}, recordStart_{kNotRecorded}, recordFrom_{-1.0e9};
 
     // Audio-thread state.
     double pos_ = 0.0;

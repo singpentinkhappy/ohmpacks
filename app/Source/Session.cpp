@@ -53,6 +53,7 @@ void Session::edit(const std::function<void(ohm::Project&)>& change, bool record
 {
     if (recordUndo) history.push(project);
     change(project);
+    ++editVersion;
     selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1));
     dirty = true;
     publish();
@@ -61,12 +62,12 @@ void Session::edit(const std::function<void(ohm::Project&)>& change, bool record
 
 void Session::undo()
 {
-    if (history.undo(project)) { selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+    if (history.undo(project)) { ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
 }
 
 void Session::redo()
 {
-    if (history.redo(project)) { selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+    if (history.redo(project)) { ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
 }
 
 void Session::select(int index)
@@ -194,10 +195,26 @@ bool Session::startAudioRecording(juce::String& whyNot)
     engine.recordRing().drain([](float) {}); // discard anything stale
     recordingTrack = target;
     recordingAudio = true;
-    engine.setRecording(true);
+    engine.setRecording(true, beginCountIn());
     engine.play();
     sendChangeMessage();
     return true;
+}
+
+double Session::beginCountIn()
+{
+    const double from = std::max(0.0, engine.position());
+    if (countIn && !engine.isPlaying()) engine.setPosition(from - 4.0); // one bar of clicks first
+    return from;
+}
+
+void Session::moveTrack(int index, int delta)
+{
+    const int to = index + delta;
+    if (index < 0 || to < 0 || index >= static_cast<int>(project.tracks.size()) || to >= static_cast<int>(project.tracks.size())) return;
+    edit([&](ohm::Project& p) { std::swap(p.tracks[static_cast<size_t>(index)], p.tracks[static_cast<size_t>(to)]); });
+    selected = to;
+    sendChangeMessage();
 }
 
 void Session::pollRecording()
@@ -216,7 +233,7 @@ void Session::stopAudioRecording()
     engine.recordRing().drain([this](float s) { take.push_back(s); });
     const double startBeat = engine.recordingStartBeat();
     const double sr = engine.sampleRate();
-    if (take.size() < static_cast<size_t>(sr * 0.05) || startBeat < 0 || recordingTrack < 0
+    if (take.size() < static_cast<size_t>(sr * 0.05) || !engine.hasRecordingStarted() || recordingTrack < 0
         || recordingTrack >= static_cast<int>(project.tracks.size())) { take.clear(); sendChangeMessage(); return; }
 
     auto data = std::make_shared<ohm::AudioData>();
@@ -231,7 +248,7 @@ void Session::stopAudioRecording()
     edit([&](ohm::Project& p) {
         ohm::AudioClip c;
         c.file = name;
-        c.start = startBeat;
+        c.start = std::max(0.0, startBeat);
         c.offset = latency;  // line the take up with what the performer heard
         c.length = seconds * p.bpm / 60.0;
         p.tracks[static_cast<size_t>(trackIndex)].clips.push_back(c);
@@ -317,6 +334,40 @@ static bool writeWav(juce::OutputStream* out, double sr, const float* l, const f
 
 bool Session::save(const juce::File& target, juce::String& error)
 {
+    if (!writeOhm(target, error)) return false;
+    file = target;
+    dirty = false;
+    autosaveFile().deleteFile(); // the real file is newer now
+    sendChangeMessage();
+    return true;
+}
+
+juce::File Session::autosaveFile()
+{
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("OHMPACKS").getChildFile("autosave.ohm");
+}
+
+void Session::autosave()
+{
+    if (!dirty || autosavedVersion == editVersion) return;
+    juce::String err;
+    const auto f = autosaveFile();
+    f.getParentDirectory().createDirectory();
+    if (writeOhm(f, err)) autosavedVersion = editVersion;
+}
+
+bool Session::recoverAutosave(juce::String& error)
+{
+    const auto f = autosaveFile();
+    if (!load(f, error)) return false;
+    file = juce::File();
+    dirty = true; // still needs a real save
+    sendChangeMessage();
+    return true;
+}
+
+bool Session::writeOhm(const juce::File& target, juce::String& error)
+{
     // .ohm = zip container: project.json + audio/*.wav
     juce::ZipFile::Builder zip;
     const std::string json = project.toJson();
@@ -343,9 +394,6 @@ bool Session::save(const juce::File& target, juce::String& error)
         if (!out.openedOk() || !zip.writeToStream(out, nullptr)) { error = "Could not write " + target.getFullPathName(); return false; }
     }
     if (!tmp.overwriteTargetFileWithTemporary()) { error = "Could not replace " + target.getFullPathName(); return false; }
-    file = target;
-    dirty = false;
-    sendChangeMessage();
     return true;
 }
 

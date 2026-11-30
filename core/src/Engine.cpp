@@ -81,14 +81,14 @@ void Engine::setPosition(double beats) noexcept
 {
     Event e;
     e.type = Event::Type::Seek;
-    e.value = std::max(0.0, beats);
+    e.value = std::max(-16.0, beats); // negative = count-in before the song start
     events_.push(e);
     position_.store(e.value);
 }
 
-void Engine::setRecording(bool on) noexcept
+void Engine::setRecording(bool on, double fromBeat) noexcept
 {
-    if (on) { recordStart_.store(-1.0); ring_.resetDropped(); }
+    if (on) { recordStart_.store(kNotRecorded); recordFrom_.store(fromBeat); ring_.resetDropped(); }
     recording_.store(on);
 }
 
@@ -249,7 +249,7 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
         }
 
         // Metronome: a click on every beat, accent on the bar.
-        if (metronome_.load(std::memory_order_relaxed)) {
+        if (metronome_.load(std::memory_order_relaxed) || b0 < -1e-9) { // always click during a count-in
             const double nextBeat = std::ceil(b0 - 1e-9);
             if (nextBeat < b1) {
                 clickEnv_ = 0.35f;
@@ -259,7 +259,7 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
         }
 
         // Recording tap.
-        if (recording_.load(std::memory_order_relaxed) && input) {
+        if (recording_.load(std::memory_order_relaxed) && input && b0 >= recordFrom_.load(std::memory_order_relaxed) - 1e-9) {
             if (!wasRecording_) { recordStart_.store(b0); wasRecording_ = true; }
             ring_.write(input + offset, static_cast<size_t>(n));
         }

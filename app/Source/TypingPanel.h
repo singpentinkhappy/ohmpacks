@@ -17,15 +17,21 @@ public:
     void checkReleases();     // call from keyStateChanged
     void releaseAll();
     bool recordInto = false;  // write played notes into the selected track while the transport runs
+    double recordFrom = 0.0;  // notes played before this beat (count-in) are not recorded
+
+    // MIDI keyboards (message thread): id identifies the key for the note-off.
+    void externalNoteOn(int id, int midiNote, float velocity);
+    void externalNoteOff(int id);
 
     void paint(juce::Graphics&) override;
     void mouseDown(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
 
 private:
-    struct Held { int keyCode; uint32_t tag; int degree; double start; int track; int step; };
+    struct Held { int keyCode; uint32_t tag; int degree; double start; int track; int step; float velocity; };
     void changeListenerCallback(juce::ChangeBroadcaster*) override { repaint(); }
     void press(int keyCode, int step);
+    void startNote(int keyCode, int degree, int step, float vel);
     void releaseHeld(const Held& h);
     juce::Rectangle<float> keyBounds(int row, int i) const;
 

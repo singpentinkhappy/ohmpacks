@@ -69,6 +69,19 @@ int runSelfTest()
             const float peak = buf.getMagnitude(0, buf.getNumSamples());
             check(peak > 0.05f && peak < 1.0f, "WAV has sound and does not clip");
         }
+
+        // Autosave and crash recovery (keeps any real autosave of the user's aside).
+        const juce::File autosave = Session::autosaveFile();
+        const juce::File kept = autosave.getSiblingFile("autosave-selftest-backup.ohm");
+        if (autosave.existsAsFile()) autosave.moveFileTo(kept);
+        b.edit([](ohm::Project& p) { p.title = "Unsaved idea"; });
+        b.autosave();
+        check(autosave.existsAsFile(), "autosave writes unsaved work");
+        Session d;
+        check(d.recoverAutosave(err) && d.project.toJson() == b.project.toJson() && d.dirty && d.file == juce::File(),
+              ("recovered song matches and still needs saving " + err).toRawUTF8());
+        check(b.save(f, err) && !autosave.existsAsFile(), "a real save removes the autosave");
+        if (kept.existsAsFile()) kept.moveFileTo(autosave);
     }
 
     {

@@ -6,6 +6,7 @@
 #include "ohm/Tuning.h"
 
 #include <deque>
+#include <vector>
 #include <string>
 
 namespace ohm {
@@ -61,5 +62,18 @@ double snapBeat(double beat, double grid) noexcept;
 std::string stepName(const Tuning& tuning, int key, int degree);
 
 const char* keyName(int key) noexcept; // 0..11 -> "C" .. "B"
+
+// Draw Music: turns a freehand line into notes. Each point is (beat, step)
+// where step may be fractional (the mouse height). For every grid cell the
+// line passes through, the average height is rounded to a scale step; equal
+// neighbouring steps join into one longer note. Notes start at startBeat + cell.
+struct StrokePoint { double beat; double step; };
+std::vector<Note> notesFromStroke(const std::vector<StrokePoint>& points, double grid, int lowestStep, int highestStep,
+                                  double velocity = 0.8);
+
+// MIDI keyboards: the scale step whose pitch is nearest to a MIDI note, for a
+// tuning, key and instrument/track octave. Lets a piano keyboard play Pelog,
+// Slendro or Maqam (several keys may map to the same step).
+int stepForMidiNote(const Tuning& tuning, int key, int octave, int midiNote);
 
 } // namespace ohm

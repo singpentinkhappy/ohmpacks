@@ -13,6 +13,7 @@
 
 class MainComponent final : public juce::AudioAppComponent,
                             private juce::Timer,
+                            private juce::MidiInputCallback,
                             private juce::ChangeListener {
 public:
     MainComponent();
@@ -34,6 +35,9 @@ public:
 
 private:
     void timerCallback() override;
+    void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage&) override; // MIDI thread
+    void enableMidiInputs();
+    void offerRecovery();
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     void refreshControls();
     void toggleRecord();
@@ -68,6 +72,8 @@ private:
     std::atomic<double> deviceLatencySeconds{0.0};
     std::atomic<int> activeInputs{0};
     juce::String lastTitle;
+    juce::StringArray midiInputs;   // identifiers already enabled
+    int ticks = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };
