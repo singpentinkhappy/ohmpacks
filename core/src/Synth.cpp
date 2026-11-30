@@ -51,6 +51,7 @@ void Voice::prepare(double sampleRate)
     sr_ = sampleRate;
     if (!delay_) delay_.reset(new float[kDelaySize]);
     std::fill(delay_.get(), delay_.get() + kDelaySize, 0.0f);
+    tables_ = &wavetables(); // built here, never on the audio thread
     active_ = false;
 }
 
@@ -330,6 +331,62 @@ void Voice::start(const VoiceStart& s)
             adsr(0.3, 0.5, 0.8f, 0.8);
             f1_.set(freq_, in.q, sr_);
             break;
+        case SoundEngine::Analog:
+        case SoundEngine::FM:
+        case SoundEngine::Wavetable:
+        case SoundEngine::Additive:
+        case SoundEngine::Granular: {
+            const SynthPatch& p = in.synth;
+            adsr(p.a, p.d, p.s, p.r);
+            fenv_ = {};
+            fenv_.inc = 1.0f / static_cast<float>(std::max(1.0, p.fa * sr_));
+            fenv_.dCoeff = tau(p.fd / 3.0, sr_);
+            fenv_.sus = p.fs;
+            fenv_.rCoeff = t60(p.fr, sr_);
+            f1_ = {};
+            const int u = std::clamp(p.unison, 1, 3);
+            const double cents[3][3] = {{0, 0, 0}, {-0.5, 0.5, 0}, {-1, 0, 1}};
+            for (int k = 0; k < 3; ++k) {
+                uInc_[k] = freq_ * std::pow(2.0, cents[u - 1][k] * p.detune / 1200.0) / sr_;
+                uPhase_[k] = u > 1 ? 0.5 + 0.5 * noise() : 0.0; // free-running unison
+            }
+            subPhase_ = lfoPhase_ = 0;
+            fmPrev_ = 0;
+            posEnv_ = idxEnv_ = idx2Env_ = 1;
+            posCoeff_ = tau(std::max(0.01f, p.positionDecay) / 3.0, sr_);
+            idxCoeff_ = tau(std::max(0.005f, p.indexDecay) / 3.0, sr_);
+            idx2Coeff_ = tau(std::max(0.005f, p.index2Decay) / 3.0, sr_);
+            if (in.engine == SoundEngine::Additive) {
+                // Harmonics as rotating phasors; softer playing rolls off the upper ones.
+                numModes_ = 0;
+                const float tilt = 0.8f * (1.0f - vel_);
+                for (size_t k = 0; k < p.harmonics.size() && numModes_ < kModes; ++k) {
+                    const double hz = freq_ * static_cast<double>(k + 1);
+                    if (hz > sr_ * 0.45) break;
+                    const int m = numModes_++;
+                    const double dec = p.harmonicFade > 0 ? p.ring / (1.0 + p.harmonicFade * static_cast<double>(k)) : 1e9;
+                    mHz_[m] = hz; mDecay_[m] = dec;
+                    modeCoeffs(hz, dec, sr_, mCr_[m], mCi_[m]);
+                    if (p.harmonicFade <= 0) { // exactly unit magnitude: sustained
+                        const double w = kTwoPi * hz / sr_;
+                        mCr_[m] = static_cast<float>(std::cos(w)); mCi_[m] = static_cast<float>(std::sin(w));
+                    }
+                    mRe_[m] = mGain_[m] = p.harmonics[k] * std::pow(static_cast<float>(k + 1), -tilt);
+                    mIm_[m] = 0;
+                }
+                float sum = 0;
+                for (int m = 0; m < numModes_; ++m) sum += std::fabs(mRe_[m]);
+                addLevel_ = sum > 0 ? 1.0f / std::max(1.0f, sum * 0.6f) : 0.0f;
+            }
+            if (in.engine == SoundEngine::Granular) {
+                zone_ = in.zones.empty() ? nullptr : &in.zones.front();
+                if (!zone_ || !zone_->data || zone_->data->frames() < 64) { active_ = false; break; }
+                for (auto& g : grains_) g.on = false;
+                scanPos_ = 0.5 + 0.5 * noise() * 0.2;
+                grainTimer_ = 0;
+            }
+            break;
+        }
         case SoundEngine::Drums: {
             const auto& rows = in.rows;
             static const PercSound silent{};
@@ -374,6 +431,7 @@ void Voice::release() noexcept
     stage_ = Stage::Release;
     if (inst_ && inst_->engine == SoundEngine::Pluck) feedback_ *= 0.97f; // fingers damp the string
     if (inst_ && (inst_->engine == SoundEngine::Bar || inst_->engine == SoundEngine::Gong)) setModeDecays(inst_->damp); // hand on the bar
+    fenv_.stage = 2;
 }
 
 float Voice::envNext() noexcept
@@ -403,6 +461,13 @@ void Voice::render(float* out, int n) noexcept
     const double inc = freq_ / sr_;
 
     switch (in.engine) {
+        case SoundEngine::Analog:
+        case SoundEngine::FM:
+        case SoundEngine::Wavetable:
+        case SoundEngine::Additive:
+        case SoundEngine::Granular:
+            renderSynth(out, n);
+            break;
         case SoundEngine::Keys:
         case SoundEngine::EPiano:
         case SoundEngine::Metal: {
@@ -620,6 +685,168 @@ void Voice::render(float* out, int n) noexcept
             }
             break;
         }
+    }
+}
+
+namespace {
+// PolyBLEP residual for a discontinuity at phase 0.
+inline double blep(double t, double dt) noexcept
+{
+    if (t < dt) { t /= dt; return t + t - t * t - 1.0; }
+    if (t > 1.0 - dt) { t = (t - 1.0) / dt; return t * t + t + t + 1.0; }
+    return 0.0;
+}
+inline double wrap(double x) noexcept { return x - std::floor(x); }
+} // namespace
+
+void Voice::renderSynth(float* out, int n) noexcept
+{
+    const Instrument& in = *inst_;
+    const SynthPatch& p = in.synth;
+    const float level = 0.4f + 0.6f * vel_;
+    const int u = std::clamp(p.unison, 1, 3);
+    const float uNorm = 1.0f / std::sqrt(static_cast<float>(u));
+    const double keyScale = std::pow(freq_ / 261.63, static_cast<double>(p.keyTrack));
+    const float envDepth = p.envAmount * (0.4f + 0.6f * vel_);
+    auto filterStep = [&](int i, float fe) {
+        if ((i & 7) == 0) f1_.set(p.cutoff * keyScale * std::exp2(static_cast<double>(envDepth * fe)), p.resonance, sr_);
+    };
+
+    switch (in.engine) {
+        case SoundEngine::Analog: {
+            const double pw = std::clamp(static_cast<double>(p.pulseWidth), 0.05, 0.95);
+            for (int i = 0; i < n && active_; ++i) {
+                const float fe = fenv_.next();
+                filterStep(i, fe);
+                double osc = 0;
+                for (int k = 0; k < u; ++k) {
+                    const double t = uPhase_[k], dt = uInc_[k];
+                    if (p.saw != 0) osc += p.saw * (2.0 * t - 1.0 - blep(t, dt));
+                    if (p.square != 0) osc += p.square * ((t < pw ? 1.0 : -1.0) + blep(t, dt) - blep(wrap(t + 1.0 - pw), dt));
+                    uPhase_[k] = wrap(t + dt);
+                }
+                float x = static_cast<float>(osc) * uNorm;
+                if (p.sub != 0) { x += p.sub * static_cast<float>(std::sin(kTwoPi * subPhase_)); subPhase_ = wrap(subPhase_ + 0.5 * uInc_[0]); }
+                if (p.noise != 0) x += p.noise * noise();
+                float lp, bp;
+                f1_.process(x, lp, bp);
+                out[i] += std::tanh(lp * 0.9f) * 0.3f * level * envNext();
+            }
+            break;
+        }
+        case SoundEngine::Wavetable: {
+            using W = Wavetables;
+            const double maxH = sr_ * 0.45 / freq_;
+            const int lvl = maxH >= 512 ? 0 : std::clamp(static_cast<int>(std::ceil(std::log2(512.0 / std::max(1.0, maxH)))), 0, W::kLevels - 1);
+            const int table = std::clamp(p.table, 0, W::kTables - 1);
+            const double lfoInc = p.lfoRate / sr_;
+            for (int i = 0; i < n && active_; ++i) {
+                const float fe = fenv_.next();
+                if (p.filter) filterStep(i, fe);
+                const double pos = std::clamp(p.position + p.positionEnv * posEnv_ + p.lfoDepth * std::sin(kTwoPi * lfoPhase_), 0.0, 1.0) * (W::kFrames - 1);
+                posEnv_ *= posCoeff_;
+                lfoPhase_ = wrap(lfoPhase_ + lfoInc);
+                const int f0 = std::min(static_cast<int>(pos), W::kFrames - 2);
+                const float ff = static_cast<float>(pos - f0);
+                const float* a = tables_->frame(table, f0, lvl);
+                const float* b = tables_->frame(table, f0 + 1, lvl);
+                float x = 0;
+                for (int k = 0; k < u; ++k) {
+                    const double idx = uPhase_[k] * W::kLen;
+                    const int j = static_cast<int>(idx);
+                    const float fr = static_cast<float>(idx - j);
+                    const float va = a[j] + fr * (a[j + 1] - a[j]);
+                    const float vb = b[j] + fr * (b[j + 1] - b[j]);
+                    x += va + ff * (vb - va);
+                    uPhase_[k] = wrap(uPhase_[k] + uInc_[k]);
+                }
+                x *= uNorm;
+                if (p.filter) { float lp, bp; f1_.process(x, lp, bp); x = lp; }
+                out[i] += x * 0.26f * level * envNext();
+            }
+            break;
+        }
+        case SoundEngine::FM: {
+            const double inc = freq_ / sr_;
+            for (int i = 0; i < n && active_; ++i) {
+                const float idx = p.index * (p.indexSustain + (1.0f - p.indexSustain) * idxEnv_) * (0.4f + 0.6f * vel_);
+                idxEnv_ *= idxCoeff_;
+                const float m = static_cast<float>(std::sin(kTwoPi * phase_[1] + p.feedback * fmPrev_));
+                fmPrev_ = m;
+                float m2 = 0;
+                if (p.ratio2 > 0) {
+                    m2 = p.index2 * idx2Env_ * vel_ * static_cast<float>(std::sin(kTwoPi * phase_[2]));
+                    idx2Env_ *= idx2Coeff_;
+                    phase_[2] = wrap(phase_[2] + inc * p.ratio2);
+                }
+                const float c = static_cast<float>(std::sin(kTwoPi * phase_[0] + idx * m + m2));
+                phase_[0] = wrap(phase_[0] + inc);
+                phase_[1] = wrap(phase_[1] + inc * p.ratio);
+                out[i] += c * 0.18f * level * envNext();
+            }
+            break;
+        }
+        case SoundEngine::Additive: {
+            const bool sustained = p.harmonicFade <= 0;
+            for (int i = 0; i < n && active_; ++i) {
+                float s = 0;
+                for (int m = 0; m < numModes_; ++m) {
+                    const float re = mRe_[m] * mCr_[m] - mIm_[m] * mCi_[m];
+                    mIm_[m] = mRe_[m] * mCi_[m] + mIm_[m] * mCr_[m];
+                    mRe_[m] = re;
+                    s += mIm_[m];
+                }
+                if (sustained && (t_ & 255) == 0) // keep the phasors from drifting in level
+                    for (int m = 0; m < numModes_; ++m) {
+                        const float now = std::hypot(mRe_[m], mIm_[m]);
+                        if (now > 0) { mRe_[m] *= mGain_[m] / now; mIm_[m] *= mGain_[m] / now; }
+                    }
+                out[i] += s * addLevel_ * 0.22f * level * envNext();
+            }
+            break;
+        }
+        case SoundEngine::Granular: {
+            const AudioData& d = *zone_->data;
+            const size_t frames = d.frames();
+            const bool stereo = d.right.size() == frames;
+            const double inc = (freq_ / zone_->rootHz) * (d.sampleRate / sr_);
+            const int len = std::max(16, static_cast<int>(p.grainMs * 0.001 * sr_));
+            const double span = static_cast<double>(len) * inc + 4.0;
+            if (span >= static_cast<double>(frames)) { active_ = false; break; }
+            const double interval = sr_ / std::max(1.0f, p.density);
+            const float norm = 1.0f / std::sqrt(std::max(1.0f, p.density * p.grainMs * 0.001f));
+            const double scanInc = p.scan / sr_;
+            for (int i = 0; i < n && active_; ++i) {
+                grainTimer_ -= 1.0;
+                if (grainTimer_ <= 0) {
+                    grainTimer_ += interval * (0.75 + 0.25 * noise());
+                    for (auto& g : grains_)
+                        if (!g.on) {
+                            const double at = wrap(scanPos_ + p.spray * 0.5 * noise());
+                            g.pos = at * (static_cast<double>(frames) - span);
+                            g.inc = inc * (1.0 + 0.002 * noise());
+                            g.age = 0; g.len = len; g.on = true;
+                            break;
+                        }
+                }
+                scanPos_ = wrap(scanPos_ + scanInc);
+                float s = 0;
+                for (auto& g : grains_) {
+                    if (!g.on) continue;
+                    const size_t j = static_cast<size_t>(g.pos);
+                    const float fr = static_cast<float>(g.pos - static_cast<double>(j));
+                    const float x0 = stereo ? 0.5f * (d.left[j] + d.right[j]) : d.left[j];
+                    const float x1 = stereo ? 0.5f * (d.left[j + 1] + d.right[j + 1]) : d.left[j + 1];
+                    const float w = 0.5f - 0.5f * static_cast<float>(std::cos(kTwoPi * g.age / g.len));
+                    s += (x0 + fr * (x1 - x0)) * w;
+                    g.pos += g.inc;
+                    if (++g.age >= g.len) g.on = false;
+                }
+                out[i] += s * norm * zone_->gain * 0.9f * level * envNext();
+            }
+            break;
+        }
+        default: break;
     }
 }
 

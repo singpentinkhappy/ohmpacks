@@ -62,7 +62,7 @@ inline std::string instrumentFromItemId(int itemId, const ohm::Project* song = n
 // Pop-up menu of instruments by category, the song's samplers, and "New Sampler".
 // Calls chosen(id), or newSampler() for the last item.
 inline void showInstrumentMenu(juce::Component* target, const ohm::Project* song, std::function<void(std::string)> chosen,
-                               std::function<void()> newSampler = {})
+                               std::function<void()> newSampler = {}, std::function<void()> capture = {})
 {
     juce::PopupMenu menu;
     const auto& lib = ohm::instrumentLibrary();
@@ -78,15 +78,15 @@ inline void showInstrumentMenu(juce::Component* target, const ohm::Project* song
             sub.addItem(kSamplerItemBase + static_cast<int>(i), theme::utf8(song->samplers[i].name));
         menu.addSubMenu("My Samplers", sub);
     }
-    constexpr int kNew = 99999;
-    if (newSampler) {
-        menu.addSeparator();
-        menu.addItem(kNew, "New Sampler from Audio Files...");
-    }
+    constexpr int kNew = 99999, kCapture = 99998;
+    if (newSampler || capture) menu.addSeparator();
+    if (newSampler) menu.addItem(kNew, "New Sampler from Audio Files...");
+    if (capture) menu.addItem(kCapture, "Capture Anything from a Recording...");
     std::vector<std::string> samplerIds;
     if (song) for (const auto& d : song->samplers) samplerIds.push_back(d.instrumentId());
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target), [chosen, newSampler, samplerIds](int r) {
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target), [chosen, newSampler, capture, samplerIds](int r) {
         if (r == kNew) { if (newSampler) newSampler(); return; }
+        if (r == kCapture) { if (capture) capture(); return; }
         if (r >= kSamplerItemBase) {
             if (r - kSamplerItemBase < static_cast<int>(samplerIds.size())) chosen(samplerIds[static_cast<size_t>(r - kSamplerItemBase)]);
             return;

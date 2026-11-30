@@ -28,7 +28,13 @@ enum class SoundEngine {
     Bar,       // modal struck bar or kettle: mallet force pulse into tuned modes (saron, gender, bonang)
     Gong,      // modal gong: many modes, pitch glide, slow bloom of the fundamental, ombak
     Pipe,      // blown pipe waveguide with a jet (suling, bansuri, shakuhachi, ney)
-    Sampler    // the user's own audio files, pitched and layered
+    Sampler,   // the user's own audio files, pitched and layered
+    // Synth engines (Phase 2c), shaped by Instrument::synth
+    Analog,    // subtractive: saw / square / sub / noise, unison, resonant filter with its own envelope
+    FM,        // two-operator FM with feedback and a second modulator, index envelope
+    Wavetable, // band-limited wavetables, position moved by an envelope and an LFO, then the filter
+    Additive,  // up to 16 harmonics, high ones can fade faster
+    Granular   // short grains read from a sound (zones[0]), scanned and sprayed
 };
 
 struct AudioData; // Engine.h
@@ -49,6 +55,33 @@ struct PercSound {
     bool membrane = false; // body rings as a circular membrane (Bessel modes) instead of one sine
     float noiseLevel = 0, noiseDecay = 0.05f, noiseHz = 3000, noiseQ = 1; // snap
 };
+
+// Parameters of the synth engines. Times in seconds, cutoff in Hz.
+struct SynthPatch {
+    float a = 0.005f, d = 0.3f, s = 0.7f, r = 0.2f;                 // amp envelope
+    float cutoff = 1500, resonance = 0.8f, keyTrack = 0.5f;         // low-pass filter
+    float envAmount = 2.0f;                                         // filter envelope depth, octaves
+    float fa = 0.003f, fd = 0.4f, fs = 0.2f, fr = 0.3f;             // filter envelope
+    float saw = 1, square = 0, sub = 0, noise = 0, pulseWidth = 0.5f; // Analog oscillators
+    float detune = 0; int unison = 1;                               // cents between unison voices (1..3)
+    float ratio = 1, index = 2, indexSustain = 0.3f, indexDecay = 0.6f, feedback = 0; // FM
+    float ratio2 = 0, index2 = 0, index2Decay = 0.1f;
+    int table = 0; float position = 0, positionEnv = 0, positionDecay = 1.0f, lfoRate = 0, lfoDepth = 0; // Wavetable
+    std::vector<float> harmonics; float harmonicFade = 0, ring = 2.0f; // Additive (ring: decay of the fundamental when fading)
+    float grainMs = 80, density = 30, spray = 0.1f, scan = 0.05f;   // Granular
+    bool filter = true;                                             // Wavetable: run through the filter
+};
+
+// Built-in wavetables: 0 Classic (sine to pulse), 1 Vocal (vowels), 2 Digital (moving resonance).
+struct Wavetables {
+    static constexpr int kTables = 3, kFrames = 8, kLevels = 10, kLen = 2048;
+    std::vector<float> data; // [table][frame][level][kLen + 1]
+    const float* frame(int table, int f, int level) const noexcept
+    {
+        return data.data() + ((static_cast<size_t>(table) * kFrames + static_cast<size_t>(f)) * kLevels + static_cast<size_t>(level)) * (kLen + 1);
+    }
+};
+const Wavetables& wavetables(); // built on first call; call before audio starts
 
 struct Instrument {
     std::string id, name, category, description;
@@ -79,6 +112,8 @@ struct Instrument {
     std::shared_ptr<std::atomic<uint32_t>> roundRobin; // shared counter for alternating zones
     bool oneShot = false;
     float release = 0.25f;
+    // Synth engines
+    SynthPatch synth;
 
     bool isDrum() const noexcept { return engine == SoundEngine::Drums; }
 };

@@ -48,6 +48,11 @@ public:
     // Makes a sampler instrument from audio files (root notes and velocity layers are
     // read from the file names, e.g. "Gong C3 ff.wav") and adds a track playing it.
     bool createSampler(const juce::Array<juce::File>& files, juce::String& error);
+    // Capture Anything: cut a recording into hits, detect their pitch and make a
+    // playable sampler from them on a new track (one undo step).
+    bool captureFromClip(int track, int clip, juce::String& error);
+    bool captureFromFile(const juce::File& file, juce::String& error);
+    bool captureFromAudio(const ohm::AudioData& recording, const std::string& name, juce::String& error);
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();
