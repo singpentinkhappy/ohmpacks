@@ -4,6 +4,7 @@
 
 #include "ohm/Capture.h"
 #include "ohm/Instruments.h"
+#include "ohm/Vocal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -692,6 +693,107 @@ bool Session::captureFromAudio(const ohm::AudioData& rec, const std::string& nam
         p.tracks.push_back(std::move(t));
     });
     select(static_cast<int>(project.tracks.size()) - 1);
+    return true;
+}
+
+namespace {
+std::string freshPoolName(const ohm::AudioPool& pool, const std::string& from, const std::string& tag)
+{
+    std::string stem = from;
+    if (const auto dot = stem.rfind('.'); dot != std::string::npos) stem.erase(dot);
+    if (const auto slash = stem.rfind('/'); slash != std::string::npos) stem.erase(0, slash + 1);
+    for (int n = 1;; ++n) {
+        const std::string name = "audio/" + stem.substr(0, 40) + "-" + tag + "-" + std::to_string(n) + ".wav";
+        if (pool.find(name) == pool.end()) return name;
+    }
+}
+} // namespace
+
+bool Session::vocalFix(int track, int clip, VocalFix style, juce::String& error)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    const auto& clips = project.tracks[static_cast<size_t>(track)].clips;
+    if (clip < 0 || clip >= static_cast<int>(clips.size())) return false;
+    const std::string source = clips[static_cast<size_t>(clip)].file;
+    const auto it = pool.find(source);
+    if (it == pool.end() || !it->second) { error = "The audio of this clip is missing."; return false; }
+    const auto tr = ohm::trackPitch(*it->second);
+    const auto steps = ohm::scaleStepsCents(ohm::projectTuning(project), project.key);
+    const double speed = style == VocalFix::Natural ? 0.15 : style == VocalFix::Medium ? 0.05 : 0.0;
+    const auto fixed = ohm::shiftPitch(*it->second, tr, ohm::correctionRatios(tr, steps, {speed, 1.0}));
+    const std::string name = freshPoolName(pool, source, "fix");
+    pool[name] = std::make_shared<ohm::AudioData>(fixed); // the original stays in the pool for undo
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)].file = name; });
+    return true;
+}
+
+bool Session::addHarmony(int track, int clip, int scaleSteps, juce::String& error)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
+    const auto& src = project.tracks[static_cast<size_t>(track)];
+    if (clip < 0 || clip >= static_cast<int>(src.clips.size())) return false;
+    const auto c = src.clips[static_cast<size_t>(clip)];
+    const auto it = pool.find(c.file);
+    if (it == pool.end() || !it->second) { error = "The audio of this clip is missing."; return false; }
+    const auto tr = ohm::trackPitch(*it->second);
+    const auto steps = ohm::scaleStepsCents(ohm::projectTuning(project), project.key);
+    const auto harm = ohm::shiftPitch(*it->second, tr, ohm::harmonyRatios(tr, steps, scaleSteps));
+    const std::string name = freshPoolName(pool, c.file, "harmony");
+    pool[name] = std::make_shared<ohm::AudioData>(harm);
+    const std::string trackName = src.name + (scaleSteps > 0 ? " Harmony +" : " Harmony ") + std::to_string(scaleSteps);
+    const double pan = std::clamp(src.pan + (scaleSteps > 0 ? 0.35 : -0.35), -1.0, 1.0);
+    edit([&](ohm::Project& p) {
+        ohm::Track t = p.tracks[static_cast<size_t>(track)];
+        t.id = p.newTrackId();
+        t.name = trackName;
+        t.clips = {c};
+        t.clips[0].file = name;
+        t.volume *= 0.7;
+        t.pan = pan;
+        t.armed = false;
+        t.mute = t.solo = false;
+        t.color = ohm::trackColours()[(p.tracks.size()) % ohm::trackColours().size()];
+        p.tracks.insert(p.tracks.begin() + track + 1, std::move(t));
+    });
+    select(track + 1);
+    return true;
+}
+
+bool Session::doubleVocal(int track, int clip, juce::String& error)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
+    const auto& src = project.tracks[static_cast<size_t>(track)];
+    if (clip < 0 || clip >= static_cast<int>(src.clips.size())) return false;
+    const auto c = src.clips[static_cast<size_t>(clip)];
+    const auto it = pool.find(c.file);
+    if (it == pool.end() || !it->second) { error = "The audio of this clip is missing."; return false; }
+    const auto tr = ohm::trackPitch(*it->second);
+    auto dbl = ohm::shiftPitch(*it->second, tr, ohm::doubleRatios(tr, static_cast<unsigned>(project.tracks.size())));
+    // A second take is never exactly in time: about 20 ms late.
+    const size_t lag = static_cast<size_t>(0.02 * dbl.sampleRate);
+    dbl.left.insert(dbl.left.begin(), lag, 0.0f);
+    dbl.left.resize(dbl.left.size() - lag);
+    if (!dbl.right.empty()) { dbl.right.insert(dbl.right.begin(), lag, 0.0f); dbl.right.resize(dbl.right.size() - lag); }
+    const std::string name = freshPoolName(pool, c.file, "double");
+    pool[name] = std::make_shared<ohm::AudioData>(std::move(dbl));
+    const std::string trackName = src.name + " Double";
+    const double pan = src.pan > 0 ? -0.6 : 0.6;
+    edit([&](ohm::Project& p) {
+        ohm::Track t = p.tracks[static_cast<size_t>(track)];
+        t.id = p.newTrackId();
+        t.name = trackName;
+        t.clips = {c};
+        t.clips[0].file = name;
+        t.volume *= 0.75;
+        t.pan = pan;
+        t.armed = false;
+        t.mute = t.solo = false;
+        t.color = ohm::trackColours()[(p.tracks.size()) % ohm::trackColours().size()];
+        p.tracks.insert(p.tracks.begin() + track + 1, std::move(t));
+    });
+    select(track + 1);
     return true;
 }
 

@@ -4,6 +4,7 @@
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
 #include "Session.h"
+#include "ohm/Vocal.h"
 
 #include <cmath>
 #include <iostream>
@@ -157,6 +158,51 @@ int runSelfTest()
         }
         s.undo();
         check(s.project.tracks.size() == before && s.project.samplers.empty(), "one undo removes the captured instrument");
+    }
+
+    {
+        // Vocal Fix, harmony and double on a sung clip, in Pelog.
+        Session s;
+        s.edit([](ohm::Project& p) { p.scale = "pelog"; p.key = 2; p.bpm = 120; });
+        const auto steps = ohm::scaleStepsCents(ohm::projectTuning(s.project), s.project.key);
+        const double target = steps[steps.size() / 2];
+        auto sung = std::make_shared<ohm::AudioData>();
+        sung->sampleRate = 48000.0;
+        sung->left.assign(48000 * 2, 0.0f);
+        double ph = 0;
+        for (size_t i = 0; i < sung->left.size(); ++i) {
+            const double t = static_cast<double>(i) / 48000.0;
+            ph += 440.0 * std::exp2((target + 30.0 + 25.0 * std::sin(6.283185307179586 * 5.0 * t)) / 1200.0) / 48000.0;
+            double x = 0;
+            for (int k = 1; k <= 10; ++k) x += std::sin(6.283185307179586 * k * ph) / k;
+            sung->left[i] = static_cast<float>(0.3 * x * std::min(1.0, t / 0.05) * std::min(1.0, (2.0 - t) / 0.05));
+        }
+        s.pool["audio/sung.wav"] = sung;
+        s.addAudioTrack();
+        const int track = static_cast<int>(s.project.tracks.size()) - 1;
+        s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].clips.push_back({"audio/sung.wav", 0.0, 4.0, 0.0, 1.0}); });
+        juce::String why;
+        check(s.vocalFix(track, 0, Session::VocalFix::Natural, why), ("vocal fix " + why).toRawUTF8());
+        const std::string fixedFile = s.project.tracks[static_cast<size_t>(track)].clips[0].file;
+        double mean = 0;
+        int count = 0;
+        if (auto it = s.pool.find(fixedFile); it != s.pool.end()) {
+            const auto tr = ohm::trackPitch(*it->second);
+            for (double t = 0.4; t < 1.6; t += tr.hopSeconds)
+                if (const float hz = tr.hz[tr.frameAt(t)]; hz > 0) { mean += 1200.0 * std::log2(hz / 440.0) - target; ++count; }
+        }
+        mean /= std::max(1, count);
+        check(fixedFile != "audio/sung.wav" && count > 100 && std::abs(mean) < 8.0, "vocal fix moves the note onto the Pelog step");
+        s.undo();
+        check(s.project.tracks[static_cast<size_t>(track)].clips[0].file == "audio/sung.wav", "one undo gives the original take back");
+        const size_t before = s.project.tracks.size();
+        check(s.addHarmony(track, 0, 2, why) && s.doubleVocal(track, 0, why) && s.project.tracks.size() == before + 2,
+              ("harmony and double added as new tracks " + why).toRawUTF8());
+        const juce::File f = dir.getChildFile("vocal.ohm");
+        Session r;
+        check(s.save(f, why) && r.load(f, why) && r.project.tracks.size() == s.project.tracks.size()
+                  && r.pool.count(r.project.tracks.back().clips[0].file) == 1,
+              ("vocal song with harmony and double saves and opens " + why).toRawUTF8());
     }
 
     {
