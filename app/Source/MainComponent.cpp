@@ -71,13 +71,18 @@ MainComponent::MainComponent()
     keyBox.onChange = [this] { const int k = keyBox.getSelectedId() - 1; if (k != session.project.key) session.edit([&](ohm::Project& p) { p.key = k; }); };
     addAndMakeVisible(keyBox);
 
-    int id = 1;
-    for (const auto& t : ohm::builtInTunings()) scaleBox.addItem(theme::utf8(t.name), id++);
+    fillScaleBox();
     scaleBox.setWantsKeyboardFocus(false);
     scaleBox.setTooltip("Scale / tuning. Notes are stored as scale steps, so changing this re-tunes the whole song.");
     scaleBox.onChange = [this] {
+        const int sel = scaleBox.getSelectedId();
+        if (sel == kImportScalaId) { importScala(); return; }
+        if (sel == kCustomTuningId) {
+            if (session.project.scale != "custom") session.edit([](ohm::Project& p) { p.scale = "custom"; });
+            return;
+        }
         const auto& list = ohm::builtInTunings();
-        const int i = scaleBox.getSelectedId() - 1;
+        const int i = sel - 1;
         if (i < 0 || i >= static_cast<int>(list.size()) || list[static_cast<size_t>(i)].id == session.project.scale) return;
         const std::string sid = list[static_cast<size_t>(i)].id;
         session.edit([&](ohm::Project& p) { p.scale = sid; });
@@ -178,12 +183,46 @@ void MainComponent::refreshControls()
     if (!bpm.isMouseButtonDown()) bpm.setValue(p.bpm, juce::dontSendNotification);
     if (!bars.isMouseButtonDown()) bars.setValue(p.bars, juce::dontSendNotification);
     keyBox.setSelectedId(p.key + 1, juce::dontSendNotification);
-    const auto& list = ohm::builtInTunings();
-    for (size_t i = 0; i < list.size(); ++i)
-        if (list[i].id == p.scale) scaleBox.setSelectedId(static_cast<int>(i) + 1, juce::dontSendNotification);
+    if (p.customTuning.name != shownCustomTuning) fillScaleBox();
+    if (p.scale == "custom" && p.customTuning.notesPerOctave() > 0) scaleBox.setSelectedId(kCustomTuningId, juce::dontSendNotification);
+    else {
+        const auto& list = ohm::builtInTunings();
+        for (size_t i = 0; i < list.size(); ++i)
+            if (list[i].id == p.scale) scaleBox.setSelectedId(static_cast<int>(i) + 1, juce::dontSendNotification);
+    }
     loopButton.setToggleState(p.loop, juce::dontSendNotification);
     undoButton.setEnabled(session.canUndo());
     redoButton.setEnabled(session.canRedo());
+}
+
+void MainComponent::fillScaleBox()
+{
+    scaleBox.clear(juce::dontSendNotification);
+    int id = 1;
+    for (const auto& t : ohm::builtInTunings()) scaleBox.addItem(theme::utf8(t.name), id++);
+    scaleBox.addSeparator();
+    shownCustomTuning = session.project.customTuning.name;
+    if (session.project.customTuning.notesPerOctave() > 0)
+        scaleBox.addItem("Custom: " + theme::utf8(shownCustomTuning), kCustomTuningId);
+    scaleBox.addItem("Import Scala (.scl)...", kImportScalaId);
+}
+
+void MainComponent::importScala()
+{
+    refreshControls(); // put the box back on the current tuning while the chooser is open
+    chooser = std::make_unique<juce::FileChooser>("Import a tuning (Scala .scl)", juce::File(), "*.scl");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
+        const auto f = fc.getResult();
+        if (f == juce::File()) return;
+        ohm::Tuning t;
+        if (f.getSize() > 1 << 20 || !ohm::parseScala(f.loadFileAsString().toStdString(), t) || t.notesPerOctave() < 1 || t.notesPerOctave() > 64) {
+            showError("Could not import " + f.getFileName(), "This is not a Scala tuning file OHMPACKS can read (1 to 64 notes per octave).");
+            return;
+        }
+        t.id = "custom";
+        if (t.name.empty() || t.name == "Scala tuning") t.name = f.getFileNameWithoutExtension().toStdString();
+        session.edit([&](ohm::Project& p) { p.customTuning = t; p.scale = "custom"; });
+    });
 }
 
 void MainComponent::newProject()

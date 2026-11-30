@@ -38,6 +38,10 @@ private:
     void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage&) override; // MIDI thread
     void enableMidiInputs();
     void offerRecovery();
+    void fillScaleBox();
+    void importScala();
+    static constexpr int kCustomTuningId = 900, kImportScalaId = 901;
+    std::string shownCustomTuning;
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     void refreshControls();
     void toggleRecord();

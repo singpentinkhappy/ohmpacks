@@ -43,7 +43,7 @@ static void testTunings()
     CHECK(rast && near(rast->cents[2], 350.0, 1e-9));               // quarter-tone third
 
     CHECK(ohm::findTuning("nope") == nullptr);
-    CHECK(ohm::builtInTunings().size() == 11);
+    CHECK(ohm::builtInTunings().size() == 21);
 }
 
 static void testScala()
@@ -58,6 +58,26 @@ static void testScala()
     const char* cents = "Cents\n2\n150.0\n1200.0\n";
     CHECK(ohm::parseScala(cents, t) && t.notesPerOctave() == 2 && near(t.cents[1], 150.0, 1e-9));
     CHECK(!ohm::parseScala("bad", t));
+    CHECK(!ohm::parseScala("x\n2\nabc\n2/1\n", t));          // garbage number
+    CHECK(!ohm::parseScala("x\n3\n300.0\n200.0\n2/1\n", t)); // not rising
+    // Non-octave scale: Bohlen-Pierce repeats at the tritave (3/1).
+    CHECK(ohm::parseScala("BP\n13\n27/25\n25/21\n9/7\n7/5\n75/49\n5/3\n9/5\n49/25\n15/7\n7/3\n63/25\n25/9\n3/1\n", t));
+    CHECK(t.notesPerOctave() == 13 && near(t.period, 1901.955, 0.01));
+    CHECK(near(t.frequency(13) / t.frequency(0), 3.0, 1e-9));
+
+    // A project carries its own tuning and plays in it after saving and loading.
+    ohm::Project p;
+    ohm::parseScala("! slendro.scl\nMy gamelan slendro\n5\n240.0\n475.0\n720.0\n950.0\n2/1\n", p.customTuning);
+    p.customTuning.id = "custom";
+    p.scale = "custom";
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q));
+    CHECK(q.scale == "custom" && ohm::projectTuning(q).name == "My gamelan slendro");
+    CHECK(near(ohm::projectTuning(q).cents[3], 720.0, 1e-9) && ohm::projectTuning(q).notesPerOctave() == 5);
+    q.scale = "pelog_solo";
+    CHECK(ohm::projectTuning(q).name == "Pelog (Surakarta)");
+    q.scale = "nope";
+    CHECK(ohm::projectTuning(q).id == "major");
 }
 
 static void testDsp()

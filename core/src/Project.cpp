@@ -29,7 +29,7 @@ std::string Project::newTrackId() const
 
 namespace {
 
-const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "bars", "master",
+const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
                                     "loop", "tracks"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
                                   "lock", "amp", "arm", "color", "notes", "clips"};
@@ -53,6 +53,20 @@ Json Project::toJsonValue() const
     p.set("bpm", bpm);
     p.set("key", key);
     p.set("scale", scale);
+    if (scale == "custom" && customTuning.notesPerOctave() > 0) {
+        Json t = Json::object();
+        t.set("name", customTuning.name);
+        Json cents = Json::array();
+        for (double c : customTuning.cents) cents.push(Json(c));
+        t.set("cents", std::move(cents));
+        if (customTuning.period != 1200.0) t.set("period", customTuning.period);
+        if (!customTuning.degreeNames.empty()) {
+            Json names = Json::array();
+            for (const auto& nm : customTuning.degreeNames) names.push(Json(nm));
+            t.set("names", std::move(names));
+        }
+        p.set("tuning", std::move(t));
+    }
     p.set("bars", bars);
     p.set("master", masterVolume);
     Json lp = Json::object();
@@ -110,6 +124,13 @@ Json Project::toJsonValue() const
     return p;
 }
 
+const Tuning& projectTuning(const Project& project)
+{
+    if (project.scale == "custom" && project.customTuning.notesPerOctave() > 0) return project.customTuning;
+    const Tuning* t = findTuning(project.scale);
+    return t ? *t : *findTuning("major");
+}
+
 bool Project::fromJson(std::string_view text, Project& out, std::string* error)
 {
     Json root;
@@ -123,6 +144,21 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
     p.bpm = clampd(root["bpm"].number(120.0), 20.0, 400.0);
     p.key = ((root["key"].integer(0) % 12) + 12) % 12;
     p.scale = root["scale"].string("major");
+    if (p.scale == "custom") {
+        const Json& tj = root["tuning"];
+        Tuning t;
+        t.id = "custom";
+        t.name = tj["name"].string("Custom tuning");
+        t.period = clampd(tj["period"].number(1200.0), 1.0, 9600.0);
+        for (const auto& c : tj["cents"].items())
+            if (c.isNumber() && std::isfinite(c.number()) && c.number() >= 0 && c.number() < t.period
+                && (t.cents.empty() || c.number() > t.cents.back())) t.cents.push_back(c.number());
+        if (t.cents.empty() || t.cents.front() != 0.0) t.cents.insert(t.cents.begin(), 0.0);
+        for (const auto& nm : tj["names"].items()) t.degreeNames.push_back(nm.string(""));
+        if (t.degreeNames.size() != t.cents.size()) t.degreeNames.clear();
+        if (t.cents.size() > 64) t.cents.resize(64);
+        p.customTuning = std::move(t);
+    }
     p.bars = std::clamp(root["bars"].integer(8), 1, 999);
     p.masterVolume = clampd(root["master"].number(0.8), 0.0, 2.0);
     const Json& lp = root["loop"];

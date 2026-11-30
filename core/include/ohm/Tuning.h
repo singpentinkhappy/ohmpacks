@@ -15,6 +15,7 @@ struct Tuning {
     std::string name;               // display name, original names kept ("Pelog (Jawa)")
     std::vector<double> cents;      // one octave, ascending, first entry 0
     std::vector<std::string> degreeNames; // optional (e.g. Kepatihan numbers 1 2 3 5 6)
+    double period = 1200.0;         // repeat interval in cents (1200 = octave; 1901.96 = tritave)
 
     int notesPerOctave() const noexcept { return static_cast<int>(cents.size()); }
 

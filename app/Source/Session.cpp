@@ -79,8 +79,7 @@ void Session::select(int index)
 
 const ohm::Tuning& Session::tuning() const
 {
-    const ohm::Tuning* t = ohm::findTuning(project.scale);
-    return t ? *t : *ohm::findTuning("major");
+    return ohm::projectTuning(project);
 }
 
 ohm::Track* Session::selectedTrack()

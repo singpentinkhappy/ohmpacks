@@ -3,6 +3,7 @@
 // The same model is used by the web prototype, so projects move between them.
 
 #include "ohm/Json.h"
+#include "ohm/Tuning.h"
 
 #include <string>
 #include <vector>
@@ -46,7 +47,8 @@ struct Project {
     std::string title = "Untitled";
     double bpm = 120.0;
     int key = 0;                 // 0 = C
-    std::string scale = "major"; // Tuning id
+    std::string scale = "major"; // Tuning id, or "custom" for customTuning
+    Tuning customTuning;         // imported (Scala) or edited tuning, saved inside the project
     int bars = 8;                // 4/4
     double masterVolume = 0.8;
     bool loop = false;
@@ -64,6 +66,10 @@ struct Project {
     // returns false, fills error and leaves out unchanged.
     static bool fromJson(std::string_view text, Project& out, std::string* error = nullptr);
 };
+
+// The tuning a project plays in: its custom tuning when scale == "custom",
+// otherwise the built-in tuning with that id (Major when unknown).
+const Tuning& projectTuning(const Project& project);
 
 // Default colours, same order as the prototype.
 const std::vector<std::string>& trackColours();

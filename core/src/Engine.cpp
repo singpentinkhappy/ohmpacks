@@ -20,10 +20,8 @@ void panGains(double volume, double pan, float& left, float& right)
 
 double noteFrequency(const Project& project, const Track& track, int degree)
 {
-    const Tuning* t = findTuning(project.scale);
-    if (!t) t = findTuning("major");
     const Instrument& inst = instrumentOrDefault(track.instrument);
-    return t->frequency(degree, project.key, inst.octave + track.octave);
+    return projectTuning(project).frequency(degree, project.key, inst.octave + track.octave);
 }
 
 std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool)
