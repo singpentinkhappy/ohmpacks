@@ -2,6 +2,7 @@
 
 #include "Theme.h"
 
+#include "ohm/Capture.h"
 #include "ohm/Instruments.h"
 
 #include <algorithm>
@@ -40,6 +41,7 @@ ohm::Project demoProject()
 Session::Session()
 {
     formats.registerBasicFormats();
+    (void)ohm::wavetables(); // build the synth wavetables before any audio starts
     project = demoProject();
     publish();
 }
@@ -620,6 +622,71 @@ bool Session::createSampler(const juce::Array<juce::File>& files, juce::String& 
         ohm::Track t;
         t.id = p.newTrackId();
         t.name = trackName;
+        t.instrument = instId;
+        t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+        p.tracks.push_back(std::move(t));
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+    return true;
+}
+
+bool Session::captureFromClip(int track, int clip, juce::String& error)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    const auto& clips = project.tracks[static_cast<size_t>(track)].clips;
+    if (clip < 0 || clip >= static_cast<int>(clips.size())) return false;
+    const auto c = clips[static_cast<size_t>(clip)];
+    const auto it = pool.find(c.file);
+    if (it == pool.end() || !it->second) { error = "The audio of this clip is missing."; return false; }
+    // Only the part of the recording the clip shows.
+    const ohm::AudioData& src = *it->second;
+    const size_t from = std::min(src.frames(), static_cast<size_t>(std::max(0.0, c.offset) * src.sampleRate));
+    const size_t len = std::min(src.frames() - from, static_cast<size_t>(c.length * 60.0 / project.bpm * src.sampleRate));
+    ohm::AudioData part;
+    part.sampleRate = src.sampleRate;
+    part.left.assign(src.left.begin() + static_cast<long>(from), src.left.begin() + static_cast<long>(from + len));
+    if (src.right.size() == src.frames())
+        part.right.assign(src.right.begin() + static_cast<long>(from), src.right.begin() + static_cast<long>(from + len));
+    for (auto& x : part.left) x *= static_cast<float>(c.gain);
+    for (auto& x : part.right) x *= static_cast<float>(c.gain);
+    return captureFromAudio(part, "Capture " + project.tracks[static_cast<size_t>(track)].name, error);
+}
+
+bool Session::captureFromFile(const juce::File& source, juce::String& error)
+{
+    auto d = readAudio(source.createInputStream().release(), error);
+    if (!d) return false;
+    return captureFromAudio(*d, "Capture " + source.getFileNameWithoutExtension().toStdString(), error);
+}
+
+bool Session::captureFromAudio(const ohm::AudioData& rec, const std::string& name, juce::String& error)
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
+    const auto plan = ohm::planCapture(rec);
+    if (plan.zones.empty()) { error = "No sounds were found in this recording. Record a few clear hits with a little silence between them."; return false; }
+    ohm::SamplerDef def;
+    def.id = project.newSamplerId();
+    def.name = name;
+    def.oneShot = !plan.pitched;
+    def.attack = plan.attack;
+    def.release = plan.release;
+    for (size_t i = 0; i < plan.zones.size(); ++i) {
+        std::string zoneFile;
+        for (int n = 1;; ++n) {
+            zoneFile = "samples/capture-" + def.id + "-" + std::to_string(n) + ".wav";
+            if (pool.find(zoneFile) == pool.end()) break;
+        }
+        pool[zoneFile] = std::make_shared<ohm::AudioData>(ohm::sliceHit(rec, plan.hits[i]));
+        auto z = plan.zones[i];
+        z.file = zoneFile;
+        def.zones.push_back(z);
+    }
+    const std::string instId = def.instrumentId();
+    edit([&](ohm::Project& p) {
+        p.samplers.push_back(def);
+        ohm::Track t;
+        t.id = p.newTrackId();
+        t.name = name;
         t.instrument = instId;
         t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
         p.tracks.push_back(std::move(t));

@@ -99,6 +99,28 @@ private:
     float sampleGain_ = 0;
     // Pluck body.
     Svf body1_, body2_;
+    // Synth engines.
+    struct Adsr { // filter envelope
+        int stage = 0; float value = 0, inc = 1, dCoeff = 0, sus = 0, rCoeff = 0;
+        float next() noexcept
+        {
+            if (stage == 0) { value += inc; if (value >= 1) { value = 1; stage = 1; } }
+            else if (stage == 1) value = sus + (value - sus) * dCoeff;
+            else value *= rCoeff;
+            return value;
+        }
+    };
+    struct Grain { double pos = 0, inc = 1; int age = 0, len = 0; bool on = false; };
+    static constexpr int kGrains = 24;
+    Adsr fenv_;
+    double uPhase_[3] = {0, 0, 0}, uInc_[3] = {1, 1, 1}, subPhase_ = 0, lfoPhase_ = 0;
+    float fmPrev_ = 0, posEnv_ = 0, posCoeff_ = 0, idxEnv_ = 0, idxCoeff_ = 0, idx2Env_ = 0, idx2Coeff_ = 0;
+    float addLevel_ = 0;
+    Grain grains_[kGrains];
+    double scanPos_ = 0, grainTimer_ = 0;
+    const Wavetables* tables_ = nullptr;
+    void renderSynth(float* out, int n) noexcept;
+
     // Drums.
     float toneAmp_ = 0, toneDecay_ = 0, noiseAmp_ = 0, noiseDecay_ = 0, dropEnv_ = 0, dropCoeff_ = 0, toneHz_ = 0, drop_ = 1;
 };

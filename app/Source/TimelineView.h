@@ -26,6 +26,7 @@ private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     void rebuild();
     void newSampler();
+    void captureFile();
     double beatAtX(float x) const;
     float xAtBeat(double beat) const;
 

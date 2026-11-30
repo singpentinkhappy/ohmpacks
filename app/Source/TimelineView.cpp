@@ -2,6 +2,12 @@
 
 #include <cmath>
 
+static void captureFailed(const juce::String& why)
+{
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                     .withTitle("Capture Anything").withMessage(why).withButton("OK"), nullptr);
+}
+
 // ------------------------------------------------------------------ header
 
 class TimelineView::Header final : public juce::Component {
@@ -267,9 +273,15 @@ public:
             if (beat >= clip.start && beat <= clip.start + clip.length) {
                 if (e.mods.isPopupMenu()) {
                     juce::PopupMenu m;
+                    m.addItem(2, "Capture Anything: Make an Instrument from this Recording");
+                    m.addSeparator();
                     m.addItem(1, "Delete clip");
                     m.showMenuAsync(juce::PopupMenu::Options(), [this, track, c](int r) {
                         if (r == 1) session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); });
+                        if (r == 2) {
+                            juce::String err;
+                            if (!session.captureFromClip(track, c, err)) captureFailed(err);
+                        }
                     });
                     return;
                 }
@@ -307,7 +319,7 @@ TimelineView::TimelineView(Session& s) : session(s)
     addAudio.setWantsKeyboardFocus(false);
     addInstrument.onClick = [this] {
         widgets::showInstrumentMenu(&addInstrument, &session.project, [this](std::string id) { session.addInstrumentTrack(id); },
-                                    [this] { newSampler(); });
+                                    [this] { newSampler(); }, [this] { captureFile(); });
     };
     addAudio.onClick = [this] { session.addAudioTrack(); };
     addInstrument.setTooltip("Add a software instrument track");
@@ -410,6 +422,19 @@ void TimelineView::updatePlayhead()
     const float x = xAtBeat(session.engine.position());
     playhead.setBounds(static_cast<int>(x), 0, 2, getHeight());
     for (auto& h : rows->headers) h->updateMeter();
+}
+
+void TimelineView::captureFile()
+{
+    chooser = std::make_unique<juce::FileChooser>("Choose a recording of any object: a few hits with a little silence between them",
+                                                  juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                         [this](const juce::FileChooser& fc) {
+        const auto file = fc.getResult();
+        if (file == juce::File()) return;
+        juce::String err;
+        if (!session.captureFromFile(file, err)) captureFailed(err);
+    });
 }
 
 void TimelineView::newSampler()

@@ -126,6 +126,40 @@ int runSelfTest()
     }
 
     {
+        // Capture Anything: a recording of three glass hits becomes a playable instrument.
+        const juce::File f = dir.getChildFile("glasses.wav");
+        {
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(new juce::FileOutputStream(f), 48000.0, 1, 24, {}, 0));
+            juce::AudioBuffer<float> b(1, 48000 * 3);
+            b.clear();
+            const double hz[] = {523.25, 523.25, 783.99};
+            const float amp[] = {0.2f, 0.8f, 0.5f};
+            for (int h = 0; h < 3; ++h)
+                for (int i = 0; i < 24000; ++i) {
+                    const double t = i / 48000.0;
+                    b.setSample(0, 12000 + h * 42000 + i, amp[h] * static_cast<float>(std::exp(-5.0 * t) * std::sin(6.283185307179586 * hz[h] * t)));
+                }
+            if (w) w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
+        }
+        Session s;
+        juce::String why;
+        const size_t before = s.project.tracks.size();
+        check(s.captureFromFile(f, why), ("capture an instrument from a recording " + why).toRawUTF8());
+        const ohm::SamplerDef* def = s.project.samplers.empty() ? nullptr : &s.project.samplers.back();
+        check(def && def->zones.size() == 3 && !def->oneShot && s.project.tracks.size() == before + 1
+                  && s.instrumentFor(s.project.tracks.back()).engine == ohm::SoundEngine::Sampler,
+              "three hits found, pitched, on a new track");
+        if (def) {
+            int c5 = 0;
+            for (const auto& z : def->zones) if (std::lround(z.rootKey) == 72) ++c5;
+            check(c5 == 2, "the two C5 hits became velocity layers of one note");
+        }
+        s.undo();
+        check(s.project.tracks.size() == before && s.project.samplers.empty(), "one undo removes the captured instrument");
+    }
+
+    {
         // Ensemble parts from the demo's saron melody, undone in one step.
         Session s;
         const size_t before = s.project.tracks.size();

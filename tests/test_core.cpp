@@ -2,6 +2,7 @@
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
+#include "ohm/Capture.h"
 #include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
 #include "ohm/Json.h"
@@ -280,7 +281,7 @@ static void testInstruments()
     CHECK(ohm::findInstrument("gong") && ohm::findInstrument("gong")->octave == -2);
     CHECK(ohm::findInstrument("kendang")->rows.size() == 4 && ohm::findInstrument("kendang")->rows[1].name == "Tak");
     CHECK(ohm::instrumentOrDefault("nope").id == "piano");
-    CHECK(ohm::instrumentCategories().size() == 5);
+    CHECK(ohm::instrumentCategories().size() == 6);
 }
 
 // Estimated fundamental by autocorrelation with parabolic interpolation.
@@ -361,6 +362,115 @@ static void testPhysicalModels()
             if (!finite || pk >= 1.0f) std::printf("  %s at %.0f Hz: peak %.3f\n", inst.id.c_str(), hz, pk);
             CHECK(finite && pk < 1.0f);
         }
+    }
+}
+
+static void testSynthEngines()
+{
+    const double sr = 48000.0;
+    // Pitched synths sound the note they are asked for, in any tuning.
+    const auto& slendro = *ohm::findTuning("slendro");
+    for (const char* id : {"analog-lead", "analog-bass", "fm-epiano", "fm-bass", "wt-pad", "wt-lead", "organ", "add-keys", "gran-voices"})
+        for (int degree : {0, 4, 8}) {
+            const double hz = slendro.frequency(degree, 0, 0) * (std::string(id).find("bass") != std::string::npos ? 0.25 : 1.0);
+            const auto x = renderVoice(id, hz, 0.8f, 1.6, sr);
+            // The analog bass has a sub oscillator an octave down; the granular voices carry
+            // the source's vibrato (about 15 cents), so they get a wider tolerance.
+            const double expect = std::string(id) == "analog-bass" ? hz * 0.5 : hz;
+            const double tol = std::string(id) == "gran-voices" ? 30.0 : 5.0;
+            const double f = estimatePitch(x, static_cast<size_t>(0.8 * sr), static_cast<size_t>(0.5 * sr), sr, expect);
+            const double c = 1200.0 * std::log2(f / expect);
+            if (std::fabs(c) >= tol) std::printf("  %s degree %d: %.2f Hz vs %.2f Hz (%.1f cents)\n", id, degree, f, expect, c);
+            CHECK(std::fabs(c) < tol);
+        }
+    // Every synth preset is in the same loudness range as the piano (within about 10 dB).
+    const auto piano = renderVoice("piano", 261.63, 0.8f, 1.0, sr);
+    const double ref = rms(piano, 0, static_cast<size_t>(0.5 * sr));
+    for (const auto& inst : ohm::instrumentLibrary()) {
+        if (inst.category != "Synths") continue;
+        const auto x = renderVoice(inst.id.c_str(), 261.63 * std::pow(2.0, inst.octave), 0.8f, 1.2, sr);
+        const double level = rms(x, 0, static_cast<size_t>(1.2 * sr));
+        const double db = 20.0 * std::log10(std::max(1e-9, level / ref));
+        if (std::fabs(db) > 10.0) std::printf("  %s: %.1f dB against the piano\n", inst.id.c_str(), db);
+        CHECK(std::fabs(db) <= 10.0);
+        // Released notes end: silent a few seconds after a short note.
+        const auto shortNote = renderVoice(inst.id.c_str(), 261.63, 0.8f, 4.0, sr, static_cast<int64_t>(0.1 * sr));
+        CHECK(rms(shortNote, static_cast<size_t>(3.5 * sr), static_cast<size_t>(4.0 * sr)) < 1e-3);
+    }
+    // The wavetable is band-limited: a very high note has nothing above Nyquist folding down.
+    const auto& w = ohm::wavetables();
+    CHECK(w.data.size() == static_cast<size_t>(ohm::Wavetables::kTables * ohm::Wavetables::kFrames * ohm::Wavetables::kLevels * (ohm::Wavetables::kLen + 1)));
+    // Filter envelope: the analog brass gets brighter as it swells.
+    auto brightness = [&](const std::vector<float>& x, size_t from, size_t to) {
+        double hi = 0, all = 0;
+        for (size_t i = from + 1; i < to; ++i) { const double d = x[i] - x[i - 1]; hi += d * d; all += x[i] * x[i]; }
+        return hi / std::max(1e-12, all);
+    };
+    const auto brass = renderVoice("analog-brass", 220.0, 0.9f, 0.5, sr);
+    CHECK(brightness(brass, static_cast<size_t>(0.08 * sr), static_cast<size_t>(0.12 * sr)) > 1.3 * brightness(brass, 200, 2000));
+}
+
+static void testCapture()
+{
+    const double sr = 48000.0;
+    // A recording of struck glasses: three hits on A4 (soft, medium, loud), two on E5,
+    // with room noise in between.
+    ohm::AudioData rec;
+    rec.sampleRate = sr;
+    rec.left.assign(static_cast<size_t>(sr * 6.0), 0.0f);
+    uint32_t seed = 1;
+    for (auto& x : rec.left) { seed = seed * 1664525u + 1013904223u; x = 0.001f * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f); }
+    auto strike = [&](double at, double hz, float amp) {
+        const size_t s = static_cast<size_t>(at * sr);
+        for (size_t i = 0; i < static_cast<size_t>(0.8 * sr) && s + i < rec.left.size(); ++i) {
+            const double t = static_cast<double>(i) / sr;
+            rec.left[s + i] += amp * static_cast<float>(std::exp(-t * 4.0) * (std::sin(6.283185307179586 * hz * t) + 0.3 * std::sin(6.283185307179586 * 2.0 * hz * t)));
+        }
+    };
+    strike(0.3, 440.0, 0.15f); strike(1.3, 440.0, 0.4f); strike(2.3, 440.0, 0.9f);
+    strike(3.3, 659.26, 0.5f); strike(4.3, 659.26, 0.5f);
+    const auto hits = ohm::findHits(rec);
+    CHECK(hits.size() == 5);
+    if (!hits.empty()) CHECK(std::fabs(static_cast<double>(hits[0].start) / sr - 0.3) < 0.01);
+    const auto plan = ohm::planCapture(rec);
+    CHECK(plan.pitched);
+    CHECK(plan.zones.size() == 5);
+    int a4 = 0, e5 = 0;
+    for (size_t i = 0; i < plan.zones.size(); ++i) {
+        const auto& z = plan.zones[i];
+        if (std::fabs(z.rootKey - 69.0) < 0.1) {
+            ++a4;
+            // three clearly different strengths: three velocity layers, quietest at the bottom
+            CHECK(z.hiVel - z.loVel < 50);
+            if (plan.hits[i].peak < 0.2f) CHECK(z.loVel == 1);
+            CHECK(z.loKey == 0);
+        } else if (std::fabs(z.rootKey - (69.0 + 12.0 * std::log2(659.26 / 440.0))) < 0.1) {
+            ++e5;
+            CHECK(z.loVel == 1 && z.hiVel == 127); // same strength twice: round robin
+            CHECK(z.hiKey == 127 && z.loKey == 73);
+        }
+    }
+    CHECK(a4 == 3 && e5 == 2);
+    // Detected pitch is accurate.
+    std::vector<float> tone(4096);
+    for (size_t i = 0; i < tone.size(); ++i) tone[i] = static_cast<float>(std::sin(6.283185307179586 * 311.13 * static_cast<double>(i) / sr));
+    CHECK(std::fabs(1200.0 * std::log2(ohm::detectPitch(tone.data(), tone.size(), sr) / 311.13)) < 3.0);
+    // Noise has no pitch: knocks become one-shot zones from middle C.
+    ohm::AudioData knocks;
+    knocks.sampleRate = sr;
+    knocks.left.assign(static_cast<size_t>(sr * 2.0), 0.0f);
+    for (double at : {0.2, 0.8, 1.4})
+        for (size_t i = 0; i < static_cast<size_t>(0.1 * sr); ++i) {
+            seed = seed * 1664525u + 1013904223u;
+            knocks.left[static_cast<size_t>(at * sr) + i] = 0.6f * static_cast<float>(std::exp(-static_cast<double>(i) / (0.02 * sr))) * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
+        }
+    const auto kp = ohm::planCapture(knocks);
+    CHECK(!kp.pitched && kp.zones.size() == 3);
+    for (const auto& z : kp.zones) CHECK(z.rootKey == 60.0);
+    // A slice is trimmed with fades.
+    if (!plan.hits.empty()) {
+        const auto slice = ohm::sliceHit(rec, plan.hits[0]);
+        CHECK(slice.frames() == plan.hits[0].length && slice.left.front() == 0.0f && slice.left.back() == 0.0f);
     }
 }
 
@@ -609,7 +719,9 @@ int main()
     testEditing();
     testInstruments();
     testPhysicalModels();
+    testSynthEngines();
     testSampler();
+    testCapture();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

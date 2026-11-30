@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 2b (ensemble player)
+## Status: Phase 2c (synth engines, Capture Anything)
 
 What the desktop app does now:
 
@@ -33,6 +33,14 @@ What the desktop app does now:
   models: a mallet strike excites tuned modes (harder = brighter), gongs bloom and bend in pitch,
   ombak beats around the true pitch, and a player's hand damps the bar on release. Pitch accuracy
   is tested to within 3 cents in Pelog and Slendro.
+- **Synth engines**: Analog (subtractive, unison, resonant filter with its own envelope), FM (two
+  operators, feedback, a second modulator), Wavetable (band-limited Classic, Vocal and Digital tables
+  moved by an envelope and an LFO), Additive (drawbars, fading harmonics) and Granular. 14 presets in
+  + Instrument > Synths. Every synth plays in the song's tuning.
+- **Capture Anything**: record any object (a glass, a pot, a stone) on an audio track, right-click the
+  clip > Capture Anything. OHMPACKS cuts the hits apart, trims the silence, detects each pitch, makes
+  louder and softer hits into velocity layers and repeats into round robins, and adds a playable
+  instrument track. Also from a file: + Instrument > Capture Anything from a Recording.
 - **Ensemble player**: right-click a track's name > Generate Ensemble Part from this Melody. From a
   balungan it writes the parts around it as new tracks you can edit: Peking, Bonang (pipilan), Imbal
   (two sarons interlocking), Kotekan (Balinese polos and sangsih) and Colotomy (kenong, kempul, gong

@@ -1,6 +1,10 @@
 #include "ohm/Instruments.h"
 
+#include "ohm/Engine.h" // AudioData
+
 #include <algorithm>
+#include <cmath>
+#include <memory>
 
 namespace ohm {
 
@@ -101,6 +105,109 @@ Instrument drums(const char* cat, const char* id, const char* name, const char* 
     return i;
 }
 
+
+// ---- synth engine presets ------------------------------------------------
+Instrument synth(const char* id, const char* name, const char* desc, SoundEngine e, SynthPatch p, int oct = 0)
+{
+    auto i = make("Synths", id, name, desc, e, oct);
+    i.synth = std::move(p);
+    return i;
+}
+
+// Source sounds for the granular presets, made here so they need no files.
+std::shared_ptr<const AudioData> granularSource(int kind)
+{
+    constexpr double sr = 48000, pi2 = 6.283185307179586, f0 = 220.0;
+    auto d = std::make_shared<AudioData>();
+    d->sampleRate = sr;
+    const size_t n = static_cast<size_t>(3.0 * sr);
+    d->left.assign(n, 0.0f);
+    float peak = 0;
+    double gains[41] = {};
+    for (size_t i = 0; i < n; ++i) {
+        const double t = static_cast<double>(i) / sr;
+        double x = 0;
+        if (kind == 0) { // glass: inharmonic partials, slow shimmer
+            const double r[] = {1, 2.01, 2.99, 4.2, 5.43, 6.8};
+            const double a[] = {1, .5, .35, .25, .15, .1};
+            for (int k = 0; k < 6; ++k)
+                x += a[k] * (0.7 + 0.3 * std::sin(pi2 * (0.3 + 0.17 * k) * t)) * std::sin(pi2 * f0 * r[k] * t + k);
+        } else { // voices: a sung tone moving through the vowels a, o, i, u
+            if (i % 240 == 0) { // formant gains change slowly: once per 5 ms
+                const double f1s[] = {800, 450, 280, 325, 800}, f2s[] = {1150, 800, 2250, 700, 1150};
+                const double pos = t / 3.0 * 4.0;
+                const int v = std::min(3, static_cast<int>(pos));
+                const double fr = pos - v;
+                const double F1 = f1s[v] + fr * (f1s[v + 1] - f1s[v]), F2 = f2s[v] + fr * (f2s[v + 1] - f2s[v]);
+                for (int k = 1; k < 41; ++k) {
+                    const double hz = k * f0;
+                    auto pk = [&](double f, double g) { const double q = std::log2(hz / f) / 0.2; return g * std::exp(-q * q); };
+                    gains[k] = (0.05 + pk(F1, 1.0) + pk(F2, 0.5) + pk(2700, 0.25)) / k;
+                }
+            }
+            const double vt = t - 0.008 / (pi2 * 5.2) * std::cos(pi2 * 5.2 * t); // vibrato as integrated phase
+            for (int k = 1; k < 41; ++k) x += gains[k] * std::sin(pi2 * f0 * k * vt);
+        }
+        const double env = std::min(1.0, t / 0.05) * std::min(1.0, (3.0 - t) / 0.1);
+        d->left[i] = static_cast<float>(x * env);
+        peak = std::max(peak, std::fabs(d->left[i]));
+    }
+    for (auto& s : d->left) s *= 0.8f / peak;
+    return d;
+}
+
+Instrument granular(const char* id, const char* name, const char* desc, int source, SynthPatch p, int oct = 0)
+{
+    auto i = synth(id, name, desc, SoundEngine::Granular, std::move(p), oct);
+    SamplerZone z;
+    z.data = granularSource(source);
+    z.rootHz = 220.0;
+    i.zones.push_back(std::move(z));
+    return i;
+}
+
+void addSynths(std::vector<Instrument>& v)
+{
+    using E = SoundEngine;
+    { SynthPatch p; p.saw = 1; p.square = 0.4f; p.unison = 2; p.detune = 10; p.cutoff = 900; p.resonance = 1.2f; p.envAmount = 2.5f;
+      p.fd = 0.35f; p.fs = 0.3f; p.a = 0.004f; p.d = 0.3f; p.s = 0.8f; p.r = 0.15f;
+      v.push_back(synth("analog-lead", "Analog Lead", "Subtractive \xc2\xb7 two detuned oscillators", E::Analog, p)); }
+    { SynthPatch p; p.saw = 1; p.unison = 3; p.detune = 12; p.cutoff = 500; p.resonance = 0.9f; p.envAmount = 2.8f;
+      p.fa = 0.08f; p.fd = 0.6f; p.fs = 0.45f; p.a = 0.04f; p.d = 0.5f; p.s = 0.85f; p.r = 0.25f;
+      v.push_back(synth("analog-brass", "Analog Brass", "Subtractive \xc2\xb7 swelling filter", E::Analog, p, -1)); }
+    { SynthPatch p; p.saw = 1; p.unison = 3; p.detune = 18; p.cutoff = 1400; p.resonance = 0.7f; p.envAmount = 0.6f; p.keyTrack = 0.7f;
+      p.fa = 0.6f; p.fd = 1.5f; p.fs = 0.7f; p.fr = 1.0f; p.a = 0.45f; p.d = 1.0f; p.s = 0.9f; p.r = 0.9f;
+      v.push_back(synth("analog-strings", "Analog Strings", "Subtractive \xc2\xb7 wide ensemble", E::Analog, p, -1)); }
+    { SynthPatch p; p.saw = 0.8f; p.square = 0.3f; p.sub = 0.8f; p.cutoff = 260; p.resonance = 2.2f; p.envAmount = 3.2f; p.keyTrack = 0.8f;
+      p.fd = 0.22f; p.fs = 0.1f; p.a = 0.002f; p.d = 0.4f; p.s = 0.7f; p.r = 0.08f;
+      v.push_back(synth("analog-bass", "Analog Bass", "Subtractive \xc2\xb7 resonant with sub", E::Analog, p, -2)); }
+    { SynthPatch p; p.ratio = 1; p.index = 1.6f; p.indexSustain = 0.15f; p.indexDecay = 0.9f; p.ratio2 = 14; p.index2 = 0.9f; p.index2Decay = 0.03f;
+      p.a = 0.001f; p.d = 3.0f; p.s = 0.0f; p.r = 0.35f;
+      v.push_back(synth("fm-epiano", "FM Electric Piano", "FM \xc2\xb7 tine with a bright attack", E::FM, p)); }
+    { SynthPatch p; p.ratio = 3.5f; p.index = 3.0f; p.indexSustain = 0.1f; p.indexDecay = 2.5f; p.a = 0.001f; p.d = 5.0f; p.s = 0.0f; p.r = 1.5f;
+      v.push_back(synth("fm-bell", "FM Bell", "FM \xc2\xb7 inharmonic bell", E::FM, p, 1)); }
+    { SynthPatch p; p.ratio = 1; p.index = 2.6f; p.indexSustain = 0.25f; p.indexDecay = 0.25f; p.feedback = 0.5f; p.a = 0.002f; p.d = 0.6f; p.s = 0.6f; p.r = 0.08f;
+      v.push_back(synth("fm-bass", "FM Bass", "FM \xc2\xb7 punchy and round", E::FM, p, -2)); }
+    { SynthPatch p; p.table = 1; p.position = 0.1f; p.positionEnv = 0.6f; p.positionDecay = 4.0f; p.lfoRate = 0.2f; p.lfoDepth = 0.15f;
+      p.unison = 2; p.detune = 8; p.cutoff = 2500; p.envAmount = 0; p.a = 0.6f; p.d = 1.0f; p.s = 0.9f; p.r = 1.2f;
+      v.push_back(synth("wt-pad", "Wavetable Pad", "Wavetable \xc2\xb7 slowly moving vowels", E::Wavetable, p, -1)); }
+    { SynthPatch p; p.table = 2; p.position = 0.2f; p.positionEnv = 0.5f; p.positionDecay = 0.6f; p.lfoRate = 5.0f; p.lfoDepth = 0.05f;
+      p.unison = 2; p.detune = 6; p.cutoff = 3000; p.envAmount = 1.0f; p.a = 0.005f; p.d = 0.4f; p.s = 0.75f; p.r = 0.2f;
+      v.push_back(synth("wt-lead", "Wavetable Lead", "Wavetable \xc2\xb7 sweeping digital lead", E::Wavetable, p)); }
+    { SynthPatch p; p.table = 0; p.position = 0.55f; p.positionEnv = 0.4f; p.positionDecay = 0.3f; p.cutoff = 600; p.resonance = 1.0f; p.envAmount = 3.0f;
+      p.fd = 0.25f; p.fs = 0.0f; p.a = 0.001f; p.d = 0.8f; p.s = 0.0f; p.r = 0.2f;
+      v.push_back(synth("wt-pluck", "Wavetable Pluck", "Wavetable \xc2\xb7 short and bright", E::Wavetable, p)); }
+    { SynthPatch p; p.harmonics = {1, 0.9f, 0.6f, 0.7f, 0, 0.45f, 0, 0.5f, 0, 0, 0, 0.3f, 0, 0, 0, 0.25f}; p.a = 0.004f; p.d = 0.1f; p.s = 1.0f; p.r = 0.05f;
+      v.push_back(synth("organ", "Drawbar Organ", "Additive \xc2\xb7 organ drawbars", E::Additive, p)); }
+    { SynthPatch p; p.harmonics = {1, 0.5f, 0.33f, 0.25f, 0.2f, 0.16f, 0.14f, 0.12f, 0.1f, 0.09f, 0.08f, 0.07f};
+      p.harmonicFade = 1.2f; p.ring = 4.0f; p.a = 0.002f; p.d = 4.0f; p.s = 0.0f; p.r = 0.6f;
+      v.push_back(synth("add-keys", "Additive Keys", "Additive \xc2\xb7 upper harmonics fade first", E::Additive, p)); }
+    { SynthPatch p; p.grainMs = 120; p.density = 40; p.spray = 0.3f; p.scan = 0.08f; p.a = 0.8f; p.d = 1.0f; p.s = 0.9f; p.r = 1.5f;
+      v.push_back(granular("gran-texture", "Granular Texture", "Granular \xc2\xb7 shimmering glass cloud", 0, p)); }
+    { SynthPatch p; p.grainMs = 90; p.density = 35; p.spray = 0.15f; p.scan = 0.25f; p.a = 0.5f; p.d = 1.0f; p.s = 0.9f; p.r = 1.0f;
+      v.push_back(granular("gran-voices", "Granular Voices", "Granular \xc2\xb7 drifting sung vowels", 1, p, -1)); }
+}
+
 std::vector<Instrument> build()
 {
     std::vector<Instrument> v;
@@ -116,6 +223,7 @@ std::vector<Instrument> build()
         {tone("Kick", 55, 3.0f, 0.35f, 0.15f, 0.01f, 4000), tone("Snare", 185, 1.3f, 0.12f, 0.8f, 0.17f, 3200, 0.8f),
          noise("Hat", 0.6f, 0.045f, 8500, 1.2f), noise("Open Hat", 0.55f, 0.32f, 8000, 1.0f),
          noise("Clap", 0.9f, 0.14f, 1500, 1.5f), tone("Tom", 110, 1.5f, 0.3f, 0.1f, 0.02f, 2000)}));
+    addSynths(v);
     // Indonesia
     // Gamelan: physical models. Bars use measured-style free-bar mode ratios; kettles
     // (bonang, kenong, talempong) and gongs have their own, denser mode sets.
