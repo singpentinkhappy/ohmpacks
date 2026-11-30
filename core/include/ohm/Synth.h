@@ -21,7 +21,8 @@ struct VoiceStart {
 
 class Voice {
 public:
-    static constexpr int kDelaySize = 8192; // Karplus-Strong delay line (power of two)
+    static constexpr int kDelaySize = 8192; // Karplus-Strong / bore delay line (power of two)
+    static constexpr int kModes = 16;       // modal physical models
 
     void prepare(double sampleRate);
     void start(const VoiceStart& s);
@@ -51,6 +52,11 @@ private:
     };
 
     float envNext() noexcept;
+    void startModes(const Instrument& in, float level) noexcept;
+    void setModeDecays(double scale) noexcept; // re-tune every mode's decay (damping on release)
+    void retuneModes(double ratio) noexcept;     // pitch glide: move every mode, keep its decay
+    float tickModes(float x) noexcept;
+    float readDelay(const float* buf, int mask, int writePos, float delay) const noexcept;
     float noise() noexcept { seed_ ^= seed_ << 13; seed_ ^= seed_ >> 17; seed_ ^= seed_ << 5; return static_cast<float>(static_cast<int32_t>(seed_)) * 4.6566e-10f; }
     float saw(double& phase, double inc) noexcept;
 
@@ -78,6 +84,17 @@ private:
     std::unique_ptr<float[]> delay_;
     int writePos_ = 0;
     float delaySamples_ = 100, feedback_ = 0.99f, bright_ = 0.7f;
+    // Modal bank (Bar, Gong, membrane drums): z' = p z + g x, output Im(z).
+    float mRe_[kModes]{}, mIm_[kModes]{}, mCr_[kModes]{}, mCi_[kModes]{}, mGain_[kModes]{};
+    double mHz_[kModes]{}, mDecay_[kModes]{};
+    int numModes_ = 0;
+    int malletLen_ = 0;           // samples of the mallet force pulse still to feed
+    float malletAmp_ = 0;
+    double glideNow_ = 1, glideCoeff_ = 1, appliedGlide_ = 1, bloomEnv_ = 0, bloomCoeff_ = 0;
+    // Pipe (tuned bore loop driven by the air jet).
+    float lpState_ = 0, dcX_ = 0, dcY_ = 0, breath_ = 0;
+    // Pluck body.
+    Svf body1_, body2_;
     // Drums.
     float toneAmp_ = 0, toneDecay_ = 0, noiseAmp_ = 0, noiseDecay_ = 0, dropEnv_ = 0, dropCoeff_ = 0, toneHz_ = 0, drop_ = 1;
 };

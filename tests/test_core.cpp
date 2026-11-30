@@ -286,6 +286,63 @@ static double rms(const std::vector<float>& x, size_t from, size_t to)
     return std::sqrt(s / std::max<size_t>(1, to - from));
 }
 
+// Renders one voice straight from the synth.
+static std::vector<float> renderVoice(const char* id, double hz, float vel, double seconds, double sr, int64_t gate = -1)
+{
+    ohm::Voice v;
+    v.prepare(sr);
+    ohm::VoiceStart s;
+    s.instrument = ohm::findInstrument(id);
+    s.frequency = hz; s.velocity = vel; s.gateSamples = gate;
+    v.start(s);
+    std::vector<float> out(static_cast<size_t>(seconds * sr), 0.0f);
+    for (size_t i = 0; i < out.size(); i += 64) v.render(out.data() + i, static_cast<int>(std::min<size_t>(64, out.size() - i)));
+    return out;
+}
+
+static void testPhysicalModels()
+{
+    const double sr = 48000.0;
+    // Blown pipes and struck bars sound the exact frequency, whatever the tuning.
+    const auto& pelog = *ohm::findTuning("pelog");
+    for (const char* id : {"suling", "bansuri", "ney", "saron", "gender", "bonang"})
+        for (int degree : {0, 3, 6, 9}) {
+            const double hz = pelog.frequency(degree, 0, 0);
+            const auto x = renderVoice(id, hz, 0.8f, 2.2, sr);
+            const double f = estimatePitch(x, static_cast<size_t>(sr), static_cast<size_t>(sr), sr, hz);
+            const double c = 1200.0 * std::log2(f / hz);
+            if (std::fabs(c) >= 3.0) std::printf("  %s degree %d: %.2f Hz vs %.2f Hz (%.1f cents)\n", id, degree, f, hz, c);
+            CHECK(std::fabs(c) < 3.0);
+        }
+    // A player's hand damps a saron: after release it stops much sooner than when left ringing.
+    const auto ring = renderVoice("saron", 440.0, 0.8f, 1.0, sr);
+    const auto damped = renderVoice("saron", 440.0, 0.8f, 1.0, sr, static_cast<int64_t>(0.2 * sr));
+    CHECK(rms(damped, 24000, 28800) < 0.1 * rms(ring, 24000, 28800));
+    // Harder strikes are brighter: more energy above the fundamental.
+    auto brightness = [&](float vel) {
+        const auto x = renderVoice("saron", 300.0, vel, 0.2, sr);
+        double hi = 0, all = 0;
+        for (size_t i = 1; i < x.size(); ++i) { const double d = x[i] - x[i - 1]; hi += d * d; all += x[i] * x[i]; }
+        return hi / std::max(1e-12, all);
+    };
+    CHECK(brightness(1.0f) > brightness(0.2f) * 1.2);
+    // The great gong rings for many seconds.
+    const auto gong = renderVoice("gong", 65.0, 0.9f, 6.0, sr);
+    CHECK(rms(gong, static_cast<size_t>(5.0 * sr), static_cast<size_t>(5.5 * sr)) > 0.02 * rms(gong, 0, static_cast<size_t>(0.5 * sr)));
+    // Every engine stays finite and below full scale at full velocity across the range.
+    for (const auto& inst : ohm::instrumentLibrary()) {
+        if (inst.isDrum()) continue;
+        for (double hz : {60.0, 250.0, 1000.0, 3000.0}) {
+            const auto x = renderVoice(inst.id.c_str(), hz, 1.0f, 0.5, sr, static_cast<int64_t>(0.3 * sr));
+            float pk = 0;
+            bool finite = true;
+            for (float s : x) { pk = std::max(pk, std::fabs(s)); finite &= std::isfinite(s); }
+            if (!finite || pk >= 1.0f) std::printf("  %s at %.0f Hz: peak %.3f\n", inst.id.c_str(), hz, pk);
+            CHECK(finite && pk < 1.0f);
+        }
+    }
+}
+
 static void testEngine()
 {
     const double sr = 48000.0;
@@ -437,6 +494,7 @@ int main()
     testLockfree();
     testEditing();
     testInstruments();
+    testPhysicalModels();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;
