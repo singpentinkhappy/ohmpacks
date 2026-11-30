@@ -35,19 +35,52 @@ void TypingPanel::press(int keyCode, int step)
     const int n = session.tuning().notesPerOctave();
     int degree = step + octave * n;
     if (inst.isDrum()) degree = juce::jlimit(0, static_cast<int>(inst.rows.size()) - 1, step % static_cast<int>(inst.rows.size()));
-    const uint32_t tag = session.liveNoteOn(session.selected, degree, velocity);
-    held.push_back({keyCode, tag, degree, session.engine.position(), session.selected, step});
+    startNote(keyCode, degree, step, velocity);
+}
+
+void TypingPanel::startNote(int keyCode, int degree, int step, float vel)
+{
+    const uint32_t tag = session.liveNoteOn(session.selected, degree, vel);
+    held.push_back({keyCode, tag, degree, session.engine.position(), session.selected, step, vel});
     repaint();
+}
+
+void TypingPanel::externalNoteOn(int id, int midiNote, float vel)
+{
+    const ohm::Track* t = session.selectedTrack();
+    if (!t || t->kind != ohm::Track::Kind::Instrument) return;
+    const auto& inst = ohm::instrumentOrDefault(t->instrument);
+    int degree;
+    if (inst.isDrum()) { // C1 (MIDI 36) upwards plays the drum rows
+        const int rows = static_cast<int>(inst.rows.size());
+        degree = (((midiNote - 36) % rows) + rows) % rows;
+    } else
+        degree = ohm::stepForMidiNote(session.tuning(), session.project.key, inst.octave + t->octave, midiNote);
+    const int n = session.tuning().notesPerOctave();
+    startNote(id, degree, inst.isDrum() ? degree : degree - octave * n, vel);
+}
+
+void TypingPanel::externalNoteOff(int id)
+{
+    for (size_t i = 0; i < held.size(); ++i)
+        if (held[i].keyCode == id) {
+            const Held h = held[i];
+            held.erase(held.begin() + static_cast<long>(i));
+            releaseHeld(h);
+            repaint();
+            return;
+        }
 }
 
 void TypingPanel::releaseHeld(const Held& h)
 {
     session.liveNoteOff(h.tag);
-    if (recordInto && session.engine.isPlaying() && h.track < static_cast<int>(session.project.tracks.size())) {
+    if (recordInto && session.engine.isPlaying() && h.start >= recordFrom - 0.05 && h.track < static_cast<int>(session.project.tracks.size())) {
         const auto& p = session.project;
         double end = session.engine.position();
         if (end < h.start) end = p.loop ? p.loopEnd : h.start + 0.25; // wrapped around the loop
-        ohm::Note note{h.start, std::max(1.0 / 16.0, end - h.start), h.degree, velocity, ""};
+        const double start = std::max(0.0, h.start);
+        ohm::Note note{start, std::max(1.0 / 16.0, end - start), h.degree, h.velocity, ""};
         const int track = h.track;
         session.edit([&](ohm::Project& pr) {
             pr.tracks[static_cast<size_t>(track)].notes.push_back(note);
@@ -109,7 +142,7 @@ void TypingPanel::paint(juce::Graphics& g)
         auto b = keyBounds(row, i);
         int degree = step + octave * n;
         bool down = false;
-        for (const auto& h : held) down |= h.step == step;
+        for (const auto& h : held) down |= h.step == step && h.keyCode < 100000;
         const bool tonic = ((degree % n) + n) % n == 0;
         g.setColour(down ? theme::brass : (tonic ? theme::panel2.brighter(0.08f) : theme::panel2));
         g.fillRoundedRectangle(b, 6);

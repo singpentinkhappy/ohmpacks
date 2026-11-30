@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 1 (core DAW)
+## Status: Phase 1b (core DAW + comfortable editing)
 
 What the desktop app does now:
 
@@ -19,17 +19,27 @@ What the desktop app does now:
   Hirajoshi and more. Notes are stored as scale steps, so changing the scale re-tunes everything.
 - **Piano roll**: rows are the steps of the song's scale (Pelog shows gamelan numbers 1 to 7, drums show
   their sounds). Click to add, drag to move, drag the edge to resize, double-click to delete. Snap and
-  quantize.
+  quantize. Shift-drag draws a selection box, Shift-click adds a note to it; then Delete, Ctrl/Cmd+C/X/V
+  (paste at the playhead), Ctrl/Cmd+D (duplicate after), Ctrl/Cmd+A, arrows to transpose or move
+  (Shift = octave / bar). A velocity lane under the grid sets how hard each note is played.
+- **Draw Music**: turn on Draw Music and draw a melody line with the mouse; it becomes notes in the
+  song's scale, on the grid.
+- **MIDI keyboards** play the selected instrument (plugged in any time). Notes map to the nearest step
+  of the song's scale, so a normal keyboard plays Pelog or Slendro in tune; drums start at C1.
 - **53 built-in instruments** with the same ids as the prototype: gamelan (Saron, Bonang, Gender,
   Kenong, Kempul, Gong Ageng), Kendang, Suling, Kacapi, Sasando, Sape', Angklung, Kolintang, Talempong,
   Jegog, Tifa, world instruments, found sounds, simple vocal voices, piano, synths and drums.
   Gamelan metal uses ombak beating. Pitch accuracy is tested to within 3 cents.
 - **Musical typing**: the computer keyboard plays the selected instrument in the song's scale
-  (A S D F G H J K L, octave Z/X, velocity C/V). Rec + Play records the notes into the track.
-- **Audio recording**: Rec on an audio track records the microphone, lined up for device latency.
+  (A S D F G H J K L, octave Z/X, velocity C/V). Rec records the notes into the track, after one bar
+  of count-in clicks.
+- **Audio recording**: Rec on an audio track records the microphone after a one-bar count-in, lined up
+  for device latency.
   Import WAV/AIFF/FLAC/OGG onto audio tracks.
 - **Mixer**: channel strips with fader, pan, mute, solo and meters, plus master.
-- **Undo/redo** for every edit (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z).
+- **Undo/redo** for every edit (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z). Tracks can be moved up and down
+  (track header menu).
+- **Autosave**: unsaved work is copied every minute; after a crash, OHMPACKS offers to recover it.
 - **Files**: save/open `.ohm` (zip with `project.json` and the recorded audio), open the web
   prototype's `*.ohm.json`, export the song as a 24-bit WAV.
 

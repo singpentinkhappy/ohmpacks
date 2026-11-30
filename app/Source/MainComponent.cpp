@@ -109,13 +109,18 @@ MainComponent::MainComponent()
     else
         setAudioChannels(2, 2);
 
+    deviceManager.addMidiInputDeviceCallback({}, this);
+    enableMidiInputs();
     startTimerHz(30);
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this)] { if (safe) safe->offerRecovery(); });
 }
 
 MainComponent::~MainComponent()
 {
     stopTimer();
+    deviceManager.removeMidiInputDeviceCallback({}, this);
     typing.releaseAll();
+    Session::autosaveFile().deleteFile(); // a clean quit leaves nothing to recover
     shutdownAudio();
     session.removeChangeListener(this);
     juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
@@ -224,7 +229,12 @@ void MainComponent::timerCallback()
     if (!playing && typing.recordInto) { typing.recordInto = false; typing.repaint(); }
     if (!playing && session.isRecordingAudio()) session.stopAudioRecording();
 
+    if (++ticks % 90 == 0) enableMidiInputs();       // every 3 s: pick up keyboards plugged in later
+    if (ticks % 1800 == 0) session.autosave();       // every 60 s
+
     const double beat = session.engine.position();
+    if (beat < 0) { lcd.setText("Count-in  " + juce::String(static_cast<int>(std::ceil(-beat - 1e-9))), juce::dontSendNotification); }
+    else {
     const int bar = static_cast<int>(beat / 4.0) + 1;
     const int b = static_cast<int>(std::fmod(beat, 4.0)) + 1;
     const int tick = static_cast<int>(std::fmod(beat, 1.0) * 100.0);
@@ -232,6 +242,7 @@ void MainComponent::timerCallback()
     lcd.setText(juce::String(bar).paddedLeft('0', 3) + "." + juce::String(b) + "." + juce::String(tick).paddedLeft('0', 2)
                     + "   " + juce::String(static_cast<int>(seconds) / 60) + ":" + juce::String(static_cast<int>(seconds) % 60).paddedLeft('0', 2),
                 juce::dontSendNotification);
+    }
 
     timeline.updatePlayhead();
     pianoRoll.updatePlayhead();
@@ -282,6 +293,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
     const auto mods = key.getModifiers();
     const int code = key.getKeyCode();
     if (mods.isCommandDown()) {
+        if (tabs.getCurrentTabIndex() == 0 && pianoRoll.handleKey(key)) return true;
         if (code == 'Z' || code == 'z') { if (mods.isShiftDown()) session.redo(); else session.undo(); return true; }
         if (code == 'Y' || code == 'y') { session.redo(); return true; }
         if (code == 'S' || code == 's') { saveProject(mods.isShiftDown()); return true; }
@@ -289,11 +301,51 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
         if (code == 'N' || code == 'n') { newProject(); return true; }
         return false;
     }
+    if (tabs.getCurrentTabIndex() == 0 && pianoRoll.handleKey(key)) return true;
     if (key == juce::KeyPress::spaceKey) { session.togglePlay(); return true; }
     if (key == juce::KeyPress::returnKey) { session.stopAndRewind(); return true; }
     if (key == juce::KeyPress::upKey) { session.select(session.selected - 1); return true; }
     if (key == juce::KeyPress::downKey) { session.select(session.selected + 1); return true; }
     return typing.keyDown(key);
+}
+
+void MainComponent::enableMidiInputs()
+{
+    for (const auto& d : juce::MidiInput::getAvailableDevices()) {
+        if (midiInputs.contains(d.identifier)) continue;
+        midiInputs.add(d.identifier);
+        if (!deviceManager.isMidiInputDeviceEnabled(d.identifier)) deviceManager.setMidiInputDeviceEnabled(d.identifier, true);
+    }
+}
+
+void MainComponent::handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& m)
+{
+    // MIDI thread: hand the note to the message thread, which owns the session.
+    if (!m.isNoteOnOrOff()) return;
+    const int note = m.getNoteNumber();
+    const bool on = m.isNoteOn();
+    const float vel = m.getFloatVelocity();
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this), note, on, vel] {
+        if (!safe) return;
+        if (on) safe->typing.externalNoteOn(100000 + note, note, vel);
+        else safe->typing.externalNoteOff(100000 + note);
+    });
+}
+
+void MainComponent::offerRecovery()
+{
+    if (!Session::autosaveFile().existsAsFile()) return;
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                                     .withTitle("Recover unsaved work?")
+                                     .withMessage("OHMPACKS did not close normally last time. Recover the song you were working on?")
+                                     .withButton("Recover").withButton("Discard"),
+                                 [safe = juce::Component::SafePointer<MainComponent>(this)](int r) {
+        if (!safe) return;
+        if (r == 1) {
+            juce::String err;
+            if (!safe->session.recoverAutosave(err)) safe->showError("Could not recover", err);
+        } else Session::autosaveFile().deleteFile();
+    });
 }
 
 bool MainComponent::keyStateChanged(bool isKeyDown)
@@ -324,6 +376,7 @@ void MainComponent::toggleRecord()
         if (!session.startAudioRecording(why)) showError("Cannot record", why);
     } else { // musical typing into the selected instrument track
         typing.recordInto = true;
+        typing.recordFrom = session.beginCountIn();
         tabs.setCurrentTabIndex(2);
         session.engine.play();
     }
@@ -398,7 +451,7 @@ void MainComponent::importAudio()
 
 void MainComponent::showAudioSettings()
 {
-    auto* selector = new juce::AudioDeviceSelectorComponent(deviceManager, 0, 2, 0, 2, false, false, true, false);
+    auto* selector = new juce::AudioDeviceSelectorComponent(deviceManager, 0, 2, 0, 2, true, false, true, false);
     selector->setSize(520, 420);
     juce::DialogWindow::LaunchOptions o;
     o.content.setOwned(selector);

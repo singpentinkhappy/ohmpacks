@@ -118,12 +118,16 @@ public:
             juce::PopupMenu m;
             m.addItem(1, "Rename");
             m.addItem(2, "Duplicate");
+            m.addItem(4, "Move up", index > 0);
+            m.addItem(5, "Move down", index + 1 < static_cast<int>(session.project.tracks.size()));
             m.addSeparator();
             m.addItem(3, "Delete track");
             m.showMenuAsync(juce::PopupMenu::Options(), [this](int r) {
                 if (r == 1) name.showEditor();
                 if (r == 2) session.duplicateTrack(index);
                 if (r == 3) session.removeTrack(index);
+                if (r == 4) session.moveTrack(index, -1);
+                if (r == 5) session.moveTrack(index, +1);
             });
         }
     }
