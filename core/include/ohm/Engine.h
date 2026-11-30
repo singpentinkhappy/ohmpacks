@@ -37,7 +37,12 @@ struct SongNote {
     double prevFrequency = 0;     // legato: the previous note's pitch, 0 = none
     double upperFrequency = 0;    // next scale step up, for ornaments
 };
-struct SongClip { double start, end, offsetSeconds; float gain; std::shared_ptr<const AudioData> data; };
+struct SongClip {
+    double start, end, offsetSeconds;
+    float gain;
+    std::shared_ptr<const AudioData> data;
+    double fadeIn = 0, fadeOut = 0; // beats, equal-power (comp crossfades)
+};
 struct SongTrack {
     const Instrument* instrument = nullptr;
     std::vector<SongNote> notes; // sorted by start

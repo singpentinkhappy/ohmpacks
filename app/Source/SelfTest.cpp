@@ -4,6 +4,8 @@
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
 #include "Session.h"
+#include "VocalEditors.h"
+#include "ohm/Takes.h"
 #include "ohm/Vocal.h"
 
 #include <cmath>
@@ -16,6 +18,14 @@ void check(bool ok, const char* what)
 {
     std::cout << (ok ? "  ok    " : "  FAIL  ") << what << std::endl;
     if (!ok) ++failures;
+}
+ohm::AudioClip clipOf(const std::string& file, double start, double length)
+{
+    ohm::AudioClip c;
+    c.file = file;
+    c.start = start;
+    c.length = length;
+    return c;
 }
 } // namespace
 
@@ -39,7 +49,7 @@ int runSelfTest()
         for (size_t i = 0; i < data->left.size(); ++i) data->left[i] = 0.5f * static_cast<float>(std::sin(i * 0.05));
         a.pool["audio/rec-1.wav"] = data;
         const int t = a.selected;
-        a.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(t)].clips.push_back({"audio/rec-1.wav", 2.0, 1.5, 0.0, 1.0}); });
+        a.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(t)].clips.push_back(clipOf("audio/rec-1.wav", 2.0, 1.5)); });
         a.edit([&](ohm::Project& p) { p.tracks[0].notes.push_back({3.5, 0.5, 9, 0.7, ""}); });
         a.undo();
         check(a.project.tracks[0].notes.size() == 16, "undo removes the last note");
@@ -188,7 +198,7 @@ int runSelfTest()
         s.pool["audio/sung.wav"] = sung;
         s.addAudioTrack();
         const int track = static_cast<int>(s.project.tracks.size()) - 1;
-        s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].clips.push_back({"audio/sung.wav", 0.0, 4.0, 0.0, 1.0}); });
+        s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].clips.push_back(clipOf("audio/sung.wav", 0.0, 4.0)); });
         juce::String why;
         check(s.vocalFix(track, 0, Session::VocalFix::Natural, why), ("vocal fix " + why).toRawUTF8());
         const std::string fixedFile = s.project.tracks[static_cast<size_t>(track)].clips[0].file;
@@ -212,6 +222,86 @@ int runSelfTest()
         check(s.save(f, why) && r.load(f, why) && r.project.tracks.size() == s.project.tracks.size()
                   && r.pool.count(r.project.tracks.back().clips[0].file) == 1,
               ("vocal song with harmony and double saves and opens " + why).toRawUTF8());
+    }
+
+    {
+        // Takes, comping, clean-up and the pitch editor on recorded vocals.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        s.edit([](ohm::Project& p) { p.scale = "major"; p.key = 0; p.bpm = 120; });
+        // Two passes of the same two phrases: pass 1 sings phrase 2 sharp, pass 2 sings phrase 1 flat.
+        auto pass = [](double cents1, double cents2) {
+            auto d = std::make_shared<ohm::AudioData>();
+            d->sampleRate = 48000.0;
+            d->left.assign(48000 * 4, 0.0f);
+            double ph = 0;
+            for (size_t i = 0; i < d->left.size(); ++i) {
+                const double t = static_cast<double>(i) / 48000.0;
+                const bool first = t > 0.1 && t < 1.6, second = t > 2.2 && t < 3.8;
+                if (!first && !second) continue;
+                ph += (first ? 440.0 * std::exp2(cents1 / 1200.0) : 493.883 * std::exp2(cents2 / 1200.0)) / 48000.0;
+                double x = 0;
+                for (int k = 1; k <= 10; ++k) x += std::sin(6.283185307179586 * k * ph) / k;
+                const double edge = std::min({1.0, (t - (first ? 0.1 : 2.2)) / 0.02, ((first ? 1.6 : 3.8) - t) / 0.02});
+                d->left[i] = static_cast<float>(0.3 * x * edge + 0.004 * std::sin(i * 1.3));
+            }
+            return d;
+        };
+        s.addAudioTrack();
+        const int track = static_cast<int>(s.project.tracks.size()) - 1;
+        s.addRecording(track, pass(0.0, 40.0), 0.0);
+        s.addRecording(track, pass(-35.0, 0.0), 0.0);
+        auto clip0 = [&]() -> const ohm::AudioClip& { return s.project.tracks[static_cast<size_t>(track)].clips[0]; };
+        check(s.project.tracks[static_cast<size_t>(track)].clips.size() == 1 && clip0().isComped() && clip0().takes.size() == 2 && clip0().comp[0].take == 1,
+              "recording over a clip adds a take (newest plays)");
+        check(s.applyBestTakes(track, 0) && clip0().comp.size() == 2 && clip0().comp[0].take == 0 && clip0().comp[1].take == 1,
+              "Best Takes picks the in-tune take for each phrase");
+        s.swipeTake(track, 0, 0.0, 8.0, 1);
+        check(clip0().comp.size() == 1 && clip0().comp[0].take == 1, "swiping a take across the whole clip");
+        s.undo();
+        check(clip0().comp.size() == 2, "one undo gives the comp back");
+        {
+            auto takesView = vocaleditors::makeTakesEditor(s, track, 0);
+            takesView->setSize(900, 260);
+            juce::Image img(juce::Image::RGB, 900, 260, true);
+            juce::Graphics g(img);
+            takesView->paintEntireComponent(g, true);
+            check(true, "takes window draws");
+        }
+        juce::String why, summary;
+        check(s.cleanUp(track, 0, Session::CleanUp::All, why, summary) && !clip0().isComped() && summary.contains("noise"),
+              ("Clean Up Vocal renders the comp and cleans it: " + summary + why).toRawUTF8());
+        check(s.cleanUp(track, 0, Session::CleanUp::DeEsser, why, summary) && s.pool.count(clip0().file) == 1, "de-esser on a clip");
+        // Pitch editor: move every note up one scale step.
+        Session::PitchEdit pe;
+        check(s.beginPitchEdit(track, 0, pe, why) && pe.notes.size() >= 2 && pe.edits.size() == pe.notes.size(),
+              ("pitch editor finds the sung notes " + why).toRawUTF8());
+        {
+            auto pitchView = vocaleditors::makePitchEditor(s, track, 0, why);
+            check(pitchView != nullptr, "pitch editor window opens");
+            if (pitchView) {
+                pitchView->setSize(1000, 520);
+                juce::Image img(juce::Image::RGB, 1000, 520, true);
+                juce::Graphics g(img);
+                pitchView->paintEntireComponent(g, true);
+            }
+        }
+        const std::string before = clip0().file;
+        for (auto& e : pe.edits) e.shiftCents = 200.0;
+        check(s.applyPitchEdit(track, 0, pe, why) && clip0().unedited == before && clip0().noteEdits.size() == pe.notes.size(),
+              ("pitch edits render into the clip and are kept " + why).toRawUTF8());
+        Session::PitchEdit again;
+        check(s.beginPitchEdit(track, 0, again, why) && again.source == before && std::fabs(again.edits[0].shiftCents - 200.0) < 1e-9,
+              "reopening the pitch editor starts from the unedited take with the edits");
+        const juce::File f = dir.getChildFile("takes.ohm");
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
+        s.undo(); s.undo(); s.undo(); // back to the comp with its takes
+        check(s.project.tracks[static_cast<size_t>(track)].clips[0].isComped(), "undo goes back to the takes");
+        check(s.save(f, why) && r.load(f, why) && r.project.tracks.back().clips[0].takes.size() == 2
+                  && r.pool.count(r.project.tracks.back().clips[0].takes[0].file) == 1 && r.pool.count(r.project.tracks.back().clips[0].takes[1].file) == 1,
+              ("takes are saved inside the .ohm " + why).toRawUTF8());
     }
 
     {

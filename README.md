@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 3b (text-to-singing)
+## Status: Phase 3c (vocal editing: takes, pitch editor, clean-up)
 
 What the desktop app does now:
 
@@ -44,6 +44,19 @@ What the desktop app does now:
   luk, gregel and cengkok; Hard Tune gives the robotic effect. The original take comes back with Undo.
   **Add Harmony** (scale steps above or below, ornaments kept) and **Double** make new tracks under the
   vocal. Pitch shifting keeps the timing and the voice's formants.
+- **Takes and comping**: press Rec again over a vocal clip and the new pass becomes a take of that
+  clip (in a loop, every pass round the loop is a take). Double-click the clip (or right-click >
+  Takes and Comping...) to see every take as a lane: drag across a take to use it there, or click a
+  part of a take to use it for that part. Joins get a short crossfade. **Best Takes** comps
+  automatically: it cuts in the pauses all takes share and picks, phrase by phrase, the take that is
+  in tune with the song's scale, complete and not clipped.
+- **Pitch Editor**: right-click a vocal clip > Pitch Editor (double-click a clip without takes). The
+  sung line appears as notes over the song's scale steps. Drag a note to move it (it snaps to the
+  scale, Alt = free), double-click to flatten its pitch drift, set its vibrato (none to double) and
+  level. Edits are kept with the clip and can be changed again later from the original take.
+- **Clean Up**: right-click a vocal clip > Clean Up. Noise Reduction (learns the hiss or room from
+  the quiet moments), De-esser, Breath Reduction, Plosive Removal, Mouth Click Removal, or Clean Up
+  Vocal for all of them in one go. Each tells you what it found; Undo brings the take back.
 - **Synth engines**: Analog (subtractive, unison, resonant filter with its own envelope), FM (two
   operators, feedback, a second modulator), Wavetable (band-limited Classic, Vocal and Digital tables
   moved by an envelope and an LFO), Additive (drawbars, fading harmonics) and Granular. 14 presets in

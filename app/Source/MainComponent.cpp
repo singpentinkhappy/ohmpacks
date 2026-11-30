@@ -1,5 +1,7 @@
 #include "MainComponent.h"
 
+#include "VocalEditors.h"
+
 namespace {
 constexpr int kBar = 52;
 const juce::String kDot = juce::String::fromUTF8("  \xc2\xb7  ");
@@ -123,6 +125,7 @@ MainComponent::MainComponent()
 MainComponent::~MainComponent()
 {
     stopTimer();
+    vocaleditors::closeAll(); // they edit the session
     deviceManager.removeMidiInputDeviceCallback({}, this);
     typing.releaseAll();
     Session::autosaveFile().deleteFile(); // a clean quit leaves nothing to recover

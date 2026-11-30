@@ -1,5 +1,9 @@
 #include "TimelineView.h"
 
+#include "VocalEditors.h"
+
+#include "ohm/Takes.h"
+
 #include <cmath>
 
 // Lyrics: typed as text, split into syllables and laid on the track's notes in order.
@@ -276,19 +280,32 @@ public:
                 g.fillRoundedRectangle(box, 4);
                 g.setColour(c.withAlpha(0.9f));
                 g.drawRoundedRectangle(box, 4, 1);
-                const auto& peaks = session.overview(clip.file);
-                auto it = session.pool.find(clip.file);
-                if (!peaks.empty() && it != session.pool.end()) {
+                // Waveform; a comped clip shows each part from its own take.
+                const double secondsPerPixel = (clip.length * 60.0 / p.bpm) / w;
+                for (const auto& part : ohm::compPlays(clip, p.bpm)) {
+                    const auto& file = part.file(clip);
+                    const auto& peaks = session.overview(file);
+                    auto it = session.pool.find(file);
+                    if (peaks.empty() || it == session.pool.end() || !it->second) continue;
                     const double sr = it->second->sampleRate;
                     const float mid = box.getCentreY(), half = box.getHeight() * 0.45f;
-                    const double secondsPerPixel = (clip.length * 60.0 / p.bpm) / w;
-                    for (int px = 0; px < static_cast<int>(w); ++px) {
-                        const double sec = clip.offset + px * secondsPerPixel;
-                        const size_t bin = static_cast<size_t>(sec * sr / 256.0);
+                    const int px0 = std::max(0, static_cast<int>(xAt(clip.start + std::max(0.0, part.from)) - x));
+                    const int px1 = std::min(static_cast<int>(w), static_cast<int>(xAt(clip.start + std::min(clip.length, part.to)) - x));
+                    for (int px = px0; px < px1; ++px) {
+                        const double sec = part.offsetSeconds + (px * secondsPerPixel - part.from * 60.0 / p.bpm);
+                        const size_t bin = static_cast<size_t>(std::max(0.0, sec) * sr / 256.0);
                         if (bin >= peaks.size()) break;
                         const float a = std::min(1.0f, peaks[bin] * static_cast<float>(clip.gain)) * half;
                         g.drawVerticalLine(static_cast<int>(x) + px, mid - a, mid + a + 1);
                     }
+                }
+                if (clip.isComped() || !clip.unedited.empty()) {
+                    juce::String tag;
+                    if (clip.isComped()) tag << clip.takes.size() << " takes";
+                    if (!clip.unedited.empty()) tag << (tag.isEmpty() ? "" : theme::dot) << "pitch edited";
+                    g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
+                    g.setColour(c.brighter(0.4f));
+                    g.drawText(tag, box.reduced(6, 3), juce::Justification::topLeft, true);
                 }
             }
         }
@@ -317,6 +334,20 @@ public:
                     for (int k : {2, 4, -2, -3}) harm.addItem(20 + k, (k > 0 ? "+" : "") + juce::String(k) + " scale steps " + (k > 0 ? "above" : "below"));
                     m.addSubMenu("Add Harmony", harm);
                     m.addItem(30, "Double (second take)");
+                    m.addItem(42, "Pitch Editor...   move, straighten and reshape each note");
+                    juce::PopupMenu clean;
+                    clean.addItem(50, "Clean Up Vocal   all of the below in one go");
+                    clean.addSeparator();
+                    clean.addItem(51, "Noise Reduction");
+                    clean.addItem(52, "De-esser");
+                    clean.addItem(53, "Breath Reduction");
+                    clean.addItem(54, "Plosive Removal");
+                    clean.addItem(55, "Mouth Click Removal");
+                    m.addSubMenu("Clean Up", clean);
+                    m.addSeparator();
+                    const bool comped = clip.isComped();
+                    m.addItem(40, comped ? "Takes and Comping... (" + juce::String(clip.takes.size()) + " takes)" : juce::String("Takes and Comping..."), comped);
+                    m.addItem(41, "Best Takes   comp automatically", comped);
                     m.addSeparator();
                     m.addItem(2, "Capture Anything: Make an Instrument from this Recording");
                     m.addSeparator();
@@ -329,6 +360,16 @@ public:
                         if (r >= 10 && r <= 12) ok = session.vocalFix(track, c, static_cast<Session::VocalFix>(r - 10), err);
                         if (r >= 16 && r <= 24) ok = session.addHarmony(track, c, r - 20, err);
                         if (r == 30) ok = session.doubleVocal(track, c, err);
+                        if (r == 40) vocaleditors::openTakes(session, track, c);
+                        if (r == 41) session.applyBestTakes(track, c);
+                        if (r == 42) vocaleditors::openPitchEditor(session, track, c);
+                        if (r >= 50 && r <= 55) {
+                            juce::String summary;
+                            ok = session.cleanUp(track, c, static_cast<Session::CleanUp>(r - 50), err, summary);
+                            if (ok && summary.isNotEmpty())
+                                juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                                                                 .withTitle("Clean Up").withMessage(summary).withButton("OK"), nullptr);
+                        }
                         if (!ok && err.isNotEmpty())
                             juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
                                                              .withTitle("Vocal").withMessage(err).withButton("OK"), nullptr);
@@ -341,6 +382,21 @@ public:
             }
         }
         session.setPosition(ohm::snapBeat(beat, 1.0));
+    }
+    // Double-click a clip: its takes when it has some, else the pitch editor.
+    void mouseDoubleClick(const juce::MouseEvent& e) override
+    {
+        const int track = e.y / kLaneHeight;
+        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return;
+        const auto& clips = session.project.tracks[static_cast<size_t>(track)].clips;
+        const double beat = beatAt(static_cast<float>(e.x));
+        for (int c = static_cast<int>(clips.size()) - 1; c >= 0; --c) {
+            const auto& clip = clips[static_cast<size_t>(c)];
+            if (beat < clip.start || beat > clip.start + clip.length) continue;
+            if (clip.isComped()) vocaleditors::openTakes(session, track, c);
+            else vocaleditors::openPitchEditor(session, track, c);
+            return;
+        }
     }
     void mouseDrag(const juce::MouseEvent& e) override
     {

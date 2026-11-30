@@ -11,6 +11,7 @@
 #include "ohm/Ensemble.h"
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
+#include "ohm/Vocal.h"
 
 #include <functional>
 #include <map>
@@ -58,6 +59,26 @@ public:
     bool vocalFix(int track, int clip, VocalFix style, juce::String& error);      // replaces the clip's audio
     bool addHarmony(int track, int clip, int scaleSteps, juce::String& error);    // new track under it
     bool doubleVocal(int track, int clip, juce::String& error);                  // new track under it
+    // ---- take lanes and comping (one undo step each) ----
+    // A recording placed at `beat`: a new clip, or the newest take of the clip it covers.
+    void addRecording(int track, std::shared_ptr<ohm::AudioData> data, double beat, double latencySeconds = 0.0);
+    void swipeTake(int track, int clip, double fromBeat, double toBeat, int take); // beats from the clip start
+    void removeTake(int track, int clip, int take);
+    bool applyBestTakes(int track, int clip); // false when it found nothing to change
+    // ---- vocal clean-up, on one clip (one undo step); `summary` says what was found ----
+    enum class CleanUp { All, NoiseReduction, DeEsser, BreathReduction, PlosiveRemoval, MouthClickRemoval };
+    bool cleanUp(int track, int clip, CleanUp what, juce::String& error, juce::String& summary);
+    // ---- pitch editor ----
+    struct PitchEdit {
+        std::string source;                          // pool name of the unedited audio
+        std::shared_ptr<const ohm::AudioData> audio; // the unedited audio
+        double offset = 0, seconds = 0;              // the part the clip shows
+        ohm::PitchTrack pitch;
+        std::vector<ohm::VocalNote> notes;
+        std::vector<ohm::NoteEdit> edits;           // one per note
+    };
+    bool beginPitchEdit(int track, int clip, PitchEdit& out, juce::String& error);
+    bool applyPitchEdit(int track, int clip, const PitchEdit& edit, juce::String& error);
     // Lyrics split into syllables and placed on the track's notes in time order (one undo step).
     void setLyrics(int track, const std::string& text);
     ohm::Track* selectedTrack();
@@ -103,6 +124,11 @@ public:
     juce::String displayName() const;
 
 private:
+    struct ClipSource { std::shared_ptr<const ohm::AudioData> audio; double offset = 0; std::string name; };
+    // The audio a clip plays (its comp rendered into one file when it has takes).
+    bool clipSource(int track, int clip, ClipSource& out, juce::String& error);
+    // A finished recording: a new clip, or a new take of the clip it was recorded over.
+    void placeRecording(ohm::Project& p, int track, std::shared_ptr<ohm::AudioData> data, double beat, double latency);
     void publish();
     void refreshCustomInstruments();
     static std::vector<std::string> referencedAudio(const ohm::Project& p); // clips and sampler zones
