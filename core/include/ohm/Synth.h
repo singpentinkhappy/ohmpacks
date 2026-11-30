@@ -3,6 +3,7 @@
 // allocated in prepare(), nothing allocates or locks while rendering.
 
 #include "ohm/Instruments.h"
+#include "ohm/Singing.h"
 
 #include <cstdint>
 #include <memory>
@@ -17,6 +18,10 @@ struct VoiceStart {
     int64_t gateSamples = -1;    // note length, -1 = hold until release()
     int track = 0;               // mixer channel the voice plays into
     uint32_t tag = 0;            // identifies live notes for release()
+    // Singing voices
+    Syllable syllable;           // what to sing on this note
+    double prevFrequency = 0;    // the note sung just before (legato), 0 = none
+    double upperFrequency = 0;   // next step up the scale (for ornaments)
 };
 
 class Voice {
@@ -120,6 +125,19 @@ private:
     double scanPos_ = 0, grainTimer_ = 0;
     const Wavetables* tables_ = nullptr;
     void renderSynth(float* out, int n) noexcept;
+    // Singing.
+    struct Formant { float a = 0, b = 0, c = 0, y1 = 0, y2 = 0; };
+    struct Seg { Ph ph = Ph::None; int64_t len = 0; };
+    void startSing(const VoiceStart& s) noexcept;
+    void renderSing(float* out, int n) noexcept;
+    Formant fm_[5];
+    float fCur_[5]{}, bCur_[5]{};
+    Seg onset_[8], coda_[8];
+    int numOnset_ = 0, numCoda_ = 0;
+    int64_t onsetLen_ = 0, codaLen_ = 0, relAt_ = -1;
+    Ph vowel_ = Ph::A;
+    double prevHz_ = 0, upperHz_ = 0, singPhase_[3] = {0, 0, 0}, driftCents_ = 0, pitchCents_ = 0;
+    float voiceAmp_ = 0, noiseAmp_2 = 0, tiltState_[3] = {0, 0, 0}, centsTarget_ = 0;
 
     // Drums.
     float toneAmp_ = 0, toneDecay_ = 0, noiseAmp_ = 0, noiseDecay_ = 0, dropEnv_ = 0, dropCoeff_ = 0, toneHz_ = 0, drop_ = 1;

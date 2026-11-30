@@ -105,6 +105,11 @@ struct Instrument {
     float jet = 0.32f;
     // Flute / Voice / Noise
     float breath = 0.3f, vibratoRate = 5.0f, vibratoDepth = 0.0f, formantShift = 1.0f, q = 6.0f;
+    // Singing voices (Voice engine): glide from the previous note (s), scoop into
+    // notes without one (cents), gregel/cengkok turns to the upper neighbour (0..1)
+    // and how many, and the number of singers (choir).
+    float portamento = 0.07f, scoop = 30.0f, gregel = 0.0f;
+    int gregelTurns = 1, singers = 1;
     // Drums
     std::vector<PercSound> rows;
     // Sampler

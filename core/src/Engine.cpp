@@ -89,9 +89,31 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
         panGains(audible ? t.volume : 0.0, t.pan, st.gainL, st.gainR);
         if (t.kind == Track::Kind::Instrument) {
             st.notes.reserve(t.notes.size());
-            for (const Note& n : t.notes)
-                st.notes.push_back({n.start, n.end(), noteFrequency(p, t, n.degree), static_cast<float>(n.velocity), n.degree});
-            std::sort(st.notes.begin(), st.notes.end(), [](const SongNote& a, const SongNote& b) { return a.start < b.start; });
+            std::vector<const Note*> order;
+            for (const Note& n : t.notes) order.push_back(&n);
+            std::stable_sort(order.begin(), order.end(), [](const Note* a, const Note* b) { return a->start < b->start; });
+            const bool sung = st.instrument->engine == SoundEngine::Voice;
+            const SongNote* prev = nullptr;
+            for (const Note* n : order) {
+                SongNote sn;
+                sn.start = n->start; sn.end = n->end();
+                sn.frequency = noteFrequency(p, t, n->degree);
+                sn.velocity = static_cast<float>(n->velocity);
+                sn.row = n->degree;
+                if (sung) {
+                    sn.syllable = phonemize(n->lyric);
+                    sn.upperFrequency = noteFrequency(p, t, n->degree + 1);
+                    // Legato: the note right before (touching or overlapping) is glided from.
+                    if (prev && n->start - prev->end <= 0.26) sn.prevFrequency = prev->frequency;
+                    if (sn.syllable.melisma && prev) { // hold the previous vowel
+                        for (int k = 0; k < prev->syllable.count; ++k)
+                            if (isVowel(prev->syllable.ph[static_cast<size_t>(k)])) { sn.syllable.ph[0] = prev->syllable.ph[static_cast<size_t>(k)]; sn.syllable.count = 1; break; }
+                        if (sn.syllable.count == 0) { sn.syllable.ph[0] = Ph::A; sn.syllable.count = 1; }
+                    }
+                }
+                st.notes.push_back(sn);
+                prev = &st.notes.back();
+            }
         }
         for (const AudioClip& c : t.clips) {
             auto it = pool.find(c.file);
@@ -264,6 +286,7 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
                 if (sn.start < b0 - 1e-9) continue;
                 VoiceStart vs;
                 vs.instrument = st.instrument; vs.frequency = sn.frequency; vs.velocity = sn.velocity; vs.row = sn.row;
+                vs.syllable = sn.syllable; vs.prevFrequency = sn.prevFrequency; vs.upperFrequency = sn.upperFrequency;
                 vs.gateSamples = static_cast<int64_t>((sn.end - sn.start) * spS);
                 vs.track = static_cast<int>(t);
                 vs.tag = 0;

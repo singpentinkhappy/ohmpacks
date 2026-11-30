@@ -282,13 +282,19 @@ std::vector<Instrument> build()
     v.push_back(metal("Found Sound", "plates", "Plates and Cups", "Struck kitchen ceramics", {1, 2.13f, 3.9f, 5.8f}, {1, .6f, .4f, .2f}, 0.6f, 0.0f, 0.001f, 1));
     v.push_back(metal("Found Sound", "bowl", "Singing Bowl", "Tibetan bowl, long ring", {1, 2.71f, 5.04f}, {1, .5f, .2f}, 8.0f, 1.5f, 0.03f));
     // Vocals (simple formant voice here; text-to-singing arrives in Phase 3)
-    v.push_back(voice("vpopf", "Pop Vocal (female)", "Text to singing, bright", 1.17f, 5.5f, 0.012f));
-    v.push_back(voice("vpopm", "Pop Vocal (male)", "Text to singing, warm", 1.0f, 5.2f, 0.010f, -1));
-    v.push_back(voice("sinden", "Sinden", "Javanese gamelan voice, luk and gregel", 1.2f, 4.8f, 0.020f));
-    v.push_back(voice("vdangdut", "Dangdut Vocal", "Cengkok ornaments", 1.15f, 6.5f, 0.018f));
-    v.push_back(voice("mawwal", "Mawwal", "Arabic melismatic singing", 1.0f, 6.0f, 0.015f, -1));
-    v.push_back(voice("choir", "Choir", "Ensemble aah and ooh", 1.08f, 5.0f, 0.008f, -1));
-    v.push_back(voice("dalang", "Dalang Suluk", "Puppet-master chant, low male", 0.92f, 4.5f, 0.025f, -1));
+    // Singing voices: lyrics on the notes are sung (Bahasa Indonesia spelling). Styles
+    // differ in glide (luk), scoop, turns to the upper note (gregel, cengkok) and vibrato.
+    auto sing = [&](Instrument i, float porta, float scoop, float gregel, int turns, float breath, int singers = 1) {
+        i.portamento = porta; i.scoop = scoop; i.gregel = gregel; i.gregelTurns = turns; i.breath = breath; i.singers = singers;
+        v.push_back(std::move(i));
+    };
+    sing(voice("vpopf", "Pop Vocal (female)", "Text to singing \xc2\xb7 Indonesian pop, bright", 1.17f, 5.5f, 0.010f), 0.07f, 35, 0, 1, 0.25f);
+    sing(voice("vpopm", "Pop Vocal (male)", "Text to singing \xc2\xb7 Indonesian pop, warm", 1.0f, 5.2f, 0.009f, -1), 0.07f, 35, 0, 1, 0.22f);
+    sing(voice("sinden", "Sinden", "Javanese gamelan voice \xc2\xb7 luk and gregel", 1.2f, 4.6f, 0.016f), 0.22f, 0, 0.75f, 1, 0.15f);
+    sing(voice("vdangdut", "Dangdut Vocal", "Cengkok ornaments", 1.15f, 6.5f, 0.016f), 0.1f, 20, 0.6f, 2, 0.2f);
+    sing(voice("mawwal", "Mawwal", "Arabic melismatic singing", 1.0f, 6.0f, 0.014f, -1), 0.15f, 15, 0.55f, 2, 0.15f);
+    sing(voice("choir", "Choir", "Ensemble, three singers", 1.08f, 5.0f, 0.007f, -1), 0.05f, 20, 0, 1, 0.3f, 3);
+    sing(voice("dalang", "Dalang Suluk", "Puppet-master chant, low male", 0.92f, 4.5f, 0.022f, -1), 0.2f, 0, 0.3f, 1, 0.2f);
     return v;
 }
 

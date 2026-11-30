@@ -206,6 +206,19 @@ int runSelfTest()
     }
 
     {
+        // Lyrics typed on a vocal track become one syllable per note, and are sung.
+        Session s;
+        s.addInstrumentTrack("vpopf");
+        const int v = static_cast<int>(s.project.tracks.size()) - 1;
+        s.edit([&](ohm::Project& p) { for (int i = 0; i < 6; ++i) p.tracks[static_cast<size_t>(v)].notes.push_back({i * 1.0, 0.9, i % 5, 0.8, ""}); });
+        s.setLyrics(v, "Indonesia raya");
+        const auto& n = s.project.tracks[static_cast<size_t>(v)].notes;
+        check(n.size() == 6 && n[0].lyric == "In" && n[3].lyric == "si" && n[5].lyric == "ra", "lyrics split into syllables on the notes");
+        s.undo();
+        check(s.project.tracks[static_cast<size_t>(v)].notes[0].lyric.empty(), "one undo removes the lyrics");
+    }
+
+    {
         // Ensemble parts from the demo's saron melody, undone in one step.
         Session s;
         const size_t before = s.project.tracks.size();

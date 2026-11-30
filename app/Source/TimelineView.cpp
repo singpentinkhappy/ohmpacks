@@ -2,6 +2,39 @@
 
 #include <cmath>
 
+// Lyrics: typed as text, split into syllables and laid on the track's notes in order.
+static void editLyrics(Session& s, int track)
+{
+    const auto& t = s.project.tracks[static_cast<size_t>(track)];
+    std::vector<const ohm::Note*> order;
+    for (const auto& n : t.notes) order.push_back(&n);
+    std::stable_sort(order.begin(), order.end(), [](const ohm::Note* a, const ohm::Note* b) { return a->start < b->start; });
+    juce::String current;
+    for (const auto* n : order) if (!n->lyric.empty()) current << (current.isEmpty() ? "" : " ") << juce::String::fromUTF8(n->lyric.c_str());
+    auto* w = new juce::AlertWindow("Lyrics", juce::String::fromUTF8(
+        "Type the words to sing. Each syllable goes on the next note, in order (Bahasa Indonesia spelling; "
+        "write \xc3\xa9 for an open e). A - on its own holds the vowel over one more note."),
+        juce::MessageBoxIconType::NoIcon);
+    auto* editor = new juce::TextEditor("Lyrics");
+    editor->setMultiLine(true, true);
+    editor->setReturnKeyStartsNewLine(true);
+    editor->setFont(juce::FontOptions(16.0f));
+    editor->setText(current, false);
+    editor->setSize(480, 120);
+    w->addCustomComponent(editor);
+    w->addButton("Sing these words", 1);
+    w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    const juce::String trackId = juce::String(t.id);
+    w->enterModalState(true, juce::ModalCallbackFunction::create([w, editor, &s, trackId](int r) {
+        std::unique_ptr<juce::TextEditor> owned(editor); // custom components are not owned by the window
+        w->removeCustomComponent(0);
+        if (r != 1) return;
+        const int i = s.project.indexOf(trackId.toStdString());
+        if (i >= 0) s.setLyrics(i, owned->getText().toStdString());
+    }), true);
+    editor->grabKeyboardFocus();
+}
+
 static void captureFailed(const juce::String& why)
 {
     juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
@@ -139,6 +172,7 @@ public:
                 for (size_t i = 0; i < styles.size(); ++i)
                     ens.addItem(100 + static_cast<int>(i), juce::String(styles[i].name) + "   " + styles[i].description, melodic);
                 m.addSubMenu("Generate Ensemble Part from this Melody", ens, melodic);
+                m.addItem(6, "Lyrics... (sung by the vocal instruments)", melodic);
             }
             m.addSeparator();
             m.addItem(3, "Delete track");
@@ -147,6 +181,7 @@ public:
                     s.generateEnsemble(track, ohm::ensembleStyles()[static_cast<size_t>(r - 100)].style);
                     return;
                 }
+                if (r == 6) { editLyrics(s, track); return; }
                 if (r == 1) name.showEditor();
                 if (r == 2) session.duplicateTrack(index);
                 if (r == 3) session.removeTrack(index);

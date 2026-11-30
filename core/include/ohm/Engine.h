@@ -5,6 +5,7 @@
 
 #include "ohm/Dsp.h"
 #include "ohm/Instruments.h"
+#include "ohm/Singing.h"
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
 #include "ohm/Synth.h"
@@ -27,7 +28,15 @@ struct AudioData {
 };
 using AudioPool = std::map<std::string, std::shared_ptr<const AudioData>>; // key = AudioClip::file
 
-struct SongNote { double start, end; double frequency; float velocity; int row; };
+struct SongNote {
+    double start = 0, end = 0;
+    double frequency = 0;
+    float velocity = 0.8f;
+    int row = 0;
+    Syllable syllable;            // singing voices: what to sing
+    double prevFrequency = 0;     // legato: the previous note's pitch, 0 = none
+    double upperFrequency = 0;    // next scale step up, for ornaments
+};
 struct SongClip { double start, end, offsetSeconds; float gain; std::shared_ptr<const AudioData> data; };
 struct SongTrack {
     const Instrument* instrument = nullptr;

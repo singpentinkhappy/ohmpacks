@@ -4,6 +4,7 @@
 
 #include "ohm/Capture.h"
 #include "ohm/Instruments.h"
+#include "ohm/Singing.h"
 #include "ohm/Vocal.h"
 
 #include <algorithm>
@@ -795,6 +796,19 @@ bool Session::doubleVocal(int track, int clip, juce::String& error)
     });
     select(track + 1);
     return true;
+}
+
+void Session::setLyrics(int track, const std::string& text)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    const auto syllables = ohm::syllabify(text);
+    edit([&](ohm::Project& p) {
+        auto& notes = p.tracks[static_cast<size_t>(track)].notes;
+        std::vector<size_t> order(notes.size());
+        for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+        std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return notes[a].start < notes[b].start; });
+        for (size_t k = 0; k < order.size(); ++k) notes[order[k]].lyric = k < syllables.size() ? syllables[k] : std::string();
+    });
 }
 
 void Session::generateEnsemble(int source, ohm::EnsembleStyle style)
