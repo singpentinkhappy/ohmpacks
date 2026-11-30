@@ -54,6 +54,16 @@ jobs:
           esac
           "$app" --self-test
 
+      - name: Windows app needs no Visual C++ runtime DLLs
+        if: matrix.name == 'windows'
+        shell: bash
+        run: |
+          exe=build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe
+          if grep -aiqE "vcruntime140|msvcp140" "$exe"; then
+            echo "OHMPACKS.exe still imports the Visual C++ runtime DLLs"; exit 1
+          fi
+          echo "OK: C++ runtime is linked statically"
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
