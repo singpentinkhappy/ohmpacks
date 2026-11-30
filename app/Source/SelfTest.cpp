@@ -126,6 +126,17 @@ int runSelfTest()
     }
 
     {
+        // Ensemble parts from the demo's saron melody, undone in one step.
+        Session s;
+        const size_t before = s.project.tracks.size();
+        s.generateEnsemble(0, ohm::EnsembleStyle::Kotekan);
+        check(s.project.tracks.size() == before + 2 && s.project.tracks[1].name == "Kotekan Polos" && !s.project.tracks[2].notes.empty(),
+              "kotekan polos and sangsih added under the melody");
+        s.undo();
+        check(s.project.tracks.size() == before, "one undo removes the ensemble parts");
+    }
+
+    {
         // A project saved by the web prototype.
         const juce::File j = dir.getChildFile("proto.ohm.json");
         j.replaceWithText(R"({"format":"ohm","version":1,"bpm":100,"key":0,"scale":"slendro","bars":2,"master":0.8,

@@ -2,6 +2,7 @@
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
+#include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
 #include "ohm/Json.h"
 #include "ohm/Lockfree.h"
@@ -421,6 +422,41 @@ static void testSampler()
     CHECK(rms(L, 0, L.size()) < 1e-6);
 }
 
+static void testEnsemble()
+{
+    // Balungan "3 5 3 2 | 3 5 3 2 | 5 6 5 3 | 2 1 2 6," as Pelog steps (1 = degree 0).
+    const int bal[] = {2, 4, 2, 1, 2, 4, 2, 1, 4, 5, 4, 2, 1, 0, 1, -2};
+    std::vector<ohm::Note> melody;
+    for (int i = 0; i < 16; ++i) melody.push_back({static_cast<double>(i), 1.0, bal[i], 0.8, ""});
+    std::reverse(melody.begin(), melody.end()); // order must not matter
+
+    auto parts = ohm::generateEnsemble(melody, ohm::EnsembleStyle::Peking, 7);
+    CHECK(parts.size() == 1 && parts[0].instrument == "peking" && parts[0].notes.size() == 32);
+    CHECK(parts[0].notes[2].degree == 4 && near(parts[0].notes[2].start, 1.0, 1e-9));
+
+    parts = ohm::generateEnsemble(melody, ohm::EnsembleStyle::Bonang, 7);
+    CHECK(parts.size() == 1 && parts[0].notes.size() == 32);
+    CHECK(parts[0].notes[0].degree == 2 && parts[0].notes[1].degree == 4 && parts[0].notes[2].degree == 2 && near(parts[0].notes[1].start, 0.5, 1e-9));
+
+    // Interlocking parts never sound together and fill every sixteenth between them.
+    for (auto style : {ohm::EnsembleStyle::Imbal, ohm::EnsembleStyle::Kotekan}) {
+        parts = ohm::generateEnsemble(melody, style, 7);
+        CHECK(parts.size() == 2 && parts[0].notes.size() == 32 && parts[1].notes.size() == 32);
+        std::set<long> onsets;
+        for (const auto& p : parts) for (const auto& nt : p.notes) onsets.insert(std::lround(nt.start * 4));
+        CHECK(onsets.size() == 64);
+    }
+    // Kotekan arrives on the next balungan note at the end of each beat.
+    parts = ohm::generateEnsemble(melody, ohm::EnsembleStyle::Kotekan, 7);
+    CHECK(parts[1].notes[1].degree == 4); // sangsih, 4th sixteenth of beat 0, = next note (5)
+
+    parts = ohm::generateEnsemble(melody, ohm::EnsembleStyle::Colotomy, 7);
+    CHECK(parts.size() == 3 && parts[0].notes.size() == 4 && parts[1].notes.size() == 3 && parts[2].notes.size() == 1);
+    CHECK(near(parts[2].notes[0].start, 15.0, 1e-9) && near(parts[0].notes[0].start, 3.0, 1e-9));
+    CHECK(ohm::generateEnsemble({}, ohm::EnsembleStyle::Kotekan, 7).empty());
+    CHECK(ohm::ensembleStyles().size() == 5);
+}
+
 static void testEngine()
 {
     const double sr = 48000.0;
@@ -574,6 +610,7 @@ int main()
     testInstruments();
     testPhysicalModels();
     testSampler();
+    testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;

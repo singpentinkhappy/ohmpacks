@@ -627,3 +627,36 @@ bool Session::createSampler(const juce::Array<juce::File>& files, juce::String& 
     select(static_cast<int>(project.tracks.size()) - 1);
     return true;
 }
+
+void Session::generateEnsemble(int source, ohm::EnsembleStyle style)
+{
+    if (source < 0 || source >= static_cast<int>(project.tracks.size())) return;
+    const auto& src = project.tracks[static_cast<size_t>(source)];
+    if (src.kind != ohm::Track::Kind::Instrument || src.notes.empty()) return;
+    auto parts = ohm::generateEnsemble(src.notes, style, tuning().notesPerOctave());
+    if (parts.empty()) return;
+    const size_t room = static_cast<size_t>(ohm::Engine::kMaxTracks) - std::min(project.tracks.size(), static_cast<size_t>(ohm::Engine::kMaxTracks));
+    if (parts.size() > room) parts.resize(room);
+    if (parts.empty()) return;
+    // Parts are written relative to the melody's octave: keep the source track's octave
+    // shift so the result lines up when the balungan was moved up or down.
+    const int octave = src.octave;
+    edit([&](ohm::Project& p) {
+        int at = source + 1;
+        for (auto& part : parts) {
+            ohm::Track t;
+            t.id = p.newTrackId();
+            t.name = part.name;
+            t.instrument = part.instrument;
+            t.pan = part.pan;
+            t.octave = octave;
+            t.notes = std::move(part.notes);
+            t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+            double end = 0;
+            for (const auto& n : t.notes) end = std::max(end, n.end());
+            p.bars = std::max(p.bars, static_cast<int>(std::ceil(end / 4.0)));
+            p.tracks.insert(p.tracks.begin() + at++, std::move(t));
+        }
+    });
+    select(source + 1);
+}

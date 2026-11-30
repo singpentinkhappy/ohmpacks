@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 2a (instrument engines)
+## Status: Phase 2b (ensemble player)
 
 What the desktop app does now:
 
@@ -33,6 +33,10 @@ What the desktop app does now:
   models: a mallet strike excites tuned modes (harder = brighter), gongs bloom and bend in pitch,
   ombak beats around the true pitch, and a player's hand damps the bar on release. Pitch accuracy
   is tested to within 3 cents in Pelog and Slendro.
+- **Ensemble player**: right-click a track's name > Generate Ensemble Part from this Melody. From a
+  balungan it writes the parts around it as new tracks you can edit: Peking, Bonang (pipilan), Imbal
+  (two sarons interlocking), Kotekan (Balinese polos and sangsih) and Colotomy (kenong, kempul, gong
+  in a lancaran cycle). One undo removes them.
 - **Tunings**: Pelog and Slendro of Surakarta and Yogyakarta, Degung (Sunda), Selisir (Bali), Maqam,
   Makam Rast in 53 commas, Raga, Japanese scales. Import any Scala `.scl` file; the tuning is saved in
   the song (non-octave scales work too).

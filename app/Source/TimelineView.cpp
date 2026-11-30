@@ -125,9 +125,22 @@ public:
             m.addItem(2, "Duplicate");
             m.addItem(4, "Move up", index > 0);
             m.addItem(5, "Move down", index + 1 < static_cast<int>(session.project.tracks.size()));
+            {
+                const auto& t = track();
+                const bool melodic = t.kind == ohm::Track::Kind::Instrument && !t.notes.empty() && !session.instrumentFor(t).isDrum();
+                juce::PopupMenu ens;
+                const auto& styles = ohm::ensembleStyles();
+                for (size_t i = 0; i < styles.size(); ++i)
+                    ens.addItem(100 + static_cast<int>(i), juce::String(styles[i].name) + "   " + styles[i].description, melodic);
+                m.addSubMenu("Generate Ensemble Part from this Melody", ens, melodic);
+            }
             m.addSeparator();
             m.addItem(3, "Delete track");
-            m.showMenuAsync(juce::PopupMenu::Options(), [this](int r) {
+            m.showMenuAsync(juce::PopupMenu::Options(), [this, &s = session, track = index](int r) {
+                if (r >= 100 && r < 100 + static_cast<int>(ohm::ensembleStyles().size())) {
+                    s.generateEnsemble(track, ohm::ensembleStyles()[static_cast<size_t>(r - 100)].style);
+                    return;
+                }
                 if (r == 1) name.showEditor();
                 if (r == 2) session.duplicateTrack(index);
                 if (r == 3) session.removeTrack(index);

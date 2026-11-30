@@ -8,6 +8,7 @@
 
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
+#include "ohm/Ensemble.h"
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
 
@@ -53,6 +54,9 @@ public:
     void removeTrack(int index);
     void duplicateTrack(int index);
     void moveTrack(int index, int delta);
+    // Adds the tracks of an ensemble part (bonang, imbal, kotekan...) played from
+    // the melody on track `source`, right below it. One undo step.
+    void generateEnsemble(int source, ohm::EnsembleStyle style);
 
     // ---- sound ----
     void previewNote(int track, int degree, float velocity = 0.8f, int milliseconds = 350);
