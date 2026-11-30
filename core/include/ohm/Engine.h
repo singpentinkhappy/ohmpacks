@@ -36,6 +36,7 @@ struct SongTrack {
     float gainL = 0, gainR = 0;  // after volume, pan, mute and solo
 };
 struct Song {
+    std::vector<std::shared_ptr<const Instrument>> instruments; // keeps custom instruments alive
     double bpm = 120, length = 32;   // beats
     bool loop = false;
     double loopStart = 0, loopEnd = 16;
@@ -43,8 +44,16 @@ struct Song {
     std::vector<SongTrack> tracks;
 };
 
+// Instruments made from the project (samplers), by instrument id. The caller keeps
+// them alive for as long as any voice may still play them.
+using CustomInstruments = std::map<std::string, std::shared_ptr<const Instrument>>;
+std::shared_ptr<const Instrument> buildSampler(const SamplerDef& def, const AudioPool& pool);
+CustomInstruments buildCustomInstruments(const Project& project, const AudioPool& pool);
+// The instrument a track plays: a custom one when it names it, else the library's.
+const Instrument& trackInstrument(const Track& track, const CustomInstruments* custom);
+
 // UI thread: turn the editable project into a playable snapshot.
-std::unique_ptr<Song> compileSong(const Project& project, const AudioPool& pool = {});
+std::unique_ptr<Song> compileSong(const Project& project, const AudioPool& pool = {}, const CustomInstruments* custom = nullptr);
 // Frequency of a note on a track (tuning, key, instrument and track octave).
 double noteFrequency(const Project& project, const Track& track, int degree);
 // Constant-power pan: centre = volume on both sides.

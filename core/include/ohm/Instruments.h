@@ -3,6 +3,8 @@
 // between them. Traditional instruments keep their original names.
 
 #include <array>
+#include <atomic>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,7 +27,19 @@ enum class SoundEngine {
     // Physical models (Phase 2)
     Bar,       // modal struck bar or kettle: mallet force pulse into tuned modes (saron, gender, bonang)
     Gong,      // modal gong: many modes, pitch glide, slow bloom of the fundamental, ombak
-    Pipe       // blown pipe waveguide with a jet (suling, bansuri, shakuhachi, ney)
+    Pipe,      // blown pipe waveguide with a jet (suling, bansuri, shakuhachi, ney)
+    Sampler    // the user's own audio files, pitched and layered
+};
+
+struct AudioData; // Engine.h
+
+// A sampler zone ready for the audio thread.
+struct SamplerZone {
+    std::shared_ptr<const AudioData> data;
+    double rootHz = 261.63;
+    float loKey = 0, hiKey = 127;   // MIDI note range (fractional for microtonal tunings)
+    int loVel = 1, hiVel = 127;
+    float gain = 1;
 };
 
 // One percussion sound (a "row" of a drum instrument).
@@ -60,6 +74,11 @@ struct Instrument {
     float breath = 0.3f, vibratoRate = 5.0f, vibratoDepth = 0.0f, formantShift = 1.0f, q = 6.0f;
     // Drums
     std::vector<PercSound> rows;
+    // Sampler
+    std::vector<SamplerZone> zones;
+    std::shared_ptr<std::atomic<uint32_t>> roundRobin; // shared counter for alternating zones
+    bool oneShot = false;
+    float release = 0.25f;
 
     bool isDrum() const noexcept { return engine == SoundEngine::Drums; }
 };

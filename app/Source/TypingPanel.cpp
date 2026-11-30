@@ -31,7 +31,7 @@ void TypingPanel::press(int keyCode, int step)
 {
     const ohm::Track* t = session.selectedTrack();
     if (!t || t->kind != ohm::Track::Kind::Instrument) return;
-    const auto& inst = ohm::instrumentOrDefault(t->instrument);
+    const auto& inst = session.instrumentFor(*t);
     const int n = session.tuning().notesPerOctave();
     int degree = step + octave * n;
     if (inst.isDrum()) degree = juce::jlimit(0, static_cast<int>(inst.rows.size()) - 1, step % static_cast<int>(inst.rows.size()));
@@ -49,7 +49,7 @@ void TypingPanel::externalNoteOn(int id, int midiNote, float vel)
 {
     const ohm::Track* t = session.selectedTrack();
     if (!t || t->kind != ohm::Track::Kind::Instrument) return;
-    const auto& inst = ohm::instrumentOrDefault(t->instrument);
+    const auto& inst = session.instrumentFor(*t);
     int degree;
     if (inst.isDrum()) { // C1 (MIDI 36) upwards plays the drum rows
         const int rows = static_cast<int>(inst.rows.size());
@@ -124,7 +124,7 @@ void TypingPanel::paint(juce::Graphics& g)
     const auto& tun = session.tuning();
     const int n = tun.notesPerOctave();
     const bool usable = t && t->kind == ohm::Track::Kind::Instrument;
-    const auto& inst = ohm::instrumentOrDefault(usable ? t->instrument : "piano");
+    const auto& inst = (usable ? session.instrumentFor(*t) : ohm::instrumentOrDefault("piano"));
 
     g.setColour(theme::ink);
     g.setFont(juce::FontOptions(15.0f, juce::Font::bold));

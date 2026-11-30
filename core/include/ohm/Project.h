@@ -42,6 +42,24 @@ struct Track {
     Json extra = Json::object(); // unknown fields, written back unchanged
 };
 
+// A sampler instrument made from the user's own audio files. Each zone is one
+// file: the key it was recorded at (MIDI note number, fractional = cents), the
+// key and velocity range it plays, and its level. Zones with the same ranges
+// alternate (round robin). Tracks play it with instrument "sampler:<id>".
+struct SampleZone {
+    std::string file;              // audio pool key, stored inside the .ohm
+    double rootKey = 60.0;
+    int loKey = 0, hiKey = 127, loVel = 1, hiVel = 127;
+    double gain = 1.0;
+};
+struct SamplerDef {
+    std::string id, name;
+    std::vector<SampleZone> zones;
+    double attack = 0.002, release = 0.25; // seconds
+    bool oneShot = false;                  // play to the end, ignoring note length (drums, hits)
+    std::string instrumentId() const { return "sampler:" + id; }
+};
+
 struct Project {
     static constexpr int kFormatVersion = 1;
     std::string title = "Untitled";
@@ -54,11 +72,14 @@ struct Project {
     bool loop = false;
     double loopStart = 0.0, loopEnd = 16.0; // beats
     std::vector<Track> tracks;
+    std::vector<SamplerDef> samplers;
     Json extra = Json::object(); // unknown fields (e.g. the prototype's "rig"), kept
 
     double lengthInBeats() const noexcept { return bars * 4.0; }
     int indexOf(const std::string& trackId) const noexcept;
     std::string newTrackId() const;  // unique "t<n>"
+    std::string newSamplerId() const; // unique "s<n>"
+    const SamplerDef* findSampler(std::string_view instrumentId) const noexcept; // "sampler:<id>"
 
     Json toJsonValue() const;
     std::string toJson() const { return toJsonValue().dump(); }

@@ -30,7 +30,7 @@ std::string Project::newTrackId() const
 namespace {
 
 const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
-                                    "loop", "tracks"};
+                                    "loop", "tracks", "samplers"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
                                   "lock", "amp", "arm", "color", "notes", "clips"};
 
@@ -121,7 +121,50 @@ Json Project::toJsonValue() const
         ts.push(std::move(j));
     }
     p.set("tracks", std::move(ts));
+    if (!samplers.empty()) {
+        Json ss = Json::array();
+        for (const auto& sd : samplers) {
+            Json j = Json::object();
+            j.set("id", sd.id);
+            j.set("name", sd.name);
+            j.set("attack", sd.attack);
+            j.set("release", sd.release);
+            j.set("oneShot", sd.oneShot);
+            Json zs = Json::array();
+            for (const auto& z : sd.zones) {
+                Json zj = Json::object();
+                zj.set("file", z.file);
+                zj.set("root", z.rootKey);
+                zj.set("lo", z.loKey);
+                zj.set("hi", z.hiKey);
+                zj.set("vlo", z.loVel);
+                zj.set("vhi", z.hiVel);
+                zj.set("gain", z.gain);
+                zs.push(std::move(zj));
+            }
+            j.set("zones", std::move(zs));
+            ss.push(std::move(j));
+        }
+        p.set("samplers", std::move(ss));
+    }
     return p;
+}
+
+std::string Project::newSamplerId() const
+{
+    for (int n = 1;; ++n) {
+        const std::string id = "s" + std::to_string(n);
+        if (std::none_of(samplers.begin(), samplers.end(), [&](const SamplerDef& d) { return d.id == id; })) return id;
+    }
+}
+
+const SamplerDef* Project::findSampler(std::string_view instrumentId) const noexcept
+{
+    if (instrumentId.substr(0, 8) != "sampler:") return nullptr;
+    const std::string_view id = instrumentId.substr(8);
+    for (const auto& d : samplers)
+        if (d.id == id) return &d;
+    return nullptr;
 }
 
 const Tuning& projectTuning(const Project& project)
@@ -167,6 +210,29 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
     p.loopEnd = clampd(lp["end"].number(p.lengthInBeats()), 0.0, 1e6);
     for (const auto& m : root.members())
         if (!known(m.first, kProjectKeys)) p.extra.set(m.first, m.second);
+
+    for (const auto& sj : root["samplers"].items()) {
+        SamplerDef d;
+        d.id = sj["id"].string("");
+        if (d.id.empty() || p.findSampler("sampler:" + d.id)) d.id = p.newSamplerId();
+        d.name = sj["name"].string("Sampler");
+        d.attack = clampd(sj["attack"].number(0.002), 0.0005, 5.0);
+        d.release = clampd(sj["release"].number(0.25), 0.005, 10.0);
+        d.oneShot = sj["oneShot"].boolean(false);
+        for (const auto& zj : sj["zones"].items()) {
+            SampleZone z;
+            z.file = zj["file"].string("");
+            if (z.file.empty()) continue;
+            z.rootKey = clampd(zj["root"].number(60.0), 0.0, 127.0);
+            z.loKey = std::clamp(zj["lo"].integer(0), 0, 127);
+            z.hiKey = std::clamp(zj["hi"].integer(127), z.loKey, 127);
+            z.loVel = std::clamp(zj["vlo"].integer(1), 1, 127);
+            z.hiVel = std::clamp(zj["vhi"].integer(127), z.loVel, 127);
+            z.gain = clampd(zj["gain"].number(1.0), 0.0, 4.0);
+            d.zones.push_back(std::move(z));
+        }
+        p.samplers.push_back(std::move(d));
+    }
 
     const auto& colours = trackColours();
     for (const auto& tj : root["tracks"].items()) {

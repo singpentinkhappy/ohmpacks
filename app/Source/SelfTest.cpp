@@ -85,6 +85,47 @@ int runSelfTest()
     }
 
     {
+        // A sampler made from the user's own files, saved inside the song.
+        auto writeSine = [&](const juce::String& name, double hz, float amp) {
+            const juce::File f = dir.getChildFile(name);
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(new juce::FileOutputStream(f), 44100.0, 1, 16, {}, 0));
+            juce::AudioBuffer<float> b(1, 44100);
+            for (int i = 0; i < b.getNumSamples(); ++i) b.setSample(0, i, amp * static_cast<float>(std::sin(6.283185307179586 * hz * i / 44100.0)));
+            if (w) w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
+            return f;
+        };
+        juce::Array<juce::File> files{writeSine("Bowl C3 pp.wav", 130.81, 0.2f), writeSine("Bowl C3 ff.wav", 130.81, 0.7f),
+                                      writeSine("Bowl G3 ff.wav", 196.0, 0.7f)};
+        Session s;
+        juce::String why;
+        check(s.createSampler(files, why), ("make a sampler from three files " + why).toRawUTF8());
+        const ohm::SamplerDef* def = s.project.samplers.empty() ? nullptr : &s.project.samplers.back();
+        check(def && def->zones.size() == 3 && std::lround(def->zones[0].rootKey) == 48 && std::lround(def->zones[2].rootKey) == 55
+                  && def->zones[0].hiVel < def->zones[1].loVel && def->zones[0].hiKey == 51 && def->zones[2].loKey == 52,
+              "notes and dynamics read from the file names");
+        const ohm::Track& t = s.project.tracks.back();
+        check(t.instrument == def->instrumentId() && s.instrumentFor(t).engine == ohm::SoundEngine::Sampler, "a track plays the new sampler");
+        s.edit([](ohm::Project& p) { p.tracks.back().notes.push_back({0.0, 1.0, 0, 0.9, ""}); });
+        const juce::File f = dir.getChildFile("sampler.ohm");
+        check(s.save(f, why), ("save sampler song " + why).toRawUTF8());
+        Session r;
+        check(r.load(f, why) && r.project.samplers.size() == s.project.samplers.size(), ("open sampler song " + why).toRawUTF8());
+        const juce::File wav = dir.getChildFile("sampler.wav");
+        check(r.exportWav(wav, why), ("export sampler song " + why).toRawUTF8());
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> rd(fm.createReaderFor(wav));
+        float peak = 0;
+        if (rd) {
+            juce::AudioBuffer<float> buf(2, static_cast<int>(rd->lengthInSamples));
+            rd->read(&buf, 0, buf.getNumSamples(), 0, true, true);
+            peak = buf.getMagnitude(0, buf.getNumSamples());
+        }
+        check(peak > 0.05f && peak < 1.0f, "the samples are inside the .ohm and play after reopening");
+    }
+
+    {
         // A project saved by the web prototype.
         const juce::File j = dir.getChildFile("proto.ohm.json");
         j.replaceWithText(R"({"format":"ohm","version":1,"bpm":100,"key":0,"scale":"slendro","bars":2,"master":0.8,

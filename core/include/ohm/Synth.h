@@ -93,6 +93,10 @@ private:
     double glideNow_ = 1, glideCoeff_ = 1, appliedGlide_ = 1, bloomEnv_ = 0, bloomCoeff_ = 0;
     // Pipe (tuned bore loop driven by the air jet).
     float lpState_ = 0, dcX_ = 0, dcY_ = 0, breath_ = 0;
+    // Sampler.
+    const SamplerZone* zone_ = nullptr;
+    double samplePos_ = 0, sampleInc_ = 1;
+    float sampleGain_ = 0;
     // Pluck body.
     Svf body1_, body2_;
     // Drums.

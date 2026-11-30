@@ -18,7 +18,7 @@ RowLayout layoutFor(Session& s)
     RowLayout L;
     const ohm::Track* t = s.selectedTrack();
     if (!t) return L;
-    const auto& inst = ohm::instrumentOrDefault(t->instrument);
+    const auto& inst = s.instrumentFor(*t);
     if (inst.isDrum()) { L.drum = true; L.lo = 0; L.hi = static_cast<int>(inst.rows.size()) - 1; return L; }
     const int n = s.tuning().notesPerOctave();
     L.lo = -n; L.hi = 3 * n - 1;
@@ -481,7 +481,7 @@ public:
     {
         g.fillAll(theme::panel);
         const ohm::Track* t = session.selectedTrack();
-        const auto& inst = ohm::instrumentOrDefault(t ? t->instrument : "piano");
+        const auto& inst = (t ? session.instrumentFor(*t) : ohm::instrumentOrDefault("piano"));
         const auto& tun = session.tuning();
         const int n = tun.notesPerOctave();
         g.setFont(juce::FontOptions(11.0f));
@@ -603,13 +603,13 @@ void PianoRoll::changeListenerCallback(juce::ChangeBroadcaster*)
     const ohm::Track* t = session.selectedTrack();
     juce::String text = t ? theme::utf8(t->name) : juce::String("No track");
     if (t && t->kind == ohm::Track::Kind::Instrument) {
-        const auto& inst = ohm::instrumentOrDefault(t->instrument);
+        const auto& inst = session.instrumentFor(*t);
         if (inst.name != t->name) text << "   " << theme::utf8(inst.name);
         text << theme::dot << theme::utf8(session.tuning().name) << " in " << ohm::keyName(session.project.key);
     }
     title.setText(text, juce::dontSendNotification);
     grid->validateSelection();
-    drawToggle.setEnabled(t && t->kind == ohm::Track::Kind::Instrument && !ohm::instrumentOrDefault(t->instrument).isDrum());
+    drawToggle.setEnabled(t && t->kind == ohm::Track::Kind::Instrument && !session.instrumentFor(*t).isDrum());
     const auto before = grid->rows;
     grid->rows = layoutFor(session);
     if (before.lo != grid->rows.lo || before.hi != grid->rows.hi || before.drum != grid->rows.drum) layoutGrid();

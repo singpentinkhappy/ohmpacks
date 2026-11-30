@@ -363,6 +363,64 @@ static void testPhysicalModels()
     }
 }
 
+static void testSampler()
+{
+    const double sr = 48000.0;
+    // Three recordings of an A (440 Hz): one soft layer, two loud alternates.
+    auto sine = [&](double hz, float amp, double fileSr) {
+        auto d = std::make_shared<ohm::AudioData>();
+        d->sampleRate = fileSr;
+        d->left.resize(static_cast<size_t>(fileSr * 2.0));
+        for (size_t i = 0; i < d->left.size(); ++i) d->left[i] = amp * static_cast<float>(std::sin(6.283185307179586 * hz * static_cast<double>(i) / fileSr));
+        return d;
+    };
+    ohm::AudioPool pool{{"samples/soft.wav", sine(440.0, 0.2f, 44100.0)},
+                        {"samples/loud1.wav", sine(440.0, 0.6f, 48000.0)},
+                        {"samples/loud2.wav", sine(440.0, 0.4f, 48000.0)}};
+    ohm::Project p;
+    p.bpm = 120; p.bars = 2; p.scale = "slendro";
+    ohm::SamplerDef def;
+    def.id = p.newSamplerId();
+    def.name = "My Bowl";
+    def.zones = {{"samples/soft.wav", 69.0, 0, 127, 1, 63, 1.0},
+                 {"samples/loud1.wav", 69.0, 0, 127, 64, 127, 1.0},
+                 {"samples/loud2.wav", 69.0, 0, 127, 64, 127, 1.0}};
+    p.samplers.push_back(def);
+    CHECK(def.id == "s1" && p.findSampler("sampler:s1") && !p.findSampler("piano"));
+
+    // Saved and loaded with the song.
+    ohm::Project q;
+    CHECK(ohm::Project::fromJson(p.toJson(), q));
+    CHECK(q.samplers.size() == 1 && q.samplers[0].zones.size() == 3 && q.samplers[0].zones[2].loVel == 64 && q.samplers[0].name == "My Bowl");
+
+    ohm::Track t;
+    t.id = "t1"; t.instrument = "sampler:s1";
+    t.notes.push_back({0.0, 1.5, 2, 0.9, ""}); // Slendro step 3, loud
+    p.tracks.push_back(t);
+    const auto custom = ohm::buildCustomInstruments(p, pool);
+    CHECK(ohm::trackInstrument(p.tracks[0], &custom).engine == ohm::SoundEngine::Sampler);
+    const double expected = ohm::noteFrequency(p, p.tracks[0], 2);
+    std::vector<float> L, R;
+    ohm::Engine::renderOffline(ohm::compileSong(p, pool, &custom), sr, 1.0, L, R);
+    const double f = estimatePitch(L, 4800, 9600, sr, expected);
+    CHECK(std::fabs(1200.0 * std::log2(f / expected)) < 1.0); // resampled to the microtonal pitch
+    // Velocity layers and round robin: soft hits use the soft file, loud hits alternate.
+    auto level = [&](double vel) {
+        p.tracks[0].notes = {{0.0, 0.5, 0, vel, ""}};
+        ohm::Engine::renderOffline(ohm::compileSong(p, pool, &custom), sr, 0.3, L, R);
+        return rms(L, 2400, 9600);
+    };
+    const double soft = level(0.3), loudA = level(1.0), loudB = level(1.0);
+    CHECK(soft > 0.001 && soft < loudA && soft < loudB);
+    CHECK(std::fabs(loudA - loudB) > 0.1 * std::max(loudA, loudB));
+    // A missing sample does not crash and plays nothing.
+    ohm::Project empty = p;
+    empty.samplers[0].zones = {{"samples/missing.wav", 60.0, 0, 127, 1, 127, 1.0}};
+    const auto none = ohm::buildCustomInstruments(empty, pool);
+    ohm::Engine::renderOffline(ohm::compileSong(empty, pool, &none), sr, 0.3, L, R);
+    CHECK(rms(L, 0, L.size()) < 1e-6);
+}
+
 static void testEngine()
 {
     const double sr = 48000.0;
@@ -515,6 +573,7 @@ int main()
     testEditing();
     testInstruments();
     testPhysicalModels();
+    testSampler();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;
