@@ -1,0 +1,28 @@
+juce_add_gui_app(OHMPACKS
+    PRODUCT_NAME "OHMPACKS"
+    COMPANY_NAME "OHMPACKS"
+    BUNDLE_ID "com.ohmpacks.studio"
+    VERSION ${PROJECT_VERSION}
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "OHMPACKS uses the microphone to record vocals and instruments.")
+
+target_sources(OHMPACKS PRIVATE
+    Source/Main.cpp
+    Source/MainComponent.cpp)
+
+target_compile_definitions(OHMPACKS PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_VERSION>"
+    JUCE_ASIO=0)   # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)
+
+target_link_libraries(OHMPACKS
+    PRIVATE
+        ohm_core
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)

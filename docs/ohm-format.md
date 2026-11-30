@@ -1,0 +1,39 @@
+# .ohm project format, version 1
+
+A project is a zip container (`.ohm`) holding `project.json` plus audio, presets and samples.
+The browser prototype saves the same JSON as `*.ohm.json`.
+
+```json
+{
+  "format": "ohm",
+  "version": 1,
+  "bpm": 76,
+  "key": 2,
+  "scale": "pelog",
+  "bars": 8,
+  "master": 0.8,
+  "rig": { "drive": {"on": true, "gain": 0.5}, "amp": {"gain": 0.45} },
+  "tracks": [
+    {
+      "id": "t1", "name": "Saron", "inst": "saron",
+      "vol": 0.8, "pan": 0, "rev": 0.2, "oct": 0,
+      "mute": false, "solo": false, "lock": false, "amp": false, "color": "#4fa3ff",
+      "notes": [ {"t": 0, "d": 0.9, "deg": 4, "v": 0.85, "ly": "rin"} ]
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `key` | tonic, 0 = C … 11 = B |
+| `scale` | tuning id: major, minor, harmonic, dorian, penta, pelog, slendro, hijaz, rast, bhairav, hirajoshi, or `scala` with an embedded table (v2) |
+| `t`, `d` | start and length in beats (4/4) |
+| `deg` | scale step (0 = tonic, N = octave up), or drum row for drum instruments |
+| `v` | velocity 0..1 |
+| `ly` | optional lyric syllable for vocal instruments |
+| `lock` | AI Hybrid mode keeps this track unchanged |
+| `amp` | track is routed through the Amp Rig |
+
+Rules: readers ignore unknown fields; writers keep them. A new major version comes with a migration
+function `vN → vN+1`.
