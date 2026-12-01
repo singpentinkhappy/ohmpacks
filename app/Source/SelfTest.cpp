@@ -9,7 +9,10 @@
 #include "ComposeView.h"
 #include "EffectsView.h"
 #include "Session.h"
+#include "ExportView.h"
 #include "VocalEditors.h"
+#include "ohm/Assist.h"
+#include "ohm/Export.h"
 #include "ohm/Loudness.h"
 #include "ohm/Takes.h"
 #include "ohm/Vocal.h"
@@ -588,6 +591,112 @@ int runSelfTest()
         auto rOwned = std::make_unique<Session>();
         Session& r = *rOwned;
         check(s.save(f, err) && r.load(f, err) && !ohm::sceneTrackOn(r.project, 2, drums), ("Live Loops scenes are saved in the song " + err).toRawUTF8());
+    }
+
+    {
+        // Phase 7a: export (mixdown formats, loudness, stems, MIDI, GarageBand, Kepatihan).
+        auto sOwned = std::make_unique<Session>(); // the gamelan demo song
+        Session& s = *sOwned;
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+        auto readBack = [&](const juce::File& f, double& sr, juce::int64& frames, int& bitsOut) {
+            std::unique_ptr<juce::AudioFormatReader> rd(fm.createReaderFor(f));
+            if (!rd) return false;
+            sr = rd->sampleRate;
+            frames = rd->lengthInSamples;
+            bitsOut = static_cast<int>(rd->bitsPerSample);
+            return rd->numChannels == 2;
+        };
+        const double secs = ohm::songSeconds(s.project);
+        struct Case { const char* fmt; int bits; double sr; };
+        for (const Case c : {Case{"wav", 16, 44100}, Case{"wav", 32, 96000}, Case{"aiff", 24, 48000}, Case{"flac", 24, 88200}, Case{"ogg", 16, 48000}}) {
+            Session::ExportOptions o;
+            o.format = c.fmt;
+            o.bits = c.bits;
+            o.sampleRate = c.sr;
+            const juce::File f = dir.getChildFile(juce::String("mix-") + c.fmt + juce::String(c.bits) + Session::exportExtension(o));
+            double sr = 0;
+            juce::int64 frames = 0;
+            int b = 0;
+            const bool ok = s.exportSong(f, o, err) && readBack(f, sr, frames, b);
+            check(ok && std::fabs(sr - c.sr) < 1 && std::fabs(static_cast<double>(frames) - secs * c.sr) < c.sr * 0.1 &&
+                      (std::string(c.fmt) == "ogg" || b == c.bits),
+                  ("export " + juce::String(c.fmt) + " " + juce::String(c.bits) + "-bit " + juce::String(c.sr) + " Hz " + err).toRawUTF8());
+        }
+        {
+            Session::ExportOptions o;
+            o.loudness = "spotify";
+            o.bits = 32;
+            const juce::File f = dir.getChildFile("loud.wav");
+            std::unique_ptr<juce::AudioFormatReader> rd;
+            if (s.exportSong(f, o, err)) rd.reset(fm.createReaderFor(f));
+            std::vector<float> l, r;
+            if (rd) {
+                juce::AudioBuffer<float> buf(2, static_cast<int>(rd->lengthInSamples));
+                rd->read(&buf, 0, buf.getNumSamples(), 0, true, true);
+                l.assign(buf.getReadPointer(0), buf.getReadPointer(0) + buf.getNumSamples());
+                r.assign(buf.getReadPointer(1), buf.getReadPointer(1) + buf.getNumSamples());
+            }
+            const double lufs = l.empty() ? -100 : ohm::integratedLufs(l, r, rd->sampleRate);
+            const double tp = l.empty() ? 10 : ohm::truePeakDb(l, r);
+            check(!l.empty() && tp <= -0.9 && (std::fabs(lufs + 14) < 0.6 || tp > -1.2),
+                  ("loudness target on export: " + juce::String(lufs, 1) + " LUFS, " + juce::String(tp, 1) + " dBTP " + err).toRawUTF8());
+        }
+        {
+            Session::ExportOptions o;
+            o.kind = Session::ExportKind::Stems;
+            o.sampleRate = 44100;
+            const juce::File folder = dir.getChildFile("stems");
+            juce::Array<juce::File> files;
+            const bool ok = s.exportSong(folder, o, err, &files);
+            bool same = ok && files.size() == static_cast<int>(s.project.tracks.size());
+            juce::int64 first = -1;
+            for (const auto& f : files) {
+                double sr = 0;
+                juce::int64 frames = 0;
+                int b = 0;
+                same = same && readBack(f, sr, frames, b) && (first < 0 || frames == first);
+                first = frames;
+            }
+            check(same, ("stems: one file per track, all the same length " + err).toRawUTF8());
+        }
+        {
+            Session::ExportOptions o;
+            o.kind = Session::ExportKind::Midi;
+            const juce::File f = dir.getChildFile("song.mid");
+            juce::MidiFile mf;
+            bool ok = s.exportSong(f, o, err);
+            if (ok) {
+                juce::FileInputStream in(f);
+                ok = in.openedOk() && mf.readFrom(in);
+            }
+            int notes = 0, expected = 0;
+            for (int t = 0; ok && t < mf.getNumTracks(); ++t)
+                for (const auto* e : *mf.getTrack(t)) notes += e->message.isNoteOn() ? 1 : 0;
+            for (const auto& t : s.project.tracks) expected += static_cast<int>(t.notes.size());
+            check(ok && mf.getNumTracks() == static_cast<int>(s.project.tracks.size()) + 1 && notes == expected,
+                  ("MIDI export opens in JUCE with every note (" + juce::String(notes) + "/" + juce::String(expected) + ") " + err).toRawUTF8());
+        }
+        {
+            Session::ExportOptions o;
+            o.kind = Session::ExportKind::GarageBand;
+            const juce::File folder = dir.getChildFile("gb");
+            juce::Array<juce::File> files;
+            const bool ok = s.exportSong(folder, o, err, &files);
+            check(ok && folder.getChildFile("README.txt").loadFileAsString().contains("BPM") && folder.getChildFile("Mix.wav").existsAsFile() &&
+                      folder.getChildFile("Stems").getNumberOfChildFiles(juce::File::findFiles) == static_cast<int>(s.project.tracks.size()) &&
+                      folder.getChildFile("MIDI").getNumberOfChildFiles(juce::File::findFiles) > 0 && folder.getChildFile("Kepatihan.txt").existsAsFile(),
+                  ("GarageBand package " + err).toRawUTF8());
+        }
+        {
+            Session::ExportOptions o;
+            o.kind = Session::ExportKind::Kepatihan;
+            const juce::File f = dir.getChildFile("song.txt");
+            check(s.hasKepatihan() && s.exportSong(f, o, err) && f.loadFileAsString().contains("("), ("Kepatihan notation " + err).toRawUTF8());
+            ExportView view(s);
+            view.setKind(Session::ExportKind::Midi);
+            check(view.options().kind == Session::ExportKind::Midi, "the export dialog picks what to export");
+        }
     }
 
     {

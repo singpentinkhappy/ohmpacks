@@ -4,6 +4,8 @@
 
 #include "ohm/Capture.h"
 #include "ohm/Cleanup.h"
+#include "ohm/Assist.h"
+#include "ohm/Export.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
 #include "ohm/Takes.h"
@@ -534,6 +536,162 @@ bool Session::load(const juce::File& source, juce::String& error)
     publish();
     sendChangeMessage();
     return true;
+}
+
+// ------------------------------------------------------------------ export
+
+namespace {
+bool writeAudioFile(const juce::File& target, const juce::String& format, double sr, int bits, const std::vector<float>& l,
+                    const std::vector<float>& r, juce::String& error)
+{
+    std::unique_ptr<juce::AudioFormat> fmt;
+    if (format == "aiff") fmt = std::make_unique<juce::AiffAudioFormat>();
+    else if (format == "flac") fmt = std::make_unique<juce::FlacAudioFormat>(), bits = std::min(bits, 24);
+    else if (format == "ogg") fmt = std::make_unique<juce::OggVorbisAudioFormat>(), bits = 16;
+    else fmt = std::make_unique<juce::WavAudioFormat>();
+    target.deleteFile();
+    auto out = target.createOutputStream();
+    if (!out) { error = "Could not write " + target.getFullPathName(); return false; }
+    const int quality = format == "ogg" ? 8 : 0; // about 256 kbps
+    std::unique_ptr<juce::AudioFormatWriter> w(fmt->createWriterFor(out.get(), sr, 2u, bits, {}, quality));
+    if (!w) { error = fmt->getFormatName() + " cannot write " + juce::String(sr / 1000.0, 1) + " kHz " + juce::String(bits) + "-bit."; return false; }
+    out.release(); // the writer owns it now
+    const float* chans[2] = {l.data(), r.data()};
+    if (!w->writeFromFloatArrays(chans, 2, static_cast<int>(l.size()))) { error = "Encoding failed for " + target.getFileName(); return false; }
+    return true;
+}
+
+bool writeBytes(const juce::File& target, const void* data, size_t size, juce::String& error)
+{
+    target.deleteFile();
+    if (!target.replaceWithData(data, size)) { error = "Could not write " + target.getFullPathName(); return false; }
+    return true;
+}
+} // namespace
+
+juce::String Session::exportExtension(const ExportOptions& o)
+{
+    switch (o.kind) {
+    case ExportKind::Mixdown: return "." + (o.format == "aiff" ? juce::String("aif") : o.format);
+    case ExportKind::Midi: return ".mid";
+    case ExportKind::Kepatihan: return ".txt";
+    case ExportKind::Stems:
+    case ExportKind::GarageBand: return {};
+    }
+    return {};
+}
+
+bool Session::hasKepatihan() const
+{
+    for (size_t i = 0; i < project.tracks.size(); ++i)
+        if (!ohm::kepatihanNotation(project, static_cast<int>(i)).empty()) return true;
+    return false;
+}
+
+bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce::String& error, juce::Array<juce::File>* written)
+{
+    refreshCustomInstruments();
+    const juce::String ext = o.format == "aiff" ? ".aif" : "." + o.format;
+    const bool fixedPoint = o.format != "ogg" && o.bits < 32;
+    auto finish = [&](std::vector<float>& l, std::vector<float>& r, double sr, bool master) {
+        if (master && !o.loudness.empty())
+            if (const auto* t = ohm::findMasterTarget(o.loudness)) ohm::normalizeLoudness(l, r, sr, t->lufs, t->truePeak);
+        if (o.dither && fixedPoint) ohm::addDither(l, r, o.format == "flac" ? std::min(o.bits, 24) : o.bits);
+    };
+    auto note = [&](const juce::File& f) { if (written) written->add(f); };
+
+    switch (o.kind) {
+    case ExportKind::Mixdown: {
+        std::vector<float> l, r;
+        ohm::renderSong(project, pool, &custom, o.sampleRate, l, r);
+        finish(l, r, o.sampleRate, true);
+        if (!writeAudioFile(target, o.format, o.sampleRate, o.bits, l, r, error)) return false;
+        note(target);
+        return true;
+    }
+    case ExportKind::Midi: {
+        ohm::MidiExportOptions mo;
+        mo.type0 = o.midiOneTrack;
+        const auto bytes = ohm::midiFile(project, mo, &custom);
+        if (!writeBytes(target, bytes.data(), bytes.size(), error)) return false;
+        note(target);
+        return true;
+    }
+    case ExportKind::Kepatihan: {
+        std::string text = project.title + "\n" + std::to_string(static_cast<int>(std::lround(project.bpm))) + " BPM\n\n";
+        bool any = false;
+        for (size_t i = 0; i < project.tracks.size(); ++i) {
+            const std::string k = ohm::kepatihanNotation(project, static_cast<int>(i));
+            if (k.empty()) continue;
+            text += k + "\n";
+            any = true;
+        }
+        if (!any) { error = "Kepatihan notation needs a song in pelog or slendro with a melodic part."; return false; }
+        if (!writeBytes(target, text.data(), text.size(), error)) return false;
+        note(target);
+        return true;
+    }
+    case ExportKind::Stems:
+    case ExportKind::GarageBand: {
+        const bool gb = o.kind == ExportKind::GarageBand;
+        if (!target.createDirectory()) { error = "Could not make the folder " + target.getFullPathName(); return false; }
+        // GarageBand opens 44.1 or 48 kHz, 16 or 24-bit WAV best.
+        const double sr = gb ? (o.sampleRate > 47000 ? 48000.0 : 44100.0) : o.sampleRate;
+        const juce::String fmt = gb ? juce::String("wav") : o.format;
+        const juce::String sext = gb ? juce::String(".wav") : ext;
+        const int bits = gb ? 24 : o.bits;
+        const juce::File stemDir = gb ? target.getChildFile("Stems") : target;
+        if (!stemDir.createDirectory()) { error = "Could not make the folder " + stemDir.getFullPathName(); return false; }
+        auto stems = ohm::renderStems(project, pool, &custom, sr, o.stemEffects);
+        if (stems.empty()) { error = "There are no tracks to export (muted tracks are left out)."; return false; }
+        std::vector<std::string> stemNames, midiNames;
+        int n = 1;
+        for (auto& st : stems) {
+            const juce::String name = juce::String(n++).paddedLeft('0', 2) + " " + theme::utf8(ohm::safeFileName(st.name)) + sext;
+            if (o.dither && (gb || fixedPoint)) ohm::addDither(st.left, st.right, std::min(bits, 24), static_cast<unsigned>(n));
+            const juce::File f = stemDir.getChildFile(name);
+            if (!writeAudioFile(f, fmt, sr, bits, st.left, st.right, error)) return false;
+            note(f);
+            stemNames.push_back((gb ? "Stems/" : "") + name.toStdString());
+        }
+        if (!gb) return true;
+        // The mix, the MIDI of each instrument track, and a readme.
+        {
+            std::vector<float> l, r;
+            ohm::renderSong(project, pool, &custom, sr, l, r);
+            if (!o.loudness.empty())
+                if (const auto* t = ohm::findMasterTarget(o.loudness)) ohm::normalizeLoudness(l, r, sr, t->lufs, t->truePeak);
+            if (o.dither) ohm::addDither(l, r, 24);
+            const juce::File f = target.getChildFile("Mix.wav");
+            if (!writeAudioFile(f, "wav", sr, 24, l, r, error)) return false;
+            note(f);
+        }
+        const juce::File midiDir = target.getChildFile("MIDI");
+        n = 1;
+        for (size_t i = 0; i < project.tracks.size(); ++i) {
+            const auto& t = project.tracks[i];
+            if (t.kind != ohm::Track::Kind::Instrument || t.notes.empty()) continue;
+            if (!midiDir.createDirectory()) { error = "Could not make the folder " + midiDir.getFullPathName(); return false; }
+            const auto bytes = ohm::midiFileForTrack(project, static_cast<int>(i), {}, &custom);
+            const juce::String name = juce::String(n++).paddedLeft('0', 2) + " " + theme::utf8(ohm::safeFileName(t.name)) + ".mid";
+            const juce::File f = midiDir.getChildFile(name);
+            if (!writeBytes(f, bytes.data(), bytes.size(), error)) return false;
+            note(f);
+            midiNames.push_back("MIDI/" + name.toStdString());
+        }
+        const std::string readme = ohm::garageBandReadme(project, stemNames, midiNames);
+        const juce::File rf = target.getChildFile("README.txt");
+        if (!writeBytes(rf, readme.data(), readme.size(), error)) return false;
+        note(rf);
+        if (hasKepatihan()) {
+            ExportOptions k = o;
+            k.kind = ExportKind::Kepatihan;
+            if (!exportSong(target.getChildFile("Kepatihan.txt"), k, error, written)) return false;
+        }
+        return true;
+    }
+    }
+    return false;
 }
 
 bool Session::exportWav(const juce::File& target, juce::String& error)

@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "ExportView.h"
 
 #include "ComposeView.h"
 
@@ -251,7 +252,7 @@ void MainComponent::showFileMenu()
     m.addItem(4, "Save As...");
     m.addSeparator();
     m.addItem(5, "Import Audio onto Selected Track...", t && t->kind == ohm::Track::Kind::Audio);
-    m.addItem(6, "Export Song as WAV...");
+    m.addItem(6, "Export...");
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
         switch (r) {
             case 1: newProject(); break;
@@ -547,14 +548,14 @@ void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
 
 void MainComponent::exportAudio()
 {
-    chooser = std::make_unique<juce::FileChooser>("Export WAV", juce::File::getSpecialLocation(juce::File::userMusicDirectory)
-                                                      .getChildFile(session.displayName().upToFirstOccurrenceOf(" *", false, false) + ".wav"), "*.wav");
-    chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this](const juce::FileChooser& fc) {
-        auto f = fc.getResult();
-        if (f == juce::File()) return;
-        juce::String err;
-        if (!session.exportWav(f.withFileExtension("wav"), err)) showError("Export failed", err);
-    });
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned(new ExportView(session));
+    o.dialogTitle = "Export";
+    o.dialogBackgroundColour = theme::panel;
+    o.escapeKeyTriggersCloseButton = true;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    o.launchAsync();
 }
 
 void MainComponent::importAudio()
