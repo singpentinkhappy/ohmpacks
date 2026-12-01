@@ -103,11 +103,7 @@ MainComponent::MainComponent()
     addAndMakeVisible(lcd);
 
     addAndMakeVisible(timeline);
-    tabs.addTab("Piano Roll", theme::bg, &pianoRoll, false);
-    tabs.addTab("Mixer", theme::bg, &mixer, false);
-    tabs.addTab("Effects", theme::bg, &effects, false);
-    tabs.addTab("Musical Typing", theme::bg, &typing, false);
-    tabs.addTab("Assistant", theme::bg, &assistant, false);
+    setupTabs(false);
     tabs.setTabBarDepth(30);
     tabs.setOutline(0);
     addAndMakeVisible(tabs);
@@ -324,12 +320,64 @@ void MainComponent::paint(juce::Graphics& g)
     g.fillEllipse(14.0f, kBar / 2.0f - 9.0f, 18.0f, 18.0f);
     g.setColour(theme::ink);
     g.setFont(juce::FontOptions(19.0f, juce::Font::bold));
-    g.drawText("OHMPACKS", 38, 0, 120, kBar, juce::Justification::centredLeft);
+    if (!phoneLayout) g.drawText("OHMPACKS", 38, 0, 120, kBar, juce::Justification::centredLeft);
+}
+
+void MainComponent::setupTabs(bool phone)
+{
+    // The phone (Sketch) layout keeps the tabs a finger can use; the rest come back on wider windows.
+    juce::Component* current = tabs.getNumTabs() > 0 ? tabs.getCurrentContentComponent() : nullptr;
+    tabs.clearTabs();
+    if (!phone) {
+        tabs.addTab("Piano Roll", theme::bg, &pianoRoll, false);
+        tabs.addTab("Mixer", theme::bg, &mixer, false);
+        tabs.addTab("Effects", theme::bg, &effects, false);
+        tabs.addTab("Musical Typing", theme::bg, &typing, false);
+        tabs.addTab("Assistant", theme::bg, &assistant, false);
+        tabs.addTab("Touch", theme::bg, &touch, false);
+        tabs.addTab("Live Loops", theme::bg, &liveLoops, false);
+    } else {
+        tabs.addTab("Touch", theme::bg, &touch, false);
+        tabs.addTab("Loops", theme::bg, &liveLoops, false);
+        tabs.addTab("Mixer", theme::bg, &mixer, false);
+        tabs.addTab("Assistant", theme::bg, &assistant, false);
+    }
+    if (current == nullptr || !showTab(*current)) tabs.setCurrentTabIndex(0);
+}
+
+bool MainComponent::showTab(juce::Component& page)
+{
+    for (int i = 0; i < tabs.getNumTabs(); ++i)
+        if (tabs.getTabContentComponent(i) == &page) { tabs.setCurrentTabIndex(i); return true; }
+    return false;
 }
 
 void MainComponent::resized()
 {
     auto r = getLocalBounds();
+    // Phone (narrow) layout: the Sketch set (transport, tempo, AI Compose) and the tabs
+    // full height, opening on Touch; tablets and desktops get the whole toolbar and the timeline.
+    const bool phone = getWidth() < 760;
+    if (phone != phoneLayout) {
+        phoneLayout = phone;
+        for (auto* c : std::initializer_list<juce::Component*>{&undoButton, &redoButton, &metroButton, &keyBox, &scaleBox, &bars, &timeline, &saveButton, &rewindButton, &lcd})
+            c->setVisible(!phone);
+        setupTabs(phone);
+        composeButton.setButtonText(phone ? "AI" : "AI Compose");
+    }
+    if (phone) {
+        auto bar = r.removeFromTop(kBar).reduced(6, 10);
+        bar.removeFromLeft(34); // the logo dot
+        auto place = [&](juce::Component& c, int w) { c.setBounds(bar.removeFromLeft(w)); bar.removeFromLeft(4); };
+        settingsButton.setBounds(bar.removeFromRight(36));
+        bar.removeFromRight(4);
+        composeButton.setBounds(bar.removeFromRight(46));
+        bar.removeFromRight(4);
+        place(fileButton, 44); place(playButton, 50); place(recordButton, 42); place(loopButton, 46);
+        place(bpm, juce::jmax(0, juce::jmin(86, bar.getWidth())));
+        tabs.setBounds(r);
+        return;
+    }
     auto bar = r.removeFromTop(kBar).reduced(8, 10);
     bar.removeFromLeft(140);
     auto place = [&](juce::Component& c, int w, int gap = 4) { c.setBounds(bar.removeFromLeft(w)); bar.removeFromLeft(gap); };
@@ -358,7 +406,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
     const auto mods = key.getModifiers();
     const int code = key.getKeyCode();
     if (mods.isCommandDown()) {
-        if (tabs.getCurrentTabIndex() == 0 && pianoRoll.handleKey(key)) return true;
+        if (tabs.getCurrentContentComponent() == &pianoRoll && pianoRoll.handleKey(key)) return true;
         if (code == 'Z' || code == 'z') { if (mods.isShiftDown()) session.redo(); else session.undo(); return true; }
         if (code == 'Y' || code == 'y') { session.redo(); return true; }
         if (code == 'S' || code == 's') { saveProject(mods.isShiftDown()); return true; }
@@ -366,7 +414,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
         if (code == 'N' || code == 'n') { newProject(); return true; }
         return false;
     }
-    if (tabs.getCurrentTabIndex() == 0 && pianoRoll.handleKey(key)) return true;
+    if (tabs.getCurrentContentComponent() == &pianoRoll && pianoRoll.handleKey(key)) return true;
     if (key == juce::KeyPress::spaceKey) { session.togglePlay(); return true; }
     if (key == juce::KeyPress::returnKey) { session.stopAndRewind(); return true; }
     if (key == juce::KeyPress::upKey) { session.select(session.selected - 1); return true; }
@@ -448,7 +496,7 @@ void MainComponent::toggleRecord()
     } else { // musical typing into the selected instrument track
         typing.recordInto = true;
         typing.recordFrom = session.beginCountIn();
-        tabs.setCurrentTabIndex(3); // Musical Typing
+        showTab(typing);
         session.engine.play();
     }
     grabKeyboardFocus();

@@ -8,6 +8,8 @@
 #include <atomic>
 
 #include "AssistantView.h"
+#include "LiveLoopsView.h"
+#include "TouchView.h"
 #include "EffectsView.h"
 #include "MixerView.h"
 #include "PianoRoll.h"
@@ -77,6 +79,11 @@ private:
     EffectsView effects{session};
     TypingPanel typing{session};
     AssistantView assistant{session};
+    TouchView touch{session};
+    LiveLoopsView liveLoops{session};
+    bool phoneLayout = false;
+    void setupTabs(bool phone);
+    bool showTab(juce::Component& page);
     juce::TabbedComponent tabs{juce::TabbedButtonBar::TabsAtTop};
 
     std::unique_ptr<juce::FileChooser> chooser;

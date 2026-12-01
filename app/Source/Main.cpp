@@ -39,7 +39,7 @@ public:
             setUsingNativeTitleBar(true);
             setContentOwned(new MainComponent(), true);
             setResizable(true, true);
-            setResizeLimits(960, 600, 8192, 8192);
+            setResizeLimits(360, 560, 8192, 8192); // narrow windows get the phone layout
             centreWithSize(getWidth(), getHeight());
             setVisible(true);
         }
