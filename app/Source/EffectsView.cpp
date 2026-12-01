@@ -11,7 +11,7 @@ constexpr int kCombo = 26;
 constexpr int kFoot = 64;      // footswitch area
 constexpr int kModColumn = 250;
 
-juce::Colour categoryColour(const std::string& category)
+juce::Colour fxCategoryColour(const std::string& category)
 {
     if (category == "Dynamics") return juce::Colour(0xff3aa6a0);
     if (category == "EQ") return juce::Colour(0xff4f8fe0);
@@ -59,6 +59,8 @@ double modulated(const ohm::FxParamInfo& p, double base, double offset)
     return std::clamp(base + offset * (p.max - p.min), static_cast<double>(p.min), static_cast<double>(p.max));
 }
 } // namespace
+
+juce::Colour EffectsView::categoryColour(const std::string& category) { return fxCategoryColour(category); }
 
 juce::Colour EffectsView::modulatorColour(int index)
 {
@@ -158,7 +160,7 @@ public:
                 if (p.isLog()) knob->setSkewFactorFromMidPoint(std::sqrt(static_cast<double>(p.min) * p.max));
                 knob->setTextBoxStyle(juce::Slider::TextBoxBelow, true, kKnob, 16);
                 knob->setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-                knob->setColour(juce::Slider::rotarySliderFillColourId, categoryColour(info->category));
+                knob->setColour(juce::Slider::rotarySliderFillColourId, fxCategoryColour(info->category));
                 const auto param = p;
                 knob->textFromValueFunction = [param](double value) { return formatValue(param, value); };
                 knob->setValue(p.def, juce::dontSendNotification);
@@ -178,6 +180,13 @@ public:
                 knobs.push_back({p.id, theme::utf8(p.name), std::move(knob)});
             }
         }
+        if (info->id == "ircab" || info->id == "convreverb") {
+            irButton = std::make_unique<juce::TextButton>("Load IR File...");
+            irButton->setTooltip("Use your own impulse response (WAV, AIFF or FLAC, up to 10 s). It is saved inside the song.");
+            irButton->setWantsKeyboardFocus(false);
+            irButton->onClick = [this] { view.chooseImpulse(index); };
+            addAndMakeVisible(*irButton);
+        }
         refresh();
     }
 
@@ -194,6 +203,9 @@ public:
         if (!sl || !info) return;
         on = sl->on;
         for (auto& c : combos) c.box->setSelectedId(juce::roundToInt(ohm::fxParam(*sl, c.id)) + 1, juce::dontSendNotification);
+        if (irButton)
+            irButton->setButtonText(sl->file.empty() ? juce::String("Load IR File...")
+                                                     : "IR: " + juce::File(theme::utf8(sl->file)).getFileNameWithoutExtension());
         for (auto& k : knobs) {
             if (!k.knob->isMouseButtonDown()) k.knob->setValue(ohm::fxParam(*sl, k.id), juce::dontSendNotification);
             k.knob->rings.clear();
@@ -219,7 +231,7 @@ public:
     void paint(juce::Graphics& g) override
     {
         if (!info) return;
-        const auto colour = categoryColour(info->category);
+        const auto colour = fxCategoryColour(info->category);
         auto body = getLocalBounds().reduced(4).toFloat();
         g.setGradientFill(juce::ColourGradient(colour.withMultipliedBrightness(0.42f).withMultipliedSaturation(0.8f), 0, body.getY(),
                                                colour.withMultipliedBrightness(0.22f), 0, body.getBottom(), false));
@@ -268,6 +280,7 @@ public:
         auto r = getLocalBounds().reduced(12);
         r.removeFromTop(kHeader - 12);
         for (auto& c : combos) { c.box->setBounds(r.removeFromTop(kCombo - 4)); r.removeFromTop(4); }
+        if (irButton) { irButton->setBounds(r.removeFromTop(kCombo - 4)); r.removeFromTop(4); }
         r.removeFromBottom(kFoot - 12);
         const int n = static_cast<int>(knobs.size());
         if (n == 0) return;
@@ -300,13 +313,16 @@ public:
         m.addItem(2, "Move Left", index > 0);
         m.addItem(3, "Move Right", index + 1 < count);
         m.addItem(4, "Reset to Default");
+        if (irButton) m.addItem(6, "Load IR File...");
         m.addSeparator();
         m.addItem(5, "Remove");
         const std::string target = view.target();
         Session* s = &session;
         const int i = index;
-        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, target, i](int r) {
+        EffectsView* v = &view;
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, v, target, i](int r) {
             if (r == 0) return;
+            if (r == 6) { v->chooseImpulse(i); return; }
             s->edit([&](ohm::Project& pr) {
                 auto* fx = Session::effectsOf(pr, target);
                 if (!fx || i >= static_cast<int>(fx->size())) return;
@@ -396,6 +412,7 @@ private:
     bool on = true;
     std::vector<KnobItem> knobs;
     std::vector<Combo> combos;
+    std::unique_ptr<juce::TextButton> irButton;
 };
 
 // ------------------------------------------------------------------ a modulator
@@ -558,7 +575,7 @@ private:
 
 // ------------------------------------------------------------------ the view
 
-EffectsView::EffectsView(Session& s) : session(s)
+EffectsView::EffectsView(Session& s) : session(s), rig(s, [this] { return target(); }), tuner(s)
 {
     title.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     title.setColour(juce::Label::textColourId, theme::ink);
@@ -589,6 +606,13 @@ EffectsView::EffectsView(Session& s) : session(s)
     };
     clearButton.setTooltip("Remove every effect from this chain");
     for (auto* b : {&addButton, &presetButton, &clearButton}) { b->setWantsKeyboardFocus(false); addAndMakeVisible(*b); }
+    viewButton.setTooltip("Switch between the pedal panels and the rig: stompboxes, amp head and cabinet with cables");
+    viewButton.onClick = [this] { showRig(!rigMode); };
+    tunerButton.setTooltip("Tuner on the audio input: nearest note and the nearest step of the song's scale");
+    tunerButton.onClick = [this] { showTuner(!tuner.isActive()); };
+    for (auto* b : {&viewButton, &tunerButton}) { b->setWantsKeyboardFocus(false); addAndMakeVisible(*b); }
+    addChildComponent(rig);
+    addChildComponent(tuner);
 
     sendLabel.setText("Reverb Send", juce::dontSendNotification);
     sendLabel.setColour(juce::Label::textColourId, theme::mute);
@@ -643,6 +667,37 @@ std::string EffectsView::target() const
     return t >= 0 && t < static_cast<int>(session.project.tracks.size()) ? session.project.tracks[static_cast<size_t>(t)].id : std::string();
 }
 
+void EffectsView::showRig(bool on)
+{
+    rigMode = on;
+    viewButton.setButtonText(on ? "Pedal View" : "Rig View");
+    viewport.setVisible(!on);
+    rig.setVisible(on);
+    resized();
+    repaint();
+}
+
+void EffectsView::showTuner(bool on)
+{
+    tuner.setActive(on);
+    tuner.setVisible(on);
+    tunerButton.setToggleState(on, juce::dontSendNotification);
+    resized();
+}
+
+void EffectsView::chooseImpulse(int slot)
+{
+    const std::string t = target();
+    chooser = std::make_unique<juce::FileChooser>("Load an impulse response", juce::File(), "*.wav;*.aif;*.aiff;*.flac");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this, t, slot](const juce::FileChooser& fc) {
+        const juce::File f = fc.getResult();
+        if (f == juce::File()) return;
+        juce::String error;
+        if (!session.importImpulse(f, t, slot, error))
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Impulse response", error);
+    });
+}
+
 void EffectsView::showMaster(bool m)
 {
     if (master == m) return;
@@ -673,6 +728,7 @@ void EffectsView::changeListenerCallback(juce::ChangeBroadcaster*)
     else refresh();
     if (modulatorSignature() != shownMods) rebuildModulators();
     else for (auto& c : modCards) c->refresh();
+    if (rig.isVisible()) rig.repaint();
 }
 
 void EffectsView::timerCallback()
@@ -776,15 +832,21 @@ void EffectsView::resized()
     presetButton.setBounds(bar.removeFromLeft(80));
     bar.removeFromLeft(6);
     clearButton.setBounds(bar.removeFromLeft(60));
+    bar.removeFromLeft(10);
+    viewButton.setBounds(bar.removeFromLeft(86));
+    bar.removeFromLeft(6);
+    tunerButton.setBounds(bar.removeFromLeft(58));
     bar.removeFromLeft(14);
     if (master) loudness.setBounds(bar.removeFromRight(std::min(380, bar.getWidth() / 2 + 60)));
     else {
-        sendKnob.setBounds(bar.removeFromRight(170));
+        sendKnob.setBounds(bar.removeFromRight(150));
         sendLabel.setBounds(bar.removeFromRight(84));
     }
     title.setBounds(bar);
     r.removeFromTop(6);
+    if (tuner.isVisible()) { tuner.setBounds(r.removeFromTop(64)); r.removeFromTop(6); }
     viewport.setBounds(r);
+    rig.setBounds(r);
     const int h = std::max(200, viewport.getMaximumVisibleHeight());
     int x = 0;
     for (auto& p : pedals) {
@@ -808,7 +870,7 @@ void EffectsView::paint(juce::Graphics& g)
                              modViewport.getBounds().reduced(6), juce::Justification::centredTop, 4);
         }
     }
-    if (!pedals.empty() || !Session::effectsOf(session.project, target())) return;
+    if (rigMode || !pedals.empty() || !Session::effectsOf(session.project, target())) return;
     g.setColour(theme::mute);
     g.setFont(juce::FontOptions(14.0f));
     g.drawFittedText(master ? "No effects on the master yet.\nTry Presets > Master Polish, or add a Limiter."

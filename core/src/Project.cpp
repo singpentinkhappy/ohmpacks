@@ -44,6 +44,7 @@ Json fxToJson(const std::vector<FxSlot>& slots)
         Json pj = Json::object();
         for (const auto& [k, v] : slot.params) pj.set(k, v);
         sj.set("p", std::move(pj));
+        if (!slot.file.empty()) sj.set("file", slot.file);
         if (!slot.mods.empty()) {
             Json mj = Json::array();
             for (const auto& m : slot.mods) {
@@ -68,6 +69,7 @@ std::vector<FxSlot> fxFromJson(const Json& arr)
         slot.type = sj["type"].string("");
         if (slot.type.empty() || slot.type.size() > 40) continue;
         slot.on = sj["on"].boolean(true);
+        slot.file = sj["file"].string("");
         for (const auto& m : sj["p"].members())
             if (m.second.isNumber() && std::isfinite(m.second.number())) slot.params.emplace_back(m.first, m.second.number());
         for (const auto& mj : sj["mods"].items()) {

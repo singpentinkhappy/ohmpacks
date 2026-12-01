@@ -394,6 +394,55 @@ int runSelfTest()
     }
 
     {
+        // Phase 4c: the rig view, a user impulse response saved in the .ohm, and the tuner.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        s.addInstrumentTrack("eguitar");
+        const size_t g = s.project.tracks.size() - 1;
+        EffectsView view(s);
+        view.setSize(1400, 420);
+        view.addEffect("delay");
+        view.showRig(true);
+        view.rigView().layoutNow();
+        check(view.showingRig() && view.rigView().hasAmp() && view.rigView().hasCabinet() && view.rigView().stompboxCount() >= 2,
+              "the rig shows the amp head, the cabinet and the pedals");
+        view.addEffect("ircab");
+        const int slot = static_cast<int>(s.project.tracks[g].effects.size()) - 1;
+        juce::AudioBuffer<float> ir(1, 4800);
+        ir.clear();
+        for (int i = 0; i < 2000; ++i) ir.setSample(0, i, static_cast<float>(std::exp(-i / 300.0) * ((i * 7919) % 13 - 6) / 6.0));
+        const juce::File irFile = dir.getChildFile("my cab.wav");
+        {
+            std::unique_ptr<juce::OutputStream> os = irFile.createOutputStream();
+            juce::WavAudioFormat wavFormat;
+            std::unique_ptr<juce::AudioFormatWriter> w(wavFormat.createWriterFor(os.get(), 48000.0, 1, 24, {}, 0));
+            if (w) { os.release(); w->writeFromAudioSampleBuffer(ir, 0, ir.getNumSamples()); }
+        }
+        check(s.importImpulse(irFile, s.project.tracks[g].id, slot, err), ("import an impulse response " + err).toRawUTF8());
+        const auto& irSlot = s.project.tracks[g].effects[static_cast<size_t>(slot)];
+        check(irSlot.file.rfind("ir/", 0) == 0 && std::fabs(ohm::fxParam(irSlot, "model") - static_cast<double>(ohm::irCabinetModels().size() - 1)) < 0.5,
+              "the IR Cabinet switches to User IR");
+        s.edit([&](ohm::Project& p) { for (int i = 0; i < 8; ++i) p.tracks[g].notes.push_back({i * 0.5, 0.45, i % 5, 0.9, ""}); });
+        const juce::File f = dir.getChildFile("rig.ohm");
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
+        check(s.save(f, err) && r.load(f, err), ("save and open a song with an IR " + err).toRawUTF8());
+        const std::string irName = r.project.tracks.back().effects.back().file;
+        check(!irName.empty() && r.pool.count(irName) == 1, "the impulse response is saved inside the .ohm");
+        const juce::File wav = dir.getChildFile("rig.wav");
+        check(r.exportWav(wav, err) && wav.getSize() > 10000, ("export through the user IR " + err).toRawUTF8());
+        view.showTuner(true);
+        check(view.showingTuner() && s.engine.tunerOn(), "the tuner listens to the input");
+        std::vector<float> a(8192);
+        for (size_t i = 0; i < a.size(); ++i) a[i] = static_cast<float>(0.4 * std::sin(2 * 3.14159265 * 110.0 * static_cast<double>(i) / 48000.0));
+        view.tunerView().feed(a.data(), a.size(), 48000.0);
+        check(view.tunerView().shownNote() == "A2" && std::fabs(view.tunerView().shownHz() - 110.0) < 0.5, "the tuner reads A2 at 110 Hz");
+        view.showTuner(false);
+        check(!s.engine.tunerOn(), "closing the tuner stops listening");
+    }
+
+    {
         // A project saved by the web prototype.
         const juce::File j = dir.getChildFile("proto.ohm.json");
         j.replaceWithText(R"({"format":"ohm","version":1,"bpm":100,"key":0,"scale":"slendro","bars":2,"master":0.8,

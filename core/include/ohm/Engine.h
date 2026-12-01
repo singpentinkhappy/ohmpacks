@@ -122,6 +122,10 @@ public:
     bool hasRecordingStarted() const noexcept { return recordStart_.load() > kNotRecorded; }
     double recordingStartBeat() const noexcept { return recordStart_.load(); } // beat of the first recorded sample
     SampleRing& recordRing() noexcept { return ring_; }
+    // Tuner: while on, the input is copied to tunerRing() (playing or not).
+    void setTuner(bool on) noexcept { tuner_.store(on); }
+    bool tunerOn() const noexcept { return tuner_.load(); }
+    SampleRing& tunerRing() noexcept { return tunerRing_; }
 
     // Live notes (musical typing, piano-roll preview).
     bool noteOn(int track, const Instrument* instrument, double frequency, float velocity, int row, uint32_t tag);
@@ -164,6 +168,8 @@ private:
     const Song* lastSong_ = nullptr;
     SpscQueue<Event, 1024> events_;
     SampleRing ring_;
+    SampleRing tunerRing_{size_t{1} << 15};
+    std::atomic<bool> tuner_{false};
 
     std::atomic<bool> playing_{false}, recording_{false}, metronome_{false};
     std::atomic<double> position_{0.0}, recordStart_{kNotRecorded}, recordFrom_{-1.0e9};

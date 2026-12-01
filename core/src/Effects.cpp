@@ -115,6 +115,12 @@ std::vector<FxInfo> buildCatalog()
     add("utility", "Utility", "Utility", "Gain, pan, phase and mono",
         {num("gain", "Gain", -24, 24, 0, "dB"), num("pan", "Pan", -1, 1, 0), choice("invert", "Phase", {"Normal", "Invert Left", "Invert Right", "Invert Both"}, 0),
          choice("mono", "Mono", {"Off", "On"}, 0)});
+    add("ircab", "IR Cabinet", "Amp", "Speaker cabinet from an impulse response: built-in or your own IR file",
+        {choice("model", "Cabinet", irCabinetModels(), 2), choice("mic", "Mic", {"Close", "Edge", "Room"}, 0),
+         num("lowcut", "Low Cut", 20, 400, 70, "Hz"), num("highcut", "High Cut", 2000, 18000, 9000, "Hz"), num("level", "Level", -24, 12, 0, "dB")});
+    add("convreverb", "Convolution Reverb", "Time", "A real space from an impulse response: rooms, halls or your own IR file",
+        {choice("space", "Space", reverbSpaces(), 1), num("predelay", "Pre-delay", 0, 250, 10, "ms"), num("tone", "Tone", 0, 1, 0.6f),
+         num("width", "Width", 0, 1, 1, "%"), num("mix", "Mix", 0, 1, 0.3f, "%")});
     return c;
 }
 
@@ -863,6 +869,7 @@ std::unique_ptr<FxUnit> makeFxUnit(std::string_view id)
     else if (id == "autopan") u = std::make_unique<Tremolo>(true);
     else if (id == "delay") u = std::make_unique<Delay>();
     else if (id == "reverb") u = std::make_unique<Reverb>();
+    else if (id == "ircab" || id == "convreverb") u = makeIrUnit(id);
     else u = makeMixUnit(id);
     return u;
 }
@@ -880,11 +887,19 @@ std::unique_ptr<FxUnit> makeSendReverb(double sampleRate)
 std::string FxChain::signatureOf(const std::vector<FxSlot>& slots, double sampleRate)
 {
     std::string s = std::to_string(static_cast<long>(sampleRate));
-    for (const auto& slot : slots) if (findFx(slot.type)) s += "|" + slot.type;
+    for (const auto& slot : slots) {
+        if (!findFx(slot.type)) continue;
+        s += "|" + slot.type;
+        // An impulse response is loaded when the chain is built: its choices and file are part of the shape.
+        if (slot.type == "ircab")
+            s += ":" + std::to_string(static_cast<int>(fxParam(slot, "model"))) + ":" + std::to_string(static_cast<int>(fxParam(slot, "mic"))) + ":" + slot.file;
+        else if (slot.type == "convreverb")
+            s += ":" + std::to_string(static_cast<int>(fxParam(slot, "space"))) + ":" + slot.file;
+    }
     return s;
 }
 
-FxChain::FxChain(const std::vector<FxSlot>& slots, double sampleRate) : signature_(signatureOf(slots, sampleRate))
+FxChain::FxChain(const std::vector<FxSlot>& slots, double sampleRate, const AudioPool* pool) : signature_(signatureOf(slots, sampleRate))
 {
     for (const auto& slot : slots) {
         auto u = makeFxUnit(slot.type);
@@ -896,6 +911,7 @@ FxChain::FxChain(const std::vector<FxSlot>& slots, double sampleRate) : signatur
             u->logScale[i] = info->params[i].isLog();
         }
         u->prepare(sampleRate);
+        u->load(slot, pool);
         u->tempo = &tempo_;
         units_.push_back(std::move(u));
     }
@@ -978,11 +994,11 @@ std::shared_ptr<FxChain> FxCache::chainFor(const std::string& trackId, const std
     const std::string sig = FxChain::signatureOf(slots, sampleRate);
     for (auto& [id, chain] : chains)
         if (id == trackId) {
-            if (!chain || chain->signature() != sig) chain = std::make_shared<FxChain>(slots, sampleRate);
+            if (!chain || chain->signature() != sig) chain = std::make_shared<FxChain>(slots, sampleRate, pool);
             chain->update(slots, bpm, modulatorIds);
             return chain;
         }
-    auto chain = std::make_shared<FxChain>(slots, sampleRate);
+    auto chain = std::make_shared<FxChain>(slots, sampleRate, pool);
     chain->update(slots, bpm, modulatorIds);
     chains.emplace_back(trackId, chain);
     return chain;

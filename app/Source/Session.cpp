@@ -552,6 +552,37 @@ bool Session::exportWav(const juce::File& target, juce::String& error)
     return true;
 }
 
+bool Session::importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error)
+{
+    const auto* fx = effectsOf(project, target);
+    if (!fx || slot < 0 || slot >= static_cast<int>(fx->size())) { error = "That effect is gone."; return false; }
+    const std::string type = (*fx)[static_cast<size_t>(slot)].type;
+    if (type != "ircab" && type != "convreverb") { error = "Only IR Cabinet and Convolution Reverb load impulse responses."; return false; }
+    auto d = readAudio(source.createInputStream().release(), error);
+    if (!d) return false;
+    if (d->seconds() > 10.0) { error = "Impulse responses can be at most 10 seconds long."; return false; }
+    const juce::String stem = source.getFileNameWithoutExtension().retainCharacters(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_").substring(0, 40).toLowerCase();
+    std::string name;
+    for (int n = 1;; ++n) {
+        name = ("ir/" + (stem.isEmpty() ? juce::String("ir") : stem) + "-" + juce::String(n) + ".wav").toStdString();
+        if (pool.find(name) == pool.end()) break;
+    }
+    pool[name] = d;
+    edit([&](ohm::Project& p) {
+        auto* chain = effectsOf(p, target);
+        if (!chain || slot >= static_cast<int>(chain->size())) return;
+        auto& s = (*chain)[static_cast<size_t>(slot)];
+        s.file = name;
+        const char* choice = s.type == "ircab" ? "model" : "space";
+        const double user = static_cast<double>((s.type == "ircab" ? ohm::irCabinetModels() : ohm::reverbSpaces()).size() - 1);
+        bool found = false;
+        for (auto& [k, v] : s.params) if (k == choice) { v = user; found = true; }
+        if (!found) s.params.emplace_back(choice, user);
+    });
+    return true;
+}
+
 bool Session::importAudio(const juce::File& source, juce::String& error)
 {
     ohm::Track* t = selectedTrack();
@@ -588,6 +619,9 @@ std::vector<std::string> Session::referencedAudio(const ohm::Project& p)
         }
     for (const auto& d : p.samplers)
         for (const auto& z : d.zones) add(z.file);
+    for (const auto& t : p.tracks) // impulse responses
+        for (const auto& slot : t.effects) add(slot.file);
+    for (const auto& slot : p.masterEffects) add(slot.file);
     return names;
 }
 

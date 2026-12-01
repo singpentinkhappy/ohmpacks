@@ -128,5 +128,6 @@ struct Watch {
 
 // The mixing and mastering effects (MixEffects.cpp); null for other ids.
 std::unique_ptr<FxUnit> makeMixUnit(std::string_view id);
+std::unique_ptr<FxUnit> makeIrUnit(std::string_view id); // IrEffects.cpp
 
 } // namespace ohm::fxdsp

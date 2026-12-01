@@ -49,6 +49,10 @@ its knobs, `amt` a fraction of the knob's range (-1..1), at most 4. New effect i
 `limiter`, `multiband`, `transient`, `deesser`, `tilteq`, `saturation`, `bitcrusher`, `ringmod`,
 `width`, `utility`.
 
+Phase 4c adds `ircab` (IR Cabinet) and `convreverb` (Convolution Reverb). Their slot may have
+`"file": "ir/<name>.wav"`: the user's impulse response, stored in the .ohm zip under that path (next to
+`audio/`), used when the `model` / `space` choice is its last entry, "User IR".
+
 Song level (Phase 4b):
 
 - `"masterFx": [...]`: the master bus chain, same form as a track's `fx`.
