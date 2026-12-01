@@ -6,6 +6,7 @@
 #include "ohm/Engine.h"
 #include "ohm/Capture.h"
 #include "ohm/Cleanup.h"
+#include "ohm/Convolver.h"
 #include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
@@ -14,6 +15,7 @@
 #include "ohm/Json.h"
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
+#include "ohm/Tuner.h"
 #include "ohm/Tuning.h"
 #include "ohm/Vocal.h"
 
@@ -838,7 +840,7 @@ static void testEffects()
 {
     const double sr = 48000.0;
     // Catalog: every effect builds, defaults lie in range, names are plain.
-    CHECK(ohm::fxCatalog().size() == 27);
+    CHECK(ohm::fxCatalog().size() == 29);
     for (const auto& f : ohm::fxCatalog()) {
         CHECK(ohm::makeFxUnit(f.id) != nullptr);
         CHECK(f.params.size() <= static_cast<size_t>(ohm::kMaxFxParams));
@@ -1500,6 +1502,107 @@ static void testEngine()
     e.collectGarbage();
 }
 
+static void testRig()
+{
+    using namespace ohm;
+    const double sr = 48000.0;
+    unsigned seed = 7;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return static_cast<float>((seed >> 8) / 16777216.0 - 0.5); };
+    // Convolver = direct convolution, delayed by its latency, for short and long IRs, any block size.
+    for (size_t len : {size_t{300}, size_t{6000}}) {
+        std::vector<float> ir(len), x(20000), y(x.size());
+        for (auto& v : ir) v = rnd() * 0.2f;
+        for (auto& v : x) v = rnd();
+        Convolver c;
+        c.prepare(ir);
+        for (size_t i = 0; i < x.size(); i += 45) c.process(x.data() + i, y.data() + i, static_cast<int>(std::min<size_t>(45, x.size() - i)));
+        double err = 0;
+        for (size_t t = 15000; t < 15100; ++t) {
+            double ref = 0;
+            for (size_t k = 0; k < len && k + Convolver::latency() <= t; ++k) ref += ir[k] * x[t - Convolver::latency() - k];
+            err = std::max(err, std::fabs(ref - y[t]));
+        }
+        CHECK(err < 1e-4);
+    }
+    // The catalog has the IR effects; the built-in IRs.
+    CHECK(findFx("ircab") && findFx("convreverb"));
+    CHECK(irCabinetModels().back() == "User IR" && reverbSpaces().back() == "User IR");
+    CHECK(cabinetImpulse(2, 0, sr).size() > 2000);
+    std::vector<float> sl, sr2;
+    spaceImpulse(3, sr, sl, sr2); // Cathedral: long, decorrelated channels
+    CHECK(sl.size() > static_cast<size_t>(4 * sr) && sl.size() == sr2.size());
+    double corr = 0;
+    for (size_t i = 0; i < sl.size(); ++i) corr += static_cast<double>(sl[i]) * sr2[i];
+    CHECK(std::fabs(corr) < 0.1);
+    // IR Cabinet sounds like the Cabinet model it captured.
+    auto level = [&](std::vector<FxSlot> slots, const AudioPool* pool, std::vector<float>* tail = nullptr) {
+        FxChain chain(slots, sr, pool);
+        std::vector<float> l(static_cast<size_t>(sr)), r(l.size());
+        unsigned s2 = 3;
+        for (size_t i = 0; i < l.size() / 2; ++i) { s2 = s2 * 1664525u + 1013904223u; l[i] = r[i] = static_cast<float>((s2 >> 8) / 16777216.0 - 0.5); }
+        processOffline(chain, l, r);
+        double e = 0;
+        for (size_t i = 0; i < l.size() / 2; ++i) e += static_cast<double>(l[i]) * l[i];
+        if (tail) tail->assign(l.begin() + static_cast<std::ptrdiff_t>(l.size() / 2), l.end());
+        return 10 * std::log10(e / (l.size() / 2 * (1.0 / 12.0)));
+    };
+    const double cab = level({makeFxSlot("cabinet")}, nullptr), ircab = level({makeFxSlot("ircab")}, nullptr);
+    CHECK(std::fabs(cab - ircab) < 1.5);
+    // Convolution Reverb rings on after the input stops.
+    std::vector<float> tail;
+    FxSlot hall = makeFxSlot("convreverb");
+    for (auto& [k, v] : hall.params) { if (k == "space") v = 2; if (k == "mix") v = 1; }
+    level({hall}, nullptr, &tail);
+    double ring = 0;
+    for (size_t i = 4800; i < 9600; ++i) ring += static_cast<double>(tail[i]) * tail[i];
+    CHECK(ring > 1e-3);
+    // A user IR from the pool: a single delayed spike makes a delay.
+    AudioPool pool;
+    auto spike = std::make_shared<AudioData>();
+    spike->sampleRate = 24000; // resampled to the chain's rate
+    spike->left.assign(2400, 0.0f);
+    spike->left[1200] = 1.0f;
+    pool["ir/spike-1.wav"] = spike;
+    FxSlot user = makeFxSlot("ircab");
+    user.file = "ir/spike-1.wav";
+    for (auto& [k, v] : user.params) { if (k == "model") v = 6; if (k == "lowcut") v = 20; if (k == "highcut") v = 18000; }
+    {
+        FxChain chain({user}, sr, &pool);
+        std::vector<float> l(8000, 0.0f), r(8000, 0.0f);
+        l[100] = r[100] = 1.0f;
+        processOffline(chain, l, r);
+        const auto peak = std::max_element(l.begin(), l.end(), [](float a, float b) { return std::fabs(a) < std::fabs(b); }) - l.begin();
+        CHECK(std::abs(static_cast<int>(peak) - (100 + 2400 + Convolver::latency())) <= 3);
+    }
+    // The IR choice and the file are part of the chain's shape; the file is saved.
+    FxSlot other = user;
+    other.file = "ir/other-1.wav";
+    CHECK(FxChain::signatureOf({user}, sr) != FxChain::signatureOf({other}, sr));
+    FxSlot knob = user;
+    for (auto& [k, v] : knob.params) if (k == "level") v = -6;
+    CHECK(FxChain::signatureOf({user}, sr) == FxChain::signatureOf({knob}, sr));
+    Project p;
+    p.masterEffects = {user};
+    Project q;
+    CHECK(Project::fromJson(p.toJson(), q));
+    CHECK(q.masterEffects.size() == 1 && q.masterEffects[0].file == "ir/spike-1.wav");
+    // Tuner: a low E string, and the nearest step of a scale.
+    std::vector<float> e2(4096);
+    for (size_t i = 0; i < e2.size(); ++i) {
+        const double t = static_cast<double>(i) / sr;
+        e2[i] = static_cast<float>(0.4 * std::sin(2 * 3.14159265 * 82.41 * t) + 0.3 * std::sin(4 * 3.14159265 * 82.41 * t));
+    }
+    double clarity = 0;
+    const double hz = tunerPitch(e2.data(), e2.size(), sr, &clarity);
+    CHECK(std::fabs(hz - 82.41) < 0.2 && clarity > 0.8);
+    const TunerReading rd = readTuner(hz);
+    CHECK(rd.note == "E2" && std::fabs(rd.cents) < 3);
+    std::vector<float> quiet(4096, 0.0f);
+    CHECK(tunerPitch(quiet.data(), quiet.size(), sr) == 0);
+    const TunerReading sharp = readTuner(440.0 * std::pow(2.0, 30.0 / 1200.0), {-100.0, 0.0, 200.0});
+    CHECK(sharp.note == "A4" && sharp.step == 1 && std::fabs(sharp.stepCents - 30.0) < 0.01);
+}
+
 int main()
 {
     testTunings();
@@ -1522,6 +1625,7 @@ int main()
     testCleanup();
     testEffects();
     testMixing();
+    testRig();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

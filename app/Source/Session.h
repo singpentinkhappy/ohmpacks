@@ -142,6 +142,8 @@ public:
     bool recoverAutosave(juce::String& error);
     bool exportWav(const juce::File& target, juce::String& error);
     bool importAudio(const juce::File& source, juce::String& error); // onto the selected audio track at the playhead
+    // An impulse response for an IR Cabinet or Convolution Reverb ("ir/<name>.wav"), saved inside the .ohm.
+    bool importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error);
     juce::String displayName() const;
 
 private:

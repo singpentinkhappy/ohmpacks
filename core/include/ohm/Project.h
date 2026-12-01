@@ -78,6 +78,7 @@ struct FxSlot {
     bool on = true;
     std::vector<std::pair<std::string, double>> params;
     std::vector<FxMod> mods; // at most 4
+    std::string file;        // IR Cabinet / Convolution Reverb: the user's impulse response ("ir/<name>.wav")
 };
 
 // LFO or envelope follower, shared by every effect in the song.

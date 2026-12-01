@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -19,6 +20,8 @@
 namespace ohm {
 
 constexpr int kMaxFxParams = 8;
+struct AudioData; // Engine.h
+using AudioPool = std::map<std::string, std::shared_ptr<const AudioData>>;
 
 struct FxParamInfo {
     std::string id, name;
@@ -73,6 +76,9 @@ public:
     virtual void prepare(double sampleRate) = 0;              // UI thread: allocates
     virtual void process(float* l, float* r, int n) noexcept = 0;
     virtual void reset() noexcept {}
+    // UI thread, after prepare(): effects that need more than knobs (an impulse
+    // response) read the slot's file and choices here. The pool may be null.
+    virtual void load(const FxSlot&, const AudioPool*) {}
 
     std::array<std::atomic<float>, kMaxFxParams> params{};
     std::atomic<bool> enabled{true};
@@ -106,10 +112,19 @@ std::unique_ptr<FxUnit> makeFxUnit(std::string_view id);
 // The shared send reverb: a hall that outputs only the reverb.
 std::unique_ptr<FxUnit> makeSendReverb(double sampleRate);
 
+// Impulse responses. Built-in cabinets are the Cabinet effect's models
+// captured as IRs; spaces are synthesized rooms with generic names.
+const std::vector<std::string>& irCabinetModels(); // the cabinets, then "User IR"
+const std::vector<std::string>& reverbSpaces();    // Small Room ... then "User IR"
+std::vector<float> cabinetImpulse(int model, int mic, double sampleRate);
+void spaceImpulse(int space, double sampleRate, std::vector<float>& left, std::vector<float>& right);
+// A user IR from the pool at the given rate (mono: the channels averaged), peak-safe; empty if missing.
+std::vector<float> poolImpulse(const AudioPool* pool, const std::string& file, double sampleRate, int channel = -1);
+
 // The effects of one track, in order.
 class FxChain {
 public:
-    FxChain(const std::vector<FxSlot>& slots, double sampleRate);
+    FxChain(const std::vector<FxSlot>& slots, double sampleRate, const AudioPool* pool = nullptr);
     // UI thread: new parameter values for the same chain (same effect ids in the same order).
     // modulatorIds: the song's modulators in order, to resolve the slots' routes.
     void update(const std::vector<FxSlot>& slots, double bpm, const std::vector<std::string>& modulatorIds = {});
@@ -128,6 +143,7 @@ private:
 // Chains kept between compiles so that editing never resets an effect.
 struct FxCache {
     double sampleRate = 48000.0;
+    const AudioPool* pool = nullptr; // user impulse responses
     std::vector<std::pair<std::string, std::shared_ptr<FxChain>>> chains; // by track id
     std::shared_ptr<FxChain> chainFor(const std::string& trackId, const std::vector<FxSlot>& slots, double bpm,
                                       const std::vector<std::string>& modulatorIds = {});

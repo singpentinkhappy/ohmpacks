@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 4b (mixing, mastering, modulators, MIDI learn)
+## Status: Phase 4c (hardware-style rig, IR cabinets, convolution reverb, tuner)
 
 What the desktop app does now:
 
@@ -101,6 +101,16 @@ What the desktop app does now:
   click any effect knob > Modulate with; the knob shows a coloured ring with the range and the live
   value. Up to 8 modulators per song.
 - **MIDI learn**: right-click a knob > MIDI Learn, then move a knob or fader on your controller.
+- **Rig View**: the same chain drawn as hardware: stompboxes on a pedalboard, the amp head with
+  chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
+  cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the
+  amp's effects loop. Drag a knob, click a footswitch, click the amp or cabinet badge to change model.
+- **IR Cabinet and Convolution Reverb**: low-latency convolution (64 samples). IR Cabinet has the six
+  cabinets captured as impulse responses, or your own IR file (Load IR File...); Convolution Reverb has
+  Small Room, Studio Room, Concert Hall, Cathedral, Plate, Open Pavilion, Temple Courtyard and Cave, or
+  your own IR. Your IR files are saved inside the .ohm.
+- **Tuner**: Effects > Tuner listens to the audio input and shows the note, a cents needle and the
+  nearest step of the song's scale (so a kacapi can be tuned to Pelog or Slendro).
 - **Amp rig**: Electric Guitar tracks start with a gate, amp, cabinet and room reverb. Amps: Clean
   Amp, Bright Clean Amp, Crunch Amp, Classic Rock Amp, High Gain Amp, Modern High Gain Amp, Bass Amp,
   Acoustic Amp (oversampled tube stages, tone stack, power amp sag, presence). Cabinets: 1x12 and 2x12

@@ -15,7 +15,10 @@ add_library(ohm_core STATIC
     src/Cleanup.cpp
     src/Effects.cpp
     src/MixEffects.cpp
-    src/Loudness.cpp)
+    src/Loudness.cpp
+    src/Convolver.cpp
+    src/IrEffects.cpp
+    src/Tuner.cpp)
 
 target_include_directories(ohm_core PUBLIC include)
 target_compile_features(ohm_core PUBLIC cxx_std_20)

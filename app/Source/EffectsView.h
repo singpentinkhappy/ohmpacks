@@ -6,9 +6,13 @@
 // Presets loads a whole chain, the footswitch bypasses a pedal, right-click a
 // pedal to move or remove it, right-click a knob to modulate it or to MIDI
 // learn it. The Modulators column holds the song's LFOs and envelope
-// followers; a knob being modulated shows a coloured ring.
+// followers; a knob being modulated shows a coloured ring. Rig shows the same
+// chain as hardware (RigView); Tuner opens a tuner strip over the pedals.
+// IR Cabinet and Convolution Reverb pedals load the user's own IR files.
 
+#include "RigView.h"
 #include "Session.h"
+#include "TunerView.h"
 #include "Widgets.h"
 
 #include "ohm/Effects.h"
@@ -31,7 +35,16 @@ public:
     int pedalCount() const { return static_cast<int>(pedals.size()); }
     int modulatorCardCount() const { return static_cast<int>(modCards.size()); }
 
+    void showRig(bool rig);
+    bool showingRig() const { return rigMode; }
+    void showTuner(bool on);
+    bool showingTuner() const { return tuner.isActive(); }
+    RigView& rigView() { return rig; }
+    TunerView& tunerView() { return tuner; }
+    void chooseImpulse(int slot); // file chooser for an IR pedal
+
     static juce::Colour modulatorColour(int index);
+    static juce::Colour categoryColour(const std::string& category);
 
 private:
     class Knob;
@@ -52,6 +65,11 @@ private:
     juce::Label title, loudness;
     juce::TextButton trackButton{"Track"}, masterButton{"Master"};
     juce::TextButton addButton{"+ Add Effect"}, presetButton{"Presets"}, clearButton{"Clear"};
+    juce::TextButton viewButton{"Rig View"}, tunerButton{"Tuner"};
+    bool rigMode = false;
+    RigView rig;
+    TunerView tuner;
+    std::unique_ptr<juce::FileChooser> chooser;
     juce::Slider sendKnob;
     juce::Label sendLabel;
     juce::Viewport viewport;

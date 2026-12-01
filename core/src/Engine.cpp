@@ -73,6 +73,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
     FxCache local;
     FxCache& cache = fxCache ? *fxCache : local;
     cache.sampleRate = sampleRate; // a new rate rebuilds the chains (the rate is in their signature)
+    cache.pool = &pool;            // user impulse responses
     std::vector<std::pair<std::string, std::shared_ptr<FxChain>>> keep; // chains of tracks that still exist
     auto song = std::make_unique<Song>();
     song->bpm = std::clamp(p.bpm, 20.0, 400.0);
@@ -242,6 +243,7 @@ void Engine::resetCursors(const Song& song) noexcept
 
 void Engine::process(float* left, float* right, int n, const float* input) noexcept
 {
+    if (input && tuner_.load(std::memory_order_relaxed)) tunerRing_.write(input, static_cast<size_t>(n));
     const Song* song = songs_.acquire();
     bool reset = song != lastSong_;
     lastSong_ = song;

@@ -16,6 +16,8 @@ target_sources(OHMPACKS PRIVATE
     Source/TypingPanel.cpp
     Source/VocalEditors.cpp
     Source/EffectsView.cpp
+    Source/RigView.cpp
+    Source/TunerView.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
