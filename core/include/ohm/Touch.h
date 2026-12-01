@@ -1,0 +1,61 @@
+#pragma once
+// Touch instruments and Live Loops (JUCE-free, used by the touch layouts).
+//
+// Touch instruments: what a track shows when played with fingers:
+//   Keys     scale-locked keys (only the song's scale steps, so nothing is wrong)
+//   Bars     gamelan, bells, metallophones: one bar per scale step; a bar rings
+//            until a second finger damps it, like a player's hand
+//   Pads     drums and hand drums (kendang, tabla, darbuka): one pad per sound
+//   Strings  guitars and plucked strings: strum a chord from the chord strip
+// The chord strip lists the song's chords (diatonic for 7-note scales, else the
+// steps of the laras), with the notes to play for each one.
+//
+// Live Loops: the song's sections become scenes. Launching a scene loops that
+// section; each track can be switched off per scene (stored in the song as
+// extra["liveloops"], so a phone sketch opens the same on the desktop).
+
+#include "ohm/Project.h"
+
+#include <string>
+#include <vector>
+
+namespace ohm {
+
+enum class TouchKind { Keys, Bars, Pads, Strings };
+
+struct TouchPad {
+    std::string label; // "C4", "5", "Kick", "Dung"
+    int degree = 0;    // scale step (or drum row)
+    bool tonic = false;
+};
+
+struct TouchLayout {
+    TouchKind kind = TouchKind::Keys;
+    std::vector<TouchPad> pads; // low to high (drum rows in kit order)
+    bool ringsUntilDamped = false;
+};
+
+TouchLayout touchLayoutFor(const Project& project, const Track& track, int octaves = 2);
+const char* touchKindName(TouchKind kind) noexcept; // "Keys", "Bars", "Pads", "Strings"
+
+struct TouchChord {
+    std::string name;          // "Am", or a step name for laras
+    int root = 0;              // scale step
+    std::vector<int> degrees;  // a voicing near the middle of the instrument
+};
+std::vector<TouchChord> chordStrip(const Project& project);
+
+// A strum: the chord's notes spread in time (down = low to high). Seconds from the touch.
+struct StrumNote { int degree; double delay; float velocity; };
+std::vector<StrumNote> strum(const TouchChord& chord, bool down, double speed = 0.5, float velocity = 0.8f);
+
+// ---- Live Loops
+int sceneCount(const Project& project); // = sections
+bool sceneTrackOn(const Project& project, int scene, const std::string& trackId);
+void setSceneTrackOn(Project& project, int scene, const std::string& trackId, bool on);
+// Loops the scene's section and mutes the tracks switched off in it. False if no such scene.
+bool launchScene(Project& project, int scene);
+// The scene playing at a beat (from the loop region), -1 when none.
+int playingScene(const Project& project);
+
+} // namespace ohm

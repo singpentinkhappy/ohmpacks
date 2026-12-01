@@ -61,6 +61,11 @@ Song level (Phase 5a):
   `genre`, `mood`, `bpm`, `key`, `scale`, `bars`, `energy`, `complexity`, `swing`, `lead`, `seed`, `var`).
   A track the composer wrote has `"ai": {"role": "bass", "var": 0}`.
 
+Song level (Phase 6a):
+
+- `"liveloops"` (kept as an unknown key by older readers): Live Loops scenes. `"off": {"2": ["t1"]}`
+  lists, per scene (section index), the track ids switched off in it; `"scene"` is the last scene launched.
+
 Song level (Phase 4b):
 
 - `"masterFx": [...]`: the master bus chain, same form as a track's `fx`.

@@ -13,7 +13,7 @@ Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub
 (`OHMPACKS.exe`), macOS (`OHMPACKS-macos.zip`: unzip, then right-click OHMPACKS.app > Open the first
 time, because the app is not notarized) and Linux (`OHMPACKS-linux.tar.gz`).
 
-## Status: Phase 5b (Assistant: commands, autocorrection, mix and master)
+## Status: Phase 6a (Touch Instruments, Live Loops, phone layout)
 
 What the desktop app does now:
 
@@ -128,6 +128,17 @@ What the desktop app does now:
   other. Master Assistant: Tilt EQ, Multiband Compressor and Limiter set for Spotify (-14 LUFS),
   Apple Music (-16), YouTube (-14), TikTok (-13), CD (-10) or Club (-8), with a true-peak ceiling,
   measured on the whole song. Suggestions are listed with tick boxes; Apply Checked is one undo step.
+- **Touch** (tab): the selected track played with fingers or the mouse, in the song's tuning. Keys are
+  scale-locked (slide for a glissando, lower on a key is louder) with a chord strip of the song's chords.
+  Gamelan, bells and metallophones get bars that ring until a second finger damps them (or Damp All);
+  drums and hand drums (kendang, tabla, darbuka) get pads; guitars and plucked strings get the chord's
+  strings to swipe across (down or up strums). Rec Notes writes what you play into the track while the
+  song plays.
+- **Live Loops** (tab): the song's sections are scenes. Tap a scene to loop it; while playing, the change
+  waits for the next bar line. Tap a cell to switch a track off or on in that scene. Stop goes back to the
+  whole song. The scenes are saved in the .ohm.
+- **Phone layout**: windows narrower than 760 px (phones, split view on tablets) get the Sketch layout:
+  transport, tempo and AI Compose on top, and the Touch, Loops, Mixer and Assistant tabs full height.
 - **Rig View**: the same chain drawn as hardware: stompboxes on a pedalboard, the amp head with
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the

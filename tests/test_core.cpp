@@ -17,6 +17,7 @@
 #include "ohm/Json.h"
 #include "ohm/Lockfree.h"
 #include "ohm/Project.h"
+#include "ohm/Touch.h"
 #include "ohm/Tuner.h"
 #include "ohm/Tuning.h"
 #include "ohm/Vocal.h"
@@ -1893,6 +1894,61 @@ static void testAssist()
     }
 }
 
+static void testTouch()
+{
+    using namespace ohm;
+    Project p;
+    p.scale = "major";
+    Track keys;
+    keys.id = "t1";
+    keys.name = "Piano";
+    keys.instrument = "piano";
+    auto k = touchLayoutFor(p, keys);
+    CHECK(k.kind == TouchKind::Keys && k.pads.size() == 15 && k.pads[0].tonic && k.pads[7].tonic && !k.pads[1].tonic && !k.ringsUntilDamped);
+    Track saron = keys;
+    saron.instrument = "saron";
+    p.scale = "slendro";
+    auto b = touchLayoutFor(p, saron);
+    CHECK(b.kind == TouchKind::Bars && b.ringsUntilDamped && b.pads.size() == 6 && b.pads[3].label.find('5') != std::string::npos);
+    Track kendang = keys;
+    kendang.instrument = "kendang";
+    auto d = touchLayoutFor(p, kendang);
+    CHECK(d.kind == TouchKind::Pads && d.pads.size() == instrumentOrDefault("kendang").rows.size() && !d.pads[0].label.empty());
+    Track guitar = keys;
+    guitar.instrument = "aguitar";
+    CHECK(touchLayoutFor(p, guitar).kind == TouchKind::Strings);
+    CHECK(std::string(touchKindName(TouchKind::Bars)) == "Bars");
+
+    p.scale = "major";
+    p.key = 9; // A major
+    auto strip = chordStrip(p);
+    CHECK(strip.size() == 6 && strip[0].name == "A" && strip[1].name == "D" && strip[2].name == "E" && strip[3].name == "F#m");
+    CHECK(strip[0].degrees.size() == 5 && strip[0].degrees.front() == -7 && strip[0].degrees.back() == 7);
+    auto down = strum(strip[0], true, 0.5);
+    auto up = strum(strip[0], false, 0.5);
+    CHECK(down.size() == 5 && down[0].degree == -7 && up[0].degree == 7 && down[4].delay > down[1].delay && near(down[0].delay, 0.0, 1e-12));
+    CHECK(up[0].velocity < down[0].velocity);
+    p.scale = "pelog";
+    CHECK(chordStrip(p).size() == 7);
+
+    // Live Loops.
+    p.tracks = {keys, kendang};
+    p.tracks[1].id = "t2";
+    p.sections = {{"Verse", 0, 16, {}}, {"Chorus", 16, 16, {}}};
+    CHECK(sceneCount(p) == 2 && sceneTrackOn(p, 1, "t2"));
+    setSceneTrackOn(p, 1, "t2", false);
+    setSceneTrackOn(p, 1, "t2", false); // twice is the same
+    CHECK(!sceneTrackOn(p, 1, "t2") && sceneTrackOn(p, 0, "t2") && sceneTrackOn(p, 1, "t1"));
+    CHECK(launchScene(p, 1) && p.loop && near(p.loopStart, 16, 1e-9) && near(p.loopEnd, 32, 1e-9) && p.tracks[1].mute && !p.tracks[0].mute);
+    CHECK(playingScene(p) == 1);
+    CHECK(launchScene(p, 0) && !p.tracks[1].mute && playingScene(p) == 0 && !launchScene(p, 5));
+    // Saved with the song.
+    Project back;
+    CHECK(Project::fromJson(p.toJson(), back) && !sceneTrackOn(back, 1, "t2"));
+    setSceneTrackOn(p, 1, "t2", true);
+    CHECK(sceneTrackOn(p, 1, "t2"));
+}
+
 int main()
 {
     testTunings();
@@ -1918,6 +1974,7 @@ int main()
     testRig();
     testComposer();
     testAssist();
+    testTouch();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

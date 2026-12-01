@@ -4,6 +4,8 @@
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
 #include "AssistantView.h"
+#include "LiveLoopsView.h"
+#include "TouchView.h"
 #include "ComposeView.h"
 #include "EffectsView.h"
 #include "Session.h"
@@ -527,6 +529,65 @@ int runSelfTest()
         const double lufs = ohm::integratedLufs(L, R, 44100.0), tp = ohm::truePeakDb(L, R);
         check(std::fabs(lufs + 14.0) < 1.0 && tp < -0.5,
               ("the master reaches -14 LUFS for Spotify, got " + juce::String(lufs, 1) + " LUFS, " + juce::String(tp, 1) + " dBTP").toRawUTF8());
+    }
+
+    {
+        // Phase 6a: Touch Instruments and Live Loops.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        s.addInstrumentTrack("saron");
+        s.select(static_cast<int>(s.project.tracks.size()) - 1);
+        s.edit([](ohm::Project& p) { p.scale = "slendro"; });
+        TouchView touch(s);
+        touch.setSize(900, 400);
+        check(touch.layout().kind == ohm::TouchKind::Bars && touch.layout().pads.size() == 6, "a saron gets six bars in Slendro");
+        auto tap = [&](juce::Component& c, juce::Point<float> at, bool up, juce::ModifierKeys mods) {
+            auto src = juce::Desktop::getInstance().getMainMouseSource();
+            juce::MouseEvent e(src, at, mods, juce::MouseInputSource::defaultPressure, 0, 0, 0, 0, &c, &c, juce::Time::getCurrentTime(), at,
+                               juce::Time::getCurrentTime(), 1, false);
+            if (up) c.mouseUp(e); else c.mouseDown(e);
+        };
+        tap(touch, touch.padBounds(2).getCentre(), false, {});
+        tap(touch, touch.padBounds(2).getCentre(), true, {});
+        check(touch.ringingCount() == 1, "a struck bar keeps ringing after the finger lifts");
+        tap(touch, touch.padBounds(2).getCentre(), false, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier));
+        tap(touch, touch.padBounds(2).getCentre(), true, {});
+        check(touch.ringingCount() == 0, "damping stops the bar");
+        s.addInstrumentTrack("aguitar");
+        s.edit([](ohm::Project& p) { p.scale = "major"; });
+        const int gtr = static_cast<int>(s.project.tracks.size()) - 1;
+        s.select(gtr);
+        s.dispatchPendingMessages(); // the views hear about it (asynchronous in the app)
+        check(touch.layout().kind == ohm::TouchKind::Strings && touch.chordCount() == 6,
+              ("a guitar gets strings and the chord strip (" + juce::String(ohm::touchKindName(touch.layout().kind)) + ", " + juce::String(touch.chordCount()) +
+               " chords, track " + juce::String(s.selected) + " " + s.project.tracks[static_cast<size_t>(s.selected)].instrument + ")").toRawUTF8());
+        // Rec Notes: a strum while the song plays is written into the track.
+        touch.recordNotes = true;
+        s.engine.play();
+        touch.playChord(0, true);
+        s.engine.stop();
+        check(!s.project.tracks[static_cast<size_t>(gtr)].notes.empty(), "a strum is recorded into the track");
+
+        // Live Loops on a composed song.
+        ComposeView compose(s);
+        compose.setPrompt("pop happy 16 bars");
+        compose.compose();
+        LiveLoopsView loops(s);
+        loops.setSize(900, 400);
+        const std::string drums = s.project.tracks[0].id;
+        loops.toggleCell(2, 0);
+        check(!ohm::sceneTrackOn(s.project, 2, drums), "a cell switches a track off in a scene");
+        loops.launch(2);
+        check(s.engine.isPlaying() && s.project.loop && std::fabs(s.project.loopStart - s.project.sections[2].start) < 1e-9 && s.project.tracks[0].mute,
+              "launching a scene loops its section without the switched-off track");
+        loops.launch(1);
+        check(loops.queuedScene() == 1, "while playing, the next scene waits for the bar line");
+        s.engine.stop();
+        const juce::File f = dir.getChildFile("loops.ohm");
+        auto rOwned = std::make_unique<Session>();
+        Session& r = *rOwned;
+        check(s.save(f, err) && r.load(f, err) && !ohm::sceneTrackOn(r.project, 2, drums), ("Live Loops scenes are saved in the song " + err).toRawUTF8());
     }
 
     {

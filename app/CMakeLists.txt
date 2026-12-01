@@ -17,6 +17,8 @@ target_sources(OHMPACKS PRIVATE
     Source/VocalEditors.cpp
     Source/ComposeView.cpp
     Source/AssistantView.cpp
+    Source/TouchView.cpp
+    Source/LiveLoopsView.cpp
     Source/EffectsView.cpp
     Source/RigView.cpp
     Source/TunerView.cpp
