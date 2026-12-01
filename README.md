@@ -7,7 +7,13 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 5a (AI Compose: whole arrangements from a prompt)
+## Download
+
+Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub): Windows
+(`OHMPACKS.exe`), macOS (`OHMPACKS-macos.zip`: unzip, then right-click OHMPACKS.app > Open the first
+time, because the app is not notarized) and Linux (`OHMPACKS-linux.tar.gz`).
+
+## Status: Phase 5b (Assistant: commands, autocorrection, mix and master)
 
 What the desktop app does now:
 
@@ -111,6 +117,17 @@ What the desktop app does now:
   (drummer, bassist, keys, guitar, hand percussion) follow the chords; repeated sections play the same
   tune. Lock a track (right-click its name) and composing again keeps it (Hybrid). Right-click a section
   to regenerate it, loop it or rename it; right-click a part's name for a new variation.
+- **Assistant** (tab): type what you want in English or Indonesian, e.g. "make the chorus louder",
+  "add a gong on every 4th bar", "ganti tangga nada ke pelog", "tempo 128 lalu bisukan drum",
+  "transpose up 2", "add delay to the lead", "master untuk spotify". Each command is one undo step.
+  Autocorrect on the selected track: Smart Quantize (partial strength, chords move together, notes
+  already close stay put), Humanize, Find Wrong Notes (strong-beat notes a semitone from the chord,
+  with the nearest chord tone as the fix), the chords of every bar, and reharmonization ideas for a
+  section (the accompaniment moves with the new chord). Mix Assistant: renders each part on its own
+  and suggests levels by role, low cuts, compression and EQ or pan moves where two parts cover each
+  other. Master Assistant: Tilt EQ, Multiband Compressor and Limiter set for Spotify (-14 LUFS),
+  Apple Music (-16), YouTube (-14), TikTok (-13), CD (-10) or Club (-8), with a true-peak ceiling,
+  measured on the whole song. Suggestions are listed with tick boxes; Apply Checked is one undo step.
 - **Rig View**: the same chain drawn as hardware: stompboxes on a pedalboard, the amp head with
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the

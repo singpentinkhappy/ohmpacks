@@ -1,4 +1,5 @@
 // Minimal self-contained tests for ohm_core (no framework needed).
+#include "ohm/Assist.h"
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
 #include "ohm/Effects.h"
@@ -1720,6 +1721,178 @@ static void testComposer()
     CHECK(savedRequest(back, saved) && saved.genre == "pop");
 }
 
+static void testAssist()
+{
+    using namespace ohm;
+    // Smart quantize: late notes move most of the way, chords move together, near notes stay.
+    {
+        std::vector<Note> n{{1.10, 0.5, 0, 0.7, ""}, {1.12, 0.5, 2, 0.6, ""}, {2.01, 0.5, 4, 0.9, ""}};
+        QuantizeOptions o;
+        o.grid = 0.25;
+        o.strength = 0.5;
+        const auto q = smartQuantize(n, o);
+        CHECK(near(q[0].start, 1.05, 1e-9) && near(q[1].start, 1.07, 1e-9)); // half way, spread kept
+        CHECK(near(q[2].start, 2.01, 1e-9));                                  // inside the keep window
+        CHECK(near(q[0].velocity, 0.7, 1e-12) && q[1].degree == 2);
+        o.strength = 1.0;
+        o.keep = 0;
+        CHECK(near(smartQuantize(n, o)[2].start, 2.0, 1e-9));
+        const auto h = humanize(q, 1.0, 7);
+        bool moved = false;
+        for (size_t i = 0; i < h.size(); ++i) {
+            CHECK(std::fabs(h[i].start - q[i].start) <= 0.026 && h[i].velocity > 0 && h[i].velocity <= 1);
+            moved = moved || std::fabs(h[i].start - q[i].start) > 1e-6;
+        }
+        CHECK(moved);
+    }
+    // Chords and wrong notes in C major.
+    Project p;
+    p.bars = 2;
+    p.scale = "major";
+    Track keys;
+    keys.id = "t1";
+    keys.name = "Piano";
+    keys.instrument = "piano";
+    for (int d : {0, 2, 4}) keys.notes.push_back({0, 4, d, 0.8, ""});  // C E G
+    for (int d : {3, 5, 7}) keys.notes.push_back({4, 4, d, 0.8, ""});  // F A C
+    Track lead = keys;
+    lead.id = "t2";
+    lead.name = "Lead";
+    lead.instrument = "lead";
+    lead.notes = {{0, 1, 7, 0.8, ""}, {1, 1, 10, 0.8, ""}, {1.5, 0.25, 8, 0.8, ""}, {4, 2, 9, 0.8, ""}};
+    p.tracks = {keys, lead};
+    auto ch = detectChords(p);
+    CHECK(ch.size() == 2 && ch[0].root == 0 && ch[0].name == "C" && ch[1].root == 3 && ch[1].name == "F");
+    // F (degree 10 = F5) on beat 2 over C clashes with E; the D passing note is fine; B over F...
+    auto wrong = findWrongNotes(p, 1);
+    CHECK(wrong.size() == 1 && wrong[0].note == 1 && wrong[0].suggestion == 9);
+    CHECK(fixWrongNotes(p, 1) == 1 && p.tracks[1].notes[1].degree == 9 && findWrongNotes(p, 1).empty());
+    CHECK(findWrongNotes(p, 0).empty());
+    CHECK(chordName(p, 5) == "Am" && chordName(p, 6) == "Bdim");
+    // Reharmonization with sections.
+    p.sections = {{"Verse", 0, 8, {0, 3}}};
+    auto rh = reharmonize(p, 0);
+    CHECK(rh.size() == 2 && rh[0].to == 5 && rh[1].to == 1);
+    applyReharm(p, rh[0]);
+    CHECK(p.sections[0].chords[0] == 5 && p.tracks[0].notes[0].degree == -2); // C E G -> A C E
+    // Gamelan laras are not judged by Western chords.
+    Project g = p;
+    g.scale = "pelog";
+    CHECK(findWrongNotes(g, 1).empty() && reharmonize(g, 0).empty());
+
+    // Scale change keeps pitches when the notes per octave differ.
+    {
+        Project s = p;
+        s.tracks[0].notes = {{0, 1, 0, 0.8, ""}, {1, 1, 4, 0.8, ""}, {2, 1, 7, 0.8, ""}}; // C G C'
+        CHECK(changeScale(s, "penta") && s.scale == "penta");
+        CHECK(s.tracks[0].notes[0].degree == 0 && s.tracks[0].notes[1].degree == 3 && s.tracks[0].notes[2].degree == 5);
+        CHECK(!changeScale(s, "nope"));
+    }
+
+    // Mix assistant: roles, a too-loud pad, low cuts, applying.
+    {
+        Project m;
+        m.bars = 2;
+        Track bass;
+        bass.id = "b";
+        bass.name = "Bass";
+        bass.instrument = "bass";
+        for (int i = 0; i < 8; ++i) bass.notes.push_back({i * 1.0, 0.9, 0, 0.8, ""});
+        Track pad;
+        pad.id = "p";
+        pad.name = "Pad";
+        pad.instrument = "pad";
+        pad.volume = 1.6;
+        for (int d : {0, 2, 4}) pad.notes.push_back({0, 8, d, 0.9, ""});
+        Track ld;
+        ld.id = "l";
+        ld.name = "Lead";
+        ld.instrument = "lead";
+        for (int i = 0; i < 8; ++i) ld.notes.push_back({i * 1.0, 0.9, 7 + (i % 3), 0.8, ""});
+        m.tracks = {bass, pad, ld};
+        CHECK(mixRole(m, m.tracks[0]) == "bass" && mixRole(m, m.tracks[1]) == "pad" && mixRole(m, m.tracks[2]) == "lead");
+        auto rep = mixSuggestions(m, {}, nullptr, 4.0);
+        CHECK(rep.loudness.size() == 3);
+        bool padDown = false, lowcut = false;
+        for (const auto& a : rep.advice) {
+            if (a.track == "p" && a.kind == "gain" && a.value < 1.6) padDown = true;
+            if (a.track == "l" && a.kind == "lowcut" && a.value >= 150) lowcut = true;
+            CHECK(!(a.track == "b" && a.kind == "lowcut"));
+        }
+        CHECK(padDown && lowcut);
+        CHECK(applyMixAdvice(m, rep.advice) == static_cast<int>(rep.advice.size()));
+        CHECK(m.tracks[1].volume < 1.6 && !m.tracks[2].effects.empty() && m.tracks[2].effects.front().type == "eq");
+
+        // Master assistant: reaches the target within half a LU, under the true-peak ceiling.
+        m.bars = 4;
+        for (auto& t : m.tracks) {
+            auto more = t.notes;
+            for (auto n : more) { n.start += 8; t.notes.push_back(n); }
+        }
+        auto res = masterFor(m, "spotify");
+        CHECK(res.ok && std::fabs(res.lufsAfter + 14.0) < 0.5 && res.truePeakAfter <= -0.9);
+        CHECK(m.masterEffects.size() >= 3 && m.masterEffects.back().type == "limiter");
+        {
+            // What the song plays at, master fader included.
+            std::vector<float> fl, fr;
+            Engine::renderOffline(compileSong(m, {}, nullptr, nullptr, 44100.0), 44100.0, m.lengthInBeats() * 60.0 / m.bpm + 1.5, fl, fr);
+            CHECK(near(m.masterVolume, 1.0, 1e-12) && std::fabs(integratedLufs(fl, fr, 44100.0) + 14.0) < 0.6 && truePeakDb(fl, fr) < -0.8);
+        }
+        Project quiet = m;
+        quiet.masterEffects.clear();
+        auto apple = masterFor(quiet, "apple", {}, nullptr, false);
+        CHECK(apple.ok && std::fabs(apple.lufsAfter + 16.0) < 0.5 && quiet.masterEffects.empty());
+        CHECK(findMasterTarget("club") && !findMasterTarget("radio"));
+        std::vector<float> l(4800, 0.0f), r(4800, 0.0f);
+        for (size_t i = 0; i < l.size(); ++i) l[i] = r[i] = 0.5f * static_cast<float>(std::sin(2 * 3.14159265 * 11025.0 * i / 44100.0 + 0.785398));
+        CHECK(truePeakDb(l, r) > 20.0 * std::log10(0.5 * 0.7071) + 2.0); // inter-sample peaks found
+    }
+
+    // Commands, in English and Indonesian.
+    {
+        Project c;
+        ComposeRequest req;
+        req.genre = "pop";
+        req.bars = 16;
+        applyComposition(c, req);
+        const double bpm = c.bpm;
+        CHECK(runCommand(c, "tempo 128").ok && near(c.bpm, 128, 1e-9));
+        CHECK(runCommand(c, "lebih cepat").ok && c.bpm > 128);
+        c.bpm = bpm;
+        int chorus = -1;
+        for (size_t i = 0; i < c.sections.size(); ++i)
+            if (c.sections[i].name == "Chorus") { chorus = static_cast<int>(i); break; }
+        CHECK(chorus >= 0);
+        auto velAt = [&](double beat) {
+            double v = 0;
+            for (const auto& t : c.tracks)
+                for (const auto& n : t.notes)
+                    if (std::fabs(n.start - beat) < 1e-9) v += n.velocity;
+            return v;
+        };
+        const double before = velAt(c.sections[static_cast<size_t>(chorus)].start);
+        CHECK(runCommand(c, "reff lebih pelan").ok && velAt(c.sections[static_cast<size_t>(chorus)].start) < before - 0.1);
+        CHECK(runCommand(c, "mute the drums").ok);
+        bool drumsMuted = false;
+        for (const auto& t : c.tracks)
+            if (t.name == "Drums") drumsMuted = t.mute;
+        CHECK(drumsMuted);
+        CHECK(runCommand(c, "unmute all").ok);
+        const size_t tracks = c.tracks.size();
+        auto r = runCommand(c, "add a gong on every 4th bar");
+        CHECK(r.ok && c.tracks.size() == tracks + 1 && c.tracks.back().instrument == "gong" && c.tracks.back().notes.size() == 4);
+        CHECK(near(c.tracks.back().notes[1].start, 28.0, 1e-9));
+        CHECK(runCommand(c, "ganti tangga nada ke slendro").ok && c.scale == "slendro");
+        CHECK(runCommand(c, "change the scale to major; transpose up 2").ok && c.scale == "major" && c.key == 2);
+        CHECK(runCommand(c, "ganti kunci ke A minor").ok && c.key == 9 && c.scale == "minor");
+        const size_t fx = c.tracks[0].effects.size();
+        CHECK(runCommand(c, "add delay to the drums").ok && c.tracks[0].effects.size() == fx + 1 && c.tracks[0].effects.back().type == "delay");
+        CHECK(runCommand(c, "loop the chorus").ok && c.loop);
+        CHECK(!runCommand(c, "make the drop louder").ok);
+        CHECK(!runCommand(c, "blah blah").ok && !commandExamples().empty());
+    }
+}
+
 int main()
 {
     testTunings();
@@ -1744,6 +1917,7 @@ int main()
     testMixing();
     testRig();
     testComposer();
+    testAssist();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

@@ -48,6 +48,7 @@ public:
     // The instrument a track plays (library instrument or one of the song's samplers).
     const ohm::Instrument& instrumentFor(const ohm::Track& t) const { return ohm::trackInstrument(t, &custom); }
     const ohm::Instrument& instrumentFor(const std::string& instrumentId) const;
+    const ohm::CustomInstruments& customInstruments() const { return custom; }
     // Makes a sampler instrument from audio files (root notes and velocity layers are
     // read from the file names, e.g. "Gong C3 ff.wav") and adds a track playing it.
     bool createSampler(const juce::Array<juce::File>& files, juce::String& error);
