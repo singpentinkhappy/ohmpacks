@@ -6,6 +6,7 @@
 #include "ohm/Cleanup.h"
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
+#include "ohm/Interop.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
 #include "ohm/Takes.h"
@@ -575,11 +576,14 @@ juce::String Session::exportExtension(const ExportOptions& o)
     case ExportKind::Mixdown: return "." + (o.format == "aiff" ? juce::String("aif") : o.format);
     case ExportKind::Midi: return ".mid";
     case ExportKind::Kepatihan: return ".txt";
+    case ExportKind::MusicXml: return ".musicxml";
     case ExportKind::Stems:
     case ExportKind::GarageBand: return {};
     }
     return {};
 }
+
+bool Session::hasScore() const { return !ohm::musicXml(project).empty(); }
 
 bool Session::hasKepatihan() const
 {
@@ -614,6 +618,13 @@ bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce:
         mo.type0 = o.midiOneTrack;
         const auto bytes = ohm::midiFile(project, mo, &custom);
         if (!writeBytes(target, bytes.data(), bytes.size(), error)) return false;
+        note(target);
+        return true;
+    }
+    case ExportKind::MusicXml: {
+        const std::string xml = ohm::musicXml(project);
+        if (xml.empty()) { error = "There are no melodic tracks with notes for a score (drums are left out)."; return false; }
+        if (!writeBytes(target, xml.data(), xml.size(), error)) return false;
         note(target);
         return true;
     }
@@ -738,6 +749,76 @@ bool Session::importImpulse(const juce::File& source, const std::string& target,
         for (auto& [k, v] : s.params) if (k == choice) { v = user; found = true; }
         if (!found) s.params.emplace_back(choice, user);
     });
+    return true;
+}
+
+bool Session::importMidi(const juce::File& source, juce::String& error, juce::String* report)
+{
+    juce::MemoryBlock mb;
+    if (!source.loadFileAsData(mb)) { error = "Could not read " + source.getFullPathName(); return false; }
+    const auto* bytes = static_cast<const uint8_t*>(mb.getData());
+    const std::vector<uint8_t> data(bytes, bytes + mb.getSize());
+    ohm::MidiImport im;
+    std::string why;
+    if (!ohm::readMidiFile(data, project, im, why)) { error = theme::utf8(why); return false; }
+    const int room = ohm::Engine::kMaxTracks - static_cast<int>(project.tracks.size());
+    if (room <= 0) { error = "The song already has the most tracks OHMPACKS plays."; return false; }
+    if (static_cast<int>(im.tracks.size()) > room) im.tracks.resize(static_cast<size_t>(room));
+    bool empty = true;
+    for (const auto& t : project.tracks) empty = empty && t.notes.empty() && t.clips.empty();
+    const size_t first = project.tracks.size();
+    edit([&](ohm::Project& p) {
+        ohm::applyMidiImport(p, im, empty);
+        for (size_t i = first; i < p.tracks.size(); ++i) {
+            const auto& inst = instrumentFor(p.tracks[i].instrument);
+            p.tracks[i].ampRig = inst.ampRig;
+            p.tracks[i].effects = ohm::defaultChainFor(inst);
+        }
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+    if (report)
+        *report = juce::String(im.tracks.size()) + (im.tracks.size() == 1 ? " track, " : " tracks, ") + juce::String(im.notes) + " notes" +
+                  (empty && im.bpm > 0 ? ", " + juce::String(im.bpm, 0) + " BPM" : juce::String()) +
+                  (im.skipped > 0 ? " (" + juce::String(im.skipped) + " drum notes with no matching sound left out)" : juce::String());
+    return true;
+}
+
+bool Session::importAudioTracks(const juce::Array<juce::File>& sources, juce::String& error)
+{
+    struct In { std::string name, file; double beats; };
+    std::vector<In> ins;
+    for (const auto& f : sources) {
+        if (static_cast<int>(project.tracks.size() + ins.size()) >= ohm::Engine::kMaxTracks) break;
+        juce::String why;
+        auto d = readAudio(f.createInputStream().release(), why);
+        if (!d) { error = f.getFileName() + ": " + why; return false; }
+        const std::string key = uniqueAudioName(f.getFileNameWithoutExtension().retainCharacters(
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_").substring(0, 40).toLowerCase());
+        pool[key] = d;
+        // "03 Saron.wav" -> "Saron"
+        juce::String name = f.getFileNameWithoutExtension().replaceCharacter('-', ' ').replaceCharacter('_', ' ').trim();
+        if (name.initialSectionContainingOnly("0123456789").isNotEmpty()) name = name.fromFirstOccurrenceOf(" ", false, false).trim();
+        ins.push_back({(name.isEmpty() ? f.getFileNameWithoutExtension() : name).toStdString(), key, d->seconds() * project.bpm / 60.0});
+    }
+    if (ins.empty()) { error = "No audio files to import."; return false; }
+    edit([&](ohm::Project& p) {
+        for (const auto& in : ins) {
+            ohm::Track t;
+            t.kind = ohm::Track::Kind::Audio;
+            t.id = p.newTrackId();
+            t.name = in.name;
+            t.instrument = "audio";
+            t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+            ohm::AudioClip c;
+            c.file = in.file;
+            c.start = 0;
+            c.length = in.beats;
+            t.clips.push_back(c);
+            p.tracks.push_back(std::move(t));
+            p.bars = std::max(p.bars, static_cast<int>(std::ceil(in.beats / 4.0)));
+        }
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
     return true;
 }
 

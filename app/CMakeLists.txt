@@ -3,6 +3,8 @@ juce_add_gui_app(OHMPACKS
     COMPANY_NAME "OHMPACKS"
     BUNDLE_ID "com.ohmpacks.studio"
     VERSION ${PROJECT_VERSION}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Resources/icon.png"
+    DOCUMENT_EXTENSIONS ohm
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "OHMPACKS uses the microphone to record vocals and instruments.")
 

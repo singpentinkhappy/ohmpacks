@@ -252,6 +252,9 @@ void MainComponent::showFileMenu()
     m.addItem(4, "Save As...");
     m.addSeparator();
     m.addItem(5, "Import Audio onto Selected Track...", t && t->kind == ohm::Track::Kind::Audio);
+    m.addItem(7, "Import Audio as New Tracks (stems)...");
+    m.addItem(8, "Import MIDI...");
+    m.addSeparator();
     m.addItem(6, "Export...");
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
         switch (r) {
@@ -261,6 +264,8 @@ void MainComponent::showFileMenu()
             case 4: saveProject(true); break;
             case 5: importAudio(); break;
             case 6: exportAudio(); break;
+            case 7: importStems(); break;
+            case 8: importMidi(); break;
             default: break;
         }
     });
@@ -567,6 +572,60 @@ void MainComponent::importAudio()
         juce::String err;
         if (!session.importAudio(f, err)) showError("Could not import " + f.getFileName(), err);
     });
+}
+
+void MainComponent::importMidi()
+{
+    chooser = std::make_unique<juce::FileChooser>("Import MIDI", juce::File(), "*.mid;*.midi;*.smf");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
+        const auto f = fc.getResult();
+        if (f == juce::File()) return;
+        juce::String err, report;
+        if (!session.importMidi(f, err, &report)) showError("Could not import " + f.getFileName(), err);
+    });
+}
+
+bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
+{
+    for (const auto& f : files)
+        if (juce::File(f).hasFileExtension("mid;midi;smf;wav;aif;aiff;flac;ogg;ohm")) return true;
+    return false;
+}
+
+void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
+{
+    juce::Array<juce::File> audio;
+    juce::String errors;
+    for (const auto& path : paths) {
+        const juce::File f(path);
+        juce::String err;
+        if (f.hasFileExtension("mid;midi;smf")) {
+            if (!session.importMidi(f, err)) errors << f.getFileName() << ": " << err << "\n";
+        } else if (f.hasFileExtension("wav;aif;aiff;flac;ogg")) {
+            audio.add(f);
+        } else if (f.hasFileExtension("ohm") && paths.size() == 1) {
+            confirmDiscard([this, f](bool ok) {
+                juce::String why;
+                if (ok && !session.load(f, why)) showError("Could not open " + f.getFileName(), why);
+            });
+        }
+    }
+    juce::String err;
+    if (!audio.isEmpty() && !session.importAudioTracks(audio, err)) errors << err << "\n";
+    if (errors.isNotEmpty()) showError("Could not import", errors.trim());
+}
+
+void MainComponent::importStems()
+{
+    chooser = std::make_unique<juce::FileChooser>("Import audio as new tracks", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles |
+                             juce::FileBrowserComponent::canSelectMultipleItems,
+                         [this](const juce::FileChooser& fc) {
+                             const auto files = fc.getResults();
+                             if (files.isEmpty()) return;
+                             juce::String err;
+                             if (!session.importAudioTracks(files, err)) showError("Could not import", err);
+                         });
 }
 
 void MainComponent::showAudioSettings()

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OHMPACKS
+Comment=Make music with instruments and scales from everywhere
+Exec=OHMPACKS %f
+Icon=ohmpacks
+Categories=AudioVideo;Audio;Music;
+MimeType=application/x-ohmpacks;
+Terminal=false

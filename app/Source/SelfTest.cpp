@@ -13,6 +13,7 @@
 #include "VocalEditors.h"
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
+#include "ohm/Instruments.h"
 #include "ohm/Loudness.h"
 #include "ohm/Takes.h"
 #include "ohm/Vocal.h"
@@ -516,8 +517,13 @@ int runSelfTest()
         int lead = -1;
         for (size_t i = 0; i < s.project.tracks.size(); ++i) if (ohm::trackRole(s.project.tracks[i]) == "lead") lead = static_cast<int>(i);
         s.select(lead);
-        s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(lead)].notes.push_back({0, 2, 3, 0.8, ""}); }); // F over C
-        view.findWrongNotes();
+        // A long note outside the chord at bar 1 (the composed song's first chord changes with its seed).
+        for (int d : {3, 1, 5, 6, 2, 4, 0}) {
+            s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(lead)].notes.push_back({0, 2, d, 0.8, ""}); });
+            view.findWrongNotes();
+            if (view.suggestionCount() >= 1) break;
+            s.undo();
+        }
         check(view.suggestionCount() >= 1, "the clashing note is found");
         check(view.applyChecked() >= 1 && view.suggestionCount() == 0, "fixing it leaves no clashes");
         view.suggestReharm(1);
@@ -697,6 +703,51 @@ int runSelfTest()
             view.setKind(Session::ExportKind::Midi);
             check(view.options().kind == Session::ExportKind::Midi, "the export dialog picks what to export");
         }
+    }
+
+    {
+        // Phase 7b: MIDI import, stems back in as audio tracks, MusicXML.
+        auto sOwned = std::make_unique<Session>();
+        Session& s = *sOwned;
+        Session::ExportOptions o;
+        o.kind = Session::ExportKind::Midi;
+        const juce::File mid = dir.getChildFile("round.mid");
+        check(s.exportSong(mid, o, err), ("MIDI for the round trip " + err).toRawUTF8());
+        auto rOwned = std::make_unique<Session>();
+        Session& r = *rOwned;
+        r.edit([](ohm::Project& p) { p.tracks.clear(); p.bpm = 140; });
+        juce::String report;
+        const bool ok = r.importMidi(mid, err, &report);
+        bool same = ok && r.project.tracks.size() == s.project.tracks.size() && std::fabs(r.project.bpm - s.project.bpm) < 0.01;
+        for (size_t i = 0; same && i < s.project.tracks.size(); ++i) {
+            const auto& a = s.project.tracks[i].notes;
+            const auto& b = r.project.tracks[i].notes;
+            same = a.size() == b.size();
+            if (!ohm::instrumentOrDefault(s.project.tracks[i].instrument).isDrum())
+                for (size_t k = 0; same && k < a.size(); ++k) same = a[k].degree == b[k].degree && std::fabs(a[k].start - b[k].start) < 1e-3;
+        }
+        check(same, ("MIDI import brings the gamelan song back on the same pelog steps: " + report + " " + err).toRawUTF8());
+        r.undo();
+        check(r.project.tracks.empty(), "MIDI import is one undo step");
+
+        o = {};
+        o.kind = Session::ExportKind::Stems;
+        juce::Array<juce::File> stems;
+        const juce::File folder = dir.getChildFile("stems7b");
+        s.exportSong(folder, o, err, &stems);
+        r.edit([](ohm::Project& p) { p.tracks.clear(); });
+        check(r.importAudioTracks(stems, err) && static_cast<int>(r.project.tracks.size()) == stems.size() &&
+                  r.project.tracks[0].kind == ohm::Track::Kind::Audio && r.project.tracks[0].name == s.project.tracks[0].name &&
+                  r.project.tracks[0].clips.size() == 1 && std::fabs(r.project.tracks[0].clips[0].start) < 1e-9,
+              ("stems come back as audio tracks at bar 1, named after the track " + err).toRawUTF8());
+
+        o = {};
+        o.kind = Session::ExportKind::MusicXml;
+        const juce::File xml = dir.getChildFile("score.musicxml");
+        std::unique_ptr<juce::XmlElement> doc;
+        if (s.hasScore() && s.exportSong(xml, o, err)) doc = juce::XmlDocument::parse(xml);
+        check(doc && doc->hasTagName("score-partwise") && doc->getChildByName("part") != nullptr, ("MusicXML score parses " + err).toRawUTF8());
+        check(Session::exportExtension(o) == ".musicxml", "MusicXML file extension");
     }
 
     {

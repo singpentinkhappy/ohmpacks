@@ -9,11 +9,15 @@ The browser prototype (v0.2) that shows the full product idea lives in `prototyp
 
 ## Download
 
-Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub): Windows
-(`OHMPACKS.exe`), macOS (`OHMPACKS-macos.zip`: unzip, then right-click OHMPACKS.app > Open the first
-time, because the app is not notarized) and Linux (`OHMPACKS-linux.tar.gz`).
+Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub), and a `v*` tag
+publishes the same files on the Releases page:
 
-## Status: Phase 7a (Export)
+- Windows: `OHMPACKS-windows-setup.exe` (installer, opens `.ohm` songs) or the plain `OHMPACKS.exe`.
+- macOS: `OHMPACKS-macos.dmg` (drag to Applications) or `OHMPACKS-macos.zip`. The app is not notarized
+  yet, so right-click OHMPACKS.app > Open the first time.
+- Linux: `OHMPACKS-linux-x86_64.AppImage` (chmod +x, then run) or `OHMPACKS-linux.tar.gz`.
+
+## Status: Phase 7b (Import, score, installers)
 
 What the desktop app does now:
 
@@ -158,6 +162,10 @@ What the desktop app does now:
 - **Autosave**: unsaved work is copied every minute; after a crash, OHMPACKS offers to recover it.
 - **Files**: save/open `.ohm` (zip with `project.json` and the recorded audio), open the web
   prototype's `*.ohm.json`.
+- **Import**: File > Import MIDI (type 0/1; notes snapped to the song's scale, pitch bends read so a
+  pelog part comes back on its own steps; tracks named like an OHMPACKS instrument get it back) and
+  File > Import Audio as New Tracks (stems from GarageBand or any DAW, each on its own track at bar 1).
+  Files can also be dropped on the window, and `.ohm` songs open with a double-click once installed.
 - **Export** (File > Export...):
   - Song mixdown as WAV, AIFF, FLAC or OGG Vorbis; 16, 24 or 32-bit float; 44.1 to 192 kHz; TPDF
     dither; optional loudness target (Spotify -14, Apple Music -16, YouTube, TikTok, CD, Club) with
@@ -168,6 +176,8 @@ What the desktop app does now:
   - Export for GarageBand: a folder with Stems/, MIDI/, Mix.wav and a README with the tempo, key and
     steps. (A native .band project is a closed format; this package is the reliable route.)
   - Kepatihan notation for gamelan songs: gatra of 4 beats, gong in ( ), kenong with ^.
+  - Score: MusicXML for MuseScore, Sibelius, Dorico and Finale (key, tempo, sections, lyrics, ties;
+    pelog and maqam steps keep their cents as a decimal alteration).
   - MP3 is not in this release (it needs an encoder licence check); use OGG or FLAC.
 
 Code layout:

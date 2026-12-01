@@ -21,10 +21,15 @@
 class MainComponent final : public juce::AudioAppComponent,
                             private juce::Timer,
                             private juce::MidiInputCallback,
-                            private juce::ChangeListener {
+                            private juce::ChangeListener,
+                            public juce::FileDragAndDropTarget {
 public:
     MainComponent();
     ~MainComponent() override;
+    // Drop .mid files (new instrument tracks), audio files (new audio tracks) or a .ohm song.
+    bool isInterestedInFileDrag(const juce::StringArray& files) override;
+    void filesDropped(const juce::StringArray& files, int x, int y) override;
+    void openFile(const juce::File& file) { filesDropped(juce::StringArray(file.getFullPathName()), 0, 0); }
 
     // Audio thread.
     void prepareToPlay(int samplesPerBlockExpected, double sampleRate) override;
@@ -55,6 +60,8 @@ private:
     void openProject();
     void saveProject(bool saveAs, std::function<void(bool)> then = {});
     void exportAudio();
+    void importMidi();
+    void importStems();
     void importAudio();
     void showAudioSettings();
     void showFileMenu();

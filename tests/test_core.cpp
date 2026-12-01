@@ -6,6 +6,7 @@
 #include "ohm/Loudness.h"
 #include "ohm/Engine.h"
 #include "ohm/Export.h"
+#include "ohm/Interop.h"
 #include "ohm/Capture.h"
 #include "ohm/Composer.h"
 #include "ohm/Cleanup.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <set>
 #include <string>
@@ -2081,6 +2083,99 @@ static void testExport()
     CHECK(readme.find("120.00 BPM") != std::string::npos && readme.find("Verse") != std::string::npos && readme.find("Stems/Piano.wav") != std::string::npos);
 }
 
+static void testInterop()
+{
+    using namespace ohm;
+    Project p;
+    p.title = "Round Trip";
+    p.bpm = 96;
+    p.bars = 2;
+    p.scale = "major";
+    p.key = 2; // D major
+    Track piano;
+    piano.id = "t1";
+    piano.name = "Piano";
+    piano.instrument = "piano";
+    piano.notes = {{0, 1, 0, 0.8, "la"}, {1, 0.5, 2, 0.6, {}}, {1.5, 2.5, 4, 0.7, {}}, {4, 1, 7, 0.8, {}}, {4, 1, 9, 0.8, {}}};
+    Track drums;
+    drums.id = "t2";
+    drums.name = "Drums";
+    drums.instrument = "drums";
+    drums.notes = {{0, 0.25, 0, 0.9, {}}, {1, 0.25, 1, 0.9, {}}, {2, 0.25, 2, 0.9, {}}};
+    p.tracks = {piano, drums};
+    p.sections = {{"Intro", 0, 4, {}}, {"Verse", 4, 4, {}}};
+
+    MidiImport im;
+    std::string err;
+    CHECK(readMidiFile(midiFile(p), p, im, err));
+    CHECK(im.tracks.size() == 2 && near(im.bpm, 96, 0.01) && im.bars == 2 && im.notes == 8 && im.skipped == 0 && im.title == "Round Trip");
+    CHECK(im.sections.size() == 2 && im.sections[1].name == "Verse" && near(im.sections[1].start, 4, 1e-9) && near(im.sections[1].length, 4, 1e-9));
+    if (im.tracks.size() == 2) {
+        const auto& a = im.tracks[0];
+        CHECK(a.name == "Piano" && a.instrument == "piano" && a.notes.size() == 5);
+        bool same = a.notes.size() == piano.notes.size();
+        for (size_t i = 0; same && i < a.notes.size(); ++i)
+            same = a.notes[i].degree == piano.notes[i].degree && near(a.notes[i].start, piano.notes[i].start, 1e-3) &&
+                   near(a.notes[i].length, piano.notes[i].length, 1e-3);
+        CHECK(same);
+        CHECK(a.notes[0].lyric == "la" && near(a.notes[1].velocity, 0.6, 0.01));
+        const auto& d = im.tracks[1];
+        CHECK(d.instrument == "drums" && d.notes.size() == 3 && d.notes[0].degree == 0 && d.notes[1].degree == 1 && d.notes[2].degree == 2);
+    }
+    // Pelog: the pitch bends bring every note back to its step.
+    Project pel = p;
+    pel.scale = "pelog";
+    pel.tracks = {piano};
+    pel.tracks[0].instrument = "saron";
+    pel.tracks[0].notes = {{0, 1, 0, 0.8, {}}, {1, 1, 1, 0.8, {}}, {2, 1, 2, 0.8, {}}, {3, 1, 3, 0.8, {}}, {4, 1, 4, 0.8, {}}, {5, 1, 5, 0.8, {}}, {6, 1, 6, 0.8, {}}};
+    MidiImport ip;
+    CHECK(readMidiFile(midiFile(pel), pel, ip, err) && ip.tracks.size() == 1);
+    if (ip.tracks.size() == 1) {
+        bool same = ip.tracks[0].notes.size() == 7;
+        for (size_t i = 0; same && i < 7; ++i) same = ip.tracks[0].notes[i].degree == static_cast<int>(i);
+        CHECK(same);
+    }
+    // Into a song.
+    Project song;
+    song.bars = 1;
+    song.tracks = {piano};
+    CHECK(applyMidiImport(song, im, true) == 2 && song.tracks.size() == 3 && song.tracks[1].id != song.tracks[0].id &&
+          song.tracks[2].id != song.tracks[1].id && song.bars == 2 && near(song.bpm, 96, 0.01) && song.sections.size() == 2);
+    CHECK(!readMidiFile({1, 2, 3}, p, im, err) && !err.empty());
+    CHECK(instrumentForProgram(33) == "bass" && instrumentForProgram(0) == "piano" && instrumentForProgram(25) == "aguitar");
+
+    // MusicXML.
+    const std::string x = musicXml(p);
+    auto count = [&](const std::string& what) { size_t n = 0; for (size_t i = x.find(what); i != std::string::npos; i = x.find(what, i + 1)) ++n; return n; };
+    CHECK(x.find("<score-partwise") != std::string::npos && count("<score-part ") == 1 && count("<measure ") == 2); // drums left out
+    CHECK(x.find("<fifths>2</fifths>") != std::string::npos && x.find("<per-minute>96</per-minute>") != std::string::npos);
+    CHECK(x.find("<tie type=\"start\"/>") != std::string::npos && x.find("<chord/>") != std::string::npos);   // 2.5 beats tied, two-note chord
+    CHECK(x.find("<rehearsal>Verse</rehearsal>") != std::string::npos && x.find("<text>la</text>") != std::string::npos);
+    CHECK(x.find("<step>D</step><octave>4</octave>") != std::string::npos);
+    // Each measure adds up to 16 sixteenths in voice 1 (chord notes do not count).
+    {
+        bool full = true;
+        size_t m = x.find("<measure ");
+        while (m != std::string::npos) {
+            const size_t e = x.find("</measure>", m);
+            int sum = 0;
+            for (size_t n = x.find("<note>", m); n != std::string::npos && n < e; n = x.find("<note>", n + 1)) {
+                const size_t ne = x.find("</note>", n);
+                if (x.substr(n, ne - n).find("<chord/>") != std::string::npos) continue;
+                const size_t d = x.find("<duration>", n);
+                sum += std::atoi(x.c_str() + d + 10);
+            }
+            full = full && sum == 16;
+            m = x.find("<measure ", e);
+        }
+        CHECK(full);
+    }
+    const std::string xp = musicXml(pel);
+    CHECK(xp.find("<alter>") != std::string::npos && xp.find("tuning") != std::string::npos);
+    Project none;
+    CHECK(musicXml(none).empty());
+}
+
 int main()
 {
     testTunings();
@@ -2108,6 +2203,7 @@ int main()
     testAssist();
     testTouch();
     testExport();
+    testInterop();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
