@@ -2,6 +2,7 @@
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
 #include "ohm/Effects.h"
+#include "ohm/Loudness.h"
 #include "ohm/Engine.h"
 #include "ohm/Capture.h"
 #include "ohm/Cleanup.h"
@@ -837,7 +838,7 @@ static void testEffects()
 {
     const double sr = 48000.0;
     // Catalog: every effect builds, defaults lie in range, names are plain.
-    CHECK(ohm::fxCatalog().size() == 17);
+    CHECK(ohm::fxCatalog().size() == 27);
     for (const auto& f : ohm::fxCatalog()) {
         CHECK(ohm::makeFxUnit(f.id) != nullptr);
         CHECK(f.params.size() <= static_cast<size_t>(ohm::kMaxFxParams));
@@ -990,6 +991,196 @@ static void testEffects()
         // The guitar gets the amp rig by default.
         CHECK(!ohm::defaultChainFor(*ohm::findInstrument("eguitar")).empty() && ohm::defaultChainFor(*ohm::findInstrument("saron")).empty());
     }
+}
+
+static void testMixing()
+{
+    const double sr = 48000.0;
+    auto sine = [&](double hz, double amp, double seconds) {
+        std::vector<float> x(static_cast<size_t>(seconds * sr));
+        for (size_t i = 0; i < x.size(); ++i) x[i] = static_cast<float>(amp * std::sin(6.283185307179586 * hz * static_cast<double>(i) / sr));
+        return x;
+    };
+    auto slot = [](const char* id, std::vector<std::pair<std::string, double>> values) {
+        auto s = ohm::makeFxSlot(id);
+        for (auto& [k, v] : values) for (auto& [sk, sv] : s.params) if (sk == k) sv = v;
+        return s;
+    };
+    auto run = [&](std::vector<ohm::FxSlot> slots, std::vector<float> l, std::vector<float> r = {}) {
+        ohm::FxChain chain(slots, sr);
+        if (r.empty()) r = l;
+        ohm::processOffline(chain, l, r);
+        return std::make_pair(l, r);
+    };
+    auto peakOf = [](const std::vector<float>& x, size_t from) { float m = 0; for (size_t i = from; i < x.size(); ++i) m = std::max(m, std::fabs(x[i])); return m; };
+
+    // Limiter: 12 dB into a -1 dB ceiling never goes over, and stays close to it.
+    {
+        auto x = sine(220.0, 0.9, 1.0);
+        for (size_t i = 0; i < x.size(); i += 4801) x[i] = (i % 2 ? -1.0f : 1.0f); // spikes
+        const auto [l, r] = run({slot("limiter", {{"gain", 12}, {"ceiling", -1}})}, x);
+        const float ceiling = std::pow(10.0f, -1.0f / 20.0f);
+        CHECK(peakOf(l, 0) <= ceiling + 1e-6f && peakOf(r, 0) <= ceiling + 1e-6f);
+        CHECK(rms(l, 24000, 48000) > 0.6);
+        // Below the ceiling it is just a short delay.
+        const auto quiet = run({slot("limiter", {{"gain", 0}, {"ceiling", 0}})}, sine(440.0, 0.3, 0.3)).first;
+        CHECK(near(rms(quiet, 4800, 14400), 0.3 / std::sqrt(2.0), 0.005));
+    }
+    // Multiband with nothing to compress sums back to the input level at every frequency.
+    for (double hz : {60.0, 200.0, 1000.0, 3000.0, 9000.0}) {
+        const auto out = run({slot("multiband", {{"lowthr", 0}, {"midthr", 0}, {"highthr", 0}, {"ratio", 1}, {"makeup", 0}})}, sine(hz, 0.3, 0.5)).first;
+        if (!near(rms(out, 12000, 24000), 0.3 / std::sqrt(2.0), 0.01)) std::printf("  multiband %.0f Hz: %f\n", hz, rms(out, 12000, 24000));
+        CHECK(near(rms(out, 12000, 24000), 0.3 / std::sqrt(2.0), 0.01));
+    }
+    // ... and compresses only the band that is too loud.
+    {
+        const auto low = run({slot("multiband", {{"lowthr", -30}, {"midthr", 0}, {"highthr", 0}, {"ratio", 8}, {"makeup", 0}})}, sine(80.0, 0.5, 1.0)).first;
+        const auto high = run({slot("multiband", {{"lowthr", -30}, {"midthr", 0}, {"highthr", 0}, {"ratio", 8}, {"makeup", 0}})}, sine(6000.0, 0.5, 1.0)).first;
+        CHECK(rms(low, 36000, 48000) < 0.2 && rms(high, 36000, 48000) > 0.33);
+    }
+    // De-esser: turns down 8 kHz above the threshold, leaves 300 Hz alone.
+    {
+        const auto ess = run({slot("deesser", {{"threshold", -30}, {"range", 12}})}, sine(8000.0, 0.3, 0.5)).first;
+        const auto low = run({slot("deesser", {{"threshold", -30}, {"range", 12}})}, sine(300.0, 0.3, 0.5)).first;
+        CHECK(rms(ess, 12000, 24000) < 0.12 && near(rms(low, 12000, 24000), 0.212, 0.01));
+    }
+    // Tilt EQ: brighter means more 8 kHz and less 100 Hz.
+    {
+        const auto hi = run({slot("tilteq", {{"tilt", 6}})}, sine(8000.0, 0.2, 0.3)).first;
+        const auto lo = run({slot("tilteq", {{"tilt", 6}})}, sine(100.0, 0.2, 0.3)).first;
+        CHECK(rms(hi, 4800, 14400) > 0.2 && rms(lo, 4800, 14400) < 0.1);
+    }
+    // Transient shaper: more attack makes a hit peakier against its tail.
+    {
+        std::vector<float> hit(static_cast<size_t>(sr), 0.0f);
+        for (size_t i = 0; i < hit.size(); ++i) hit[i] = static_cast<float>(0.5 * std::exp(-static_cast<double>(i) / (0.15 * sr)) * std::sin(i * 0.06));
+        const auto more = run({slot("transient", {{"attack", 1}})}, hit).first;
+        const auto less = run({slot("transient", {{"attack", -1}})}, hit).first;
+        const double ratioMore = peakOf(more, 0) / rms(more, 9600, 14400), ratioLess = peakOf(less, 0) / rms(less, 9600, 14400);
+        CHECK(ratioMore > ratioLess * 1.5);
+    }
+    // Saturation: Tube adds even harmonics, Tape mostly odd; level stays reasonable.
+    {
+        const auto tube = run({slot("saturation", {{"type", 1}, {"drive", 18}, {"tone", 1}})}, sine(200.0, 0.4, 0.5)).first;
+        const auto tape = run({slot("saturation", {{"type", 0}, {"drive", 18}, {"tone", 1}})}, sine(200.0, 0.4, 0.5)).first;
+        const double tubeEven = toneLevel(tube, 12000, 8192, 400.0, sr) / toneLevel(tube, 12000, 8192, 200.0, sr);
+        const double tapeEven = toneLevel(tape, 12000, 8192, 400.0, sr) / toneLevel(tape, 12000, 8192, 200.0, sr);
+        CHECK(tubeEven > 0.05 && tapeEven < 0.01 && rms(tape, 12000, 24000) < 0.5);
+    }
+    // Bitcrusher at 1 bit: only a few levels remain.
+    {
+        const auto out = run({slot("bitcrusher", {{"bits", 2}, {"downsample", 1}, {"mix", 1}})}, sine(300.0, 0.8, 0.1)).first;
+        bool levels = true;
+        for (float v : out) levels = levels && (std::fabs(v) < 1e-6f || std::fabs(std::fabs(v) - 0.5f) < 1e-6f || std::fabs(std::fabs(v) - 1.0f) < 1e-6f);
+        CHECK(levels);
+    }
+    // Stereo width 0 = mono, Utility inverts and pans.
+    {
+        auto l = sine(300.0, 0.4, 0.1), r = sine(500.0, 0.4, 0.1);
+        const auto [ml, mr] = run({slot("width", {{"width", 0}})}, l, r);
+        double diff = 0;
+        for (size_t i = 0; i < ml.size(); ++i) diff = std::max(diff, static_cast<double>(std::fabs(ml[i] - mr[i])));
+        CHECK(diff < 1e-6);
+        const auto [ul, ur] = run({slot("utility", {{"invert", 1}, {"pan", 1}})}, l, r);
+        CHECK(std::fabs(ul[100]) < 1e-9f && near(ur[100], r[100], 1e-6));
+        const auto [il, ir] = run({slot("utility", {{"invert", 3}})}, l, r);
+        CHECK(near(il[200], -l[200], 1e-6) && near(ir[200], -r[200], 1e-6));
+    }
+    // Compressor characters all compress, and differ.
+    {
+        double last = -1;
+        bool differ = false;
+        for (int c = 0; c < 4; ++c) {
+            const auto out = run({slot("compressor", {{"threshold", -24}, {"ratio", 6}, {"makeup", 0}, {"character", c}})}, sine(1000.0, 0.5, 1.0)).first;
+            const double level = rms(out, 36000, 48000);
+            CHECK(level < 0.25);
+            if (last >= 0 && std::fabs(level - last) > 0.003) differ = true;
+            last = level;
+        }
+        CHECK(differ);
+    }
+
+    // Loudness: a -20 dBFS 1 kHz sine on both channels is -20 LUFS.
+    {
+        const auto x = sine(1000.0, 0.1, 5.0);
+        CHECK(near(ohm::integratedLufs(x, x, sr), -20.0, 0.2));
+        ohm::LoudnessMeter m;
+        m.prepare(sr);
+        for (float v : x) m.push(v, v);
+        CHECK(near(m.momentary(), -20.0, 0.2) && near(m.shortTerm(), -20.0, 0.3));
+        // Silence before it is gated out.
+        std::vector<float> y(static_cast<size_t>(5 * sr), 0.0f);
+        y.insert(y.end(), x.begin(), x.end());
+        CHECK(near(ohm::integratedLufs(y, y, sr), -20.0, 0.3));
+    }
+
+    // Modulators in the engine.
+    {
+        ohm::Project p;
+        p.bpm = 120; p.bars = 2;
+        ohm::Track pad;
+        pad.id = "pad"; pad.instrument = "organ"; pad.reverbSend = 0; pad.volume = 0.8;
+        pad.notes.push_back({0.0, 8.0, 0, 0.8, ""});
+        ohm::Modulator lfo;
+        lfo.id = "m1"; lfo.name = "LFO 1"; lfo.shape = 2; lfo.sync = 5; // square, 1/4
+        p.modulators.push_back(lfo);
+        auto util = slot("utility", {{"gain", -12}});
+        util.mods.push_back({"gain", "m1", 0.25}); // +-12 dB
+        pad.effects = {util};
+        p.tracks.push_back(pad);
+        std::vector<float> L, R;
+        ohm::Engine::renderOffline(ohm::compileSong(p), sr, 2.0, L, R);
+        // 1/4 at 120 BPM: up for 0.25 s, down for 0.25 s.
+        const double up = rms(L, static_cast<size_t>(0.55 * sr), static_cast<size_t>(0.7 * sr));
+        const double down = rms(L, static_cast<size_t>(0.8 * sr), static_cast<size_t>(0.95 * sr));
+        CHECK(up > down * 6.0);
+
+        // Follower: the pad ducks while the kick plays (sidechain).
+        ohm::Track kick;
+        kick.id = "kick"; kick.instrument = "drums"; kick.reverbSend = 0;
+        kick.notes.push_back({2.0, 0.5, 0, 1.0, ""});
+        p.tracks.push_back(kick);
+        ohm::Modulator f;
+        f.id = "m2"; f.name = "Follower 1"; f.kind = ohm::Modulator::Kind::Follower; f.source = "kick"; f.attack = 1; f.release = 150; f.floor = -40;
+        p.modulators.push_back(f);
+        p.tracks[0].effects = {slot("utility", {{"gain", 0}})};
+        p.tracks[0].effects[0].mods.push_back({"gain", "m2", -0.5}); // down to -24 dB
+        p.tracks[1].volume = 0.0; // hear only the pad
+        ohm::Engine::renderOffline(ohm::compileSong(p), sr, 2.0, L, R);
+        const double before = rms(L, static_cast<size_t>(0.6 * sr), static_cast<size_t>(0.9 * sr));
+        const double during = rms(L, static_cast<size_t>(1.02 * sr), static_cast<size_t>(1.08 * sr));
+        CHECK(during < before * 0.5);
+
+        // Master chain: a limiter on the master holds the ceiling.
+        p.tracks[0].effects.clear();
+        p.tracks[0].volume = 2.0;
+        p.masterVolume = 1.0;
+        p.masterEffects = {slot("limiter", {{"gain", 12}, {"ceiling", -3}})};
+        ohm::Engine::renderOffline(ohm::compileSong(p), sr, 1.0, L, R);
+        CHECK(peakOf(L, 0) <= std::pow(10.0f, -3.0f / 20.0f) + 1e-4f && rms(L, 4800, 48000) > 0.3);
+
+        // Saved and read back.
+        p.midiMap.push_back({21, 1, "master", 0, "gain"});
+        ohm::Project q;
+        CHECK(ohm::Project::fromJson(p.toJson(), q) && q.masterEffects.size() == 1 && q.masterEffects[0].type == "limiter"
+              && q.modulators.size() == 2 && q.modulators[1].kind == ohm::Modulator::Kind::Follower && q.modulators[1].source == "kick"
+              && q.modulators[0].sync == 5 && q.tracks[0].effects.empty() && q.midiMap.size() == 1 && q.midiMap[0].cc == 21
+              && q.midiMap[0].track == "master" && q.midiMap[0].param == "gain");
+        ohm::Project r;
+        p.tracks[0].effects = {util};
+        CHECK(ohm::Project::fromJson(p.toJson(), r) && r.tracks[0].effects[0].mods.size() == 1 && r.tracks[0].effects[0].mods[0].source == "m1"
+              && near(r.tracks[0].effects[0].mods[0].amount, 0.25, 1e-9));
+    }
+    // LFO shapes stay in range.
+    for (int shape = 0; shape < 7; ++shape)
+        for (double ph = 0; ph < 1.0; ph += 0.01) CHECK(std::fabs(ohm::lfoShape(shape, ph, 0.3f, -0.7f)) <= 1.0f + 1e-6f);
+    // Presets: every group is present and every effect exists.
+    int mixPresets = 0, masterPresets = 0;
+    for (const auto& preset : ohm::fxPresets()) {
+        if (preset.group == "Mix") ++mixPresets;
+        if (preset.group == "Master") ++masterPresets;
+    }
+    CHECK(mixPresets >= 5 && masterPresets >= 3);
 }
 
 static void testSinging()
@@ -1330,6 +1521,7 @@ int main()
     testPitchEditor();
     testCleanup();
     testEffects();
+    testMixing();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

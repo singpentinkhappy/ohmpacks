@@ -364,6 +364,36 @@ int runSelfTest()
     }
 
     {
+        // Mixing and mastering: the master chain, modulators and MIDI learn.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        EffectsView view(s);
+        view.setSize(1280, 360);
+        view.showMaster(true);
+        check(view.target() == "master" && view.pedalCount() == 0, "the Effects tab switches to the master");
+        int presetIndex = -1;
+        for (size_t i = 0; i < ohm::fxPresets().size(); ++i) if (ohm::fxPresets()[i].name == "Master Polish") presetIndex = static_cast<int>(i);
+        view.loadPreset(presetIndex);
+        check(!s.project.masterEffects.empty() && s.project.masterEffects.back().type == "limiter", "Master Polish puts a limiter last on the master");
+        const std::string lfo = s.addModulator(ohm::Modulator::Kind::Lfo);
+        const std::string follower = s.addModulator(ohm::Modulator::Kind::Follower);
+        check(!lfo.empty() && !follower.empty() && s.project.modulators.size() == 2 && s.project.modulators[1].source == s.project.tracks[0].id,
+              "an LFO and a follower are added");
+        s.edit([&](ohm::Project& p) { p.masterEffects[0].mods.push_back({"tilt", lfo, 0.3}); });
+        const Session::KnobRef ref{"master", 0, "tilt"};
+        s.beginMidiLearn(ref);
+        s.midiController(1, 21, 64);
+        check(s.midiCcFor(ref) == 21, "MIDI learn maps the controller that moves");
+        s.midiController(1, 21, 127);
+        check(std::fabs(ohm::fxParam(s.project.masterEffects[0], "tilt") - 6.0) < 1e-6, "the controller turns the knob");
+        s.removeModulator(lfo);
+        check(s.project.modulators.size() == 1 && s.project.masterEffects[0].mods.empty(), "removing a modulator removes its routes");
+        const juce::File wav = dir.getChildFile("master.wav");
+        check(s.exportWav(wav, err) && wav.getSize() > 10000, ("export through the master chain " + err).toRawUTF8());
+    }
+
+    {
         // A project saved by the web prototype.
         const juce::File j = dir.getChildFile("proto.ohm.json");
         j.replaceWithText(R"({"format":"ohm","version":1,"bpm":100,"key":0,"scale":"slendro","bars":2,"master":0.8,

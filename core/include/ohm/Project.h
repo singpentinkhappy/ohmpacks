@@ -65,10 +65,43 @@ struct AudioClip {
 
 // One insert effect on a track: its catalog id ("overdrive", "amp", "delay"...),
 // whether it is switched on, and its parameter values by id.
+// A modulator moving an effect knob: `amount` is a fraction of the knob's
+// range (-1..1); LFOs swing both ways around the knob, followers only up.
+struct FxMod {
+    std::string param;  // parameter id
+    std::string source; // Modulator::id
+    double amount = 0.5;
+};
+
 struct FxSlot {
     std::string type;
     bool on = true;
     std::vector<std::pair<std::string, double>> params;
+    std::vector<FxMod> mods; // at most 4
+};
+
+// LFO or envelope follower, shared by every effect in the song.
+struct Modulator {
+    enum class Kind { Lfo, Follower };
+    std::string id;           // "m<n>"
+    std::string name;         // "LFO 1", "Follower 1"
+    Kind kind = Kind::Lfo;
+    int shape = 0;            // LFO: lfoShapeNames() index
+    double rate = 1.0;        // LFO: Hz when sync == 0
+    int sync = 0;             // LFO: lfoSyncNames() index, 0 = free
+    std::string source;       // Follower: the track id it listens to
+    double attack = 10.0;     // Follower: ms
+    double release = 200.0;   // Follower: ms
+    double floor = -48.0;     // Follower: dB that reads as 0 (0 dBFS reads as 1)
+};
+
+// A MIDI controller (CC) turning an effect knob.
+struct MidiMapping {
+    int cc = 1;
+    int channel = 0;          // 1..16, 0 = any
+    std::string track;        // track id, or "master"
+    int slot = 0;             // index in that chain
+    std::string param;        // parameter id
 };
 
 struct Track {
@@ -116,12 +149,17 @@ struct Project {
     double loopStart = 0.0, loopEnd = 16.0; // beats
     std::vector<Track> tracks;
     std::vector<SamplerDef> samplers;
+    std::vector<FxSlot> masterEffects;   // the master bus chain (mixing and mastering)
+    std::vector<Modulator> modulators;   // at most 8
+    std::vector<MidiMapping> midiMap;
     Json extra = Json::object(); // unknown fields (e.g. the prototype's "rig"), kept
 
     double lengthInBeats() const noexcept { return bars * 4.0; }
     int indexOf(const std::string& trackId) const noexcept;
     std::string newTrackId() const;  // unique "t<n>"
     std::string newSamplerId() const; // unique "s<n>"
+    std::string newModulatorId() const; // unique "m<n>"
+    const Modulator* findModulator(std::string_view id) const noexcept;
     const SamplerDef* findSampler(std::string_view instrumentId) const noexcept; // "sampler:<id>"
 
     Json toJsonValue() const;

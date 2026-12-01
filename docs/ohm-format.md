@@ -43,6 +43,22 @@ The browser prototype saves the same JSON as `*.ohm.json`.
 | `amp` | track is routed through the Amp Rig |
 | `fx` | insert effects in signal order: `[{"type": "amp", "on": true, "p": {"model": 4, "gain": 0.7}}]`. `type` is an effect id (`gate`, `compressor`, `eq`, `boost`, `overdrive`, `distortion`, `fuzz`, `wah`, `amp`, `cabinet`, `chorus`, `flanger`, `phaser`, `tremolo`, `autopan`, `delay`, `reverb`); `p` holds parameter values (a choice such as an amp model is its index); missing parameters use their defaults. At most 16 |
 | `rev` | send to the shared hall reverb, 0..1 (post-fader) |
+
+An effect slot may also have `"mods": [{"param": "rate", "src": "m1", "amt": 0.25}]`: modulators moving
+its knobs, `amt` a fraction of the knob's range (-1..1), at most 4. New effect ids in Phase 4b:
+`limiter`, `multiband`, `transient`, `deesser`, `tilteq`, `saturation`, `bitcrusher`, `ringmod`,
+`width`, `utility`.
+
+Song level (Phase 4b):
+
+- `"masterFx": [...]`: the master bus chain, same form as a track's `fx`.
+- `"mods": [{"id": "m1", "name": "LFO 1", "kind": "lfo", "shape": 0, "rate": 1.0, "sync": 5}, {"id": "m2",
+  "name": "Follower 1", "kind": "follower", "src": "t2", "att": 10, "rel": 200, "floor": -48}]`. LFO shapes:
+  Sine, Triangle, Square, Saw Up, Saw Down, Random, Smooth Random. `sync`: 0 free (`rate` in Hz), then
+  4 bars, 2 bars, 1 bar, 1/2, 1/4, 1/8, 1/16, 1/4 dotted, 1/8 dotted, 1/4 triplet, 1/8 triplet. A follower
+  reads the level of track `src`; `floor` (dB) reads as 0. At most 8.
+- `"midi": [{"cc": 21, "ch": 0, "track": "master", "slot": 3, "param": "gain"}]`: controller mappings
+  (`ch` 0 = any channel, `track` a track id or `master`, `slot` the index in that chain).
 | `kind` | `inst` (default) or `audio` |
 | `clips` | audio clips: `file` inside the container, `t` start beat, `len` length in beats, `off` seconds skipped at the start of the file (used for latency compensation), `gain` |
 | `arm` | audio track is armed for recording |

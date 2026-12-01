@@ -8,6 +8,7 @@
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
 #include "ohm/Lockfree.h"
+#include "ohm/Loudness.h"
 #include "ohm/Project.h"
 #include "ohm/Synth.h"
 
@@ -52,6 +53,14 @@ struct SongTrack {
     float reverbSend = 0;        // post-fader send to the shared reverb
     std::shared_ptr<FxChain> fx; // insert effects (null = none)
 };
+struct SongModulator {
+    Modulator::Kind kind = Modulator::Kind::Lfo;
+    int shape = 0;
+    double rate = 1.0;       // Hz (free LFO)
+    double syncBeats = 0.0;  // beats per cycle, 0 = free
+    int source = -1;         // follower: track index
+    double attack = 10, release = 200, floor = -48;
+};
 struct Song {
     std::vector<std::shared_ptr<const Instrument>> instruments; // keeps custom instruments alive
     double bpm = 120, length = 32;   // beats
@@ -59,6 +68,8 @@ struct Song {
     double loopStart = 0, loopEnd = 16;
     float master = 0.8f;
     std::vector<SongTrack> tracks;
+    std::shared_ptr<FxChain> masterFx; // master bus chain (null = none)
+    std::vector<SongModulator> mods;   // at most kMaxModulators
 };
 
 // Instruments made from the project (samplers), by instrument id. The caller keeps
@@ -119,6 +130,12 @@ public:
 
     float trackLevel(int track) const noexcept { return track >= 0 && track < kMaxTracks ? meters_[static_cast<size_t>(track)].read() : 0.0f; }
     float masterLevel() const noexcept { return masterMeter_.read(); }
+    float masterLoudness() const noexcept { return loudness_.shortTerm(); }      // LUFS, 3 s
+    float masterMomentary() const noexcept { return loudness_.momentary(); }     // LUFS, 400 ms
+    float modulatorValue(int i) const noexcept // -1..1 (LFO) or 0..1 (follower), for the UI
+    {
+        return i >= 0 && i < kMaxModulators ? modOut_[static_cast<size_t>(i)].load(std::memory_order_relaxed) : 0.0f;
+    }
 
     // ---- audio thread ----
     // Renders n samples into left/right (overwrites). input may be null.
@@ -164,6 +181,13 @@ private:
     PeakMeter masterMeter_;
     std::unique_ptr<FxUnit> sendReverb_; // the reverb every track's "Rev" send feeds
     int revTail_ = 0;
+    LoudnessMeter loudness_;
+    std::array<double, kMaxModulators> modPhase_{};
+    std::array<float, kMaxModulators> modHeld_{}, modNext_{}, modValue_{};
+    std::array<std::atomic<float>, kMaxModulators> modOut_{};
+    std::array<float, kMaxTracks> trackPeak_{}; // post-effects level of the last chunk, for followers
+    uint32_t rng_ = 0x9e3779b9u;
+    void runModulators(const Song& song, int n, bool playing) noexcept;
     float clickEnv_ = 0, clickCoeff_ = 0.999f;
     double clickPhase_ = 0, clickHz_ = 1000;
 };

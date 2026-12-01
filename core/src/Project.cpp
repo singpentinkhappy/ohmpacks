@@ -30,9 +30,58 @@ std::string Project::newTrackId() const
 namespace {
 
 const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
-                                    "loop", "tracks", "samplers"};
+                                    "loop", "tracks", "samplers", "masterFx", "mods", "midi"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
                                   "lock", "amp", "arm", "color", "notes", "clips", "fx"};
+
+Json fxToJson(const std::vector<FxSlot>& slots)
+{
+    Json fx = Json::array();
+    for (const auto& slot : slots) {
+        Json sj = Json::object();
+        sj.set("type", slot.type);
+        sj.set("on", slot.on);
+        Json pj = Json::object();
+        for (const auto& [k, v] : slot.params) pj.set(k, v);
+        sj.set("p", std::move(pj));
+        if (!slot.mods.empty()) {
+            Json mj = Json::array();
+            for (const auto& m : slot.mods) {
+                Json o = Json::object();
+                o.set("param", m.param);
+                o.set("src", m.source);
+                o.set("amt", m.amount);
+                mj.push(std::move(o));
+            }
+            sj.set("mods", std::move(mj));
+        }
+        fx.push(std::move(sj));
+    }
+    return fx;
+}
+
+std::vector<FxSlot> fxFromJson(const Json& arr)
+{
+    std::vector<FxSlot> out;
+    for (const auto& sj : arr.items()) {
+        FxSlot slot;
+        slot.type = sj["type"].string("");
+        if (slot.type.empty() || slot.type.size() > 40) continue;
+        slot.on = sj["on"].boolean(true);
+        for (const auto& m : sj["p"].members())
+            if (m.second.isNumber() && std::isfinite(m.second.number())) slot.params.emplace_back(m.first, m.second.number());
+        for (const auto& mj : sj["mods"].items()) {
+            FxMod m;
+            m.param = mj["param"].string("");
+            m.source = mj["src"].string("");
+            const double a = mj["amt"].number(0.5);
+            m.amount = std::isfinite(a) ? std::clamp(a, -1.0, 1.0) : 0.5;
+            if (!m.param.empty() && !m.source.empty() && slot.mods.size() < 4) slot.mods.push_back(std::move(m));
+        }
+        if (out.size() < 16) out.push_back(std::move(slot));
+    }
+    return out;
+}
 
 template <size_t N>
 bool known(const std::string& k, const char* const (&list)[N])
@@ -149,19 +198,7 @@ Json Project::toJsonValue() const
             }
             j.set("clips", std::move(clips));
         }
-        if (!t.effects.empty()) {
-            Json fx = Json::array();
-            for (const auto& slot : t.effects) {
-                Json sj = Json::object();
-                sj.set("type", slot.type);
-                sj.set("on", slot.on);
-                Json pj = Json::object();
-                for (const auto& [k, v] : slot.params) pj.set(k, v);
-                sj.set("p", std::move(pj));
-                fx.push(std::move(sj));
-            }
-            j.set("fx", std::move(fx));
-        }
+        if (!t.effects.empty()) j.set("fx", fxToJson(t.effects));
         for (const auto& m : t.extra.members()) j.set(m.first, m.second);
         ts.push(std::move(j));
     }
@@ -192,6 +229,41 @@ Json Project::toJsonValue() const
         }
         p.set("samplers", std::move(ss));
     }
+    if (!masterEffects.empty()) p.set("masterFx", fxToJson(masterEffects));
+    if (!modulators.empty()) {
+        Json ms = Json::array();
+        for (const auto& m : modulators) {
+            Json j = Json::object();
+            j.set("id", m.id);
+            j.set("name", m.name);
+            j.set("kind", m.kind == Modulator::Kind::Follower ? "follower" : "lfo");
+            if (m.kind == Modulator::Kind::Lfo) {
+                j.set("shape", m.shape);
+                j.set("rate", m.rate);
+                j.set("sync", m.sync);
+            } else {
+                j.set("src", m.source);
+                j.set("att", m.attack);
+                j.set("rel", m.release);
+                j.set("floor", m.floor);
+            }
+            ms.push(std::move(j));
+        }
+        p.set("mods", std::move(ms));
+    }
+    if (!midiMap.empty()) {
+        Json ms = Json::array();
+        for (const auto& m : midiMap) {
+            Json j = Json::object();
+            j.set("cc", m.cc);
+            j.set("ch", m.channel);
+            j.set("track", m.track);
+            j.set("slot", m.slot);
+            j.set("param", m.param);
+            ms.push(std::move(j));
+        }
+        p.set("midi", std::move(ms));
+    }
     return p;
 }
 
@@ -201,6 +273,21 @@ std::string Project::newSamplerId() const
         const std::string id = "s" + std::to_string(n);
         if (std::none_of(samplers.begin(), samplers.end(), [&](const SamplerDef& d) { return d.id == id; })) return id;
     }
+}
+
+std::string Project::newModulatorId() const
+{
+    for (int n = 1;; ++n) {
+        const std::string id = "m" + std::to_string(n);
+        if (!findModulator(id)) return id;
+    }
+}
+
+const Modulator* Project::findModulator(std::string_view id) const noexcept
+{
+    for (const auto& m : modulators)
+        if (m.id == id) return &m;
+    return nullptr;
 }
 
 const SamplerDef* Project::findSampler(std::string_view instrumentId) const noexcept
@@ -355,18 +442,37 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
                 }
             t.clips.push_back(std::move(c));
         }
-        for (const auto& sj : tj["fx"].items()) {
-            FxSlot slot;
-            slot.type = sj["type"].string("");
-            if (slot.type.empty() || slot.type.size() > 40) continue;
-            slot.on = sj["on"].boolean(true);
-            for (const auto& m : sj["p"].members())
-                if (m.second.isNumber() && std::isfinite(m.second.number())) slot.params.emplace_back(m.first, m.second.number());
-            if (t.effects.size() < 16) t.effects.push_back(std::move(slot));
-        }
+        t.effects = fxFromJson(tj["fx"]);
         for (const auto& m : tj.members())
             if (!known(m.first, kTrackKeys)) t.extra.set(m.first, m.second);
         p.tracks.push_back(std::move(t));
+    }
+    p.masterEffects = fxFromJson(root["masterFx"]);
+    for (const auto& mj : root["mods"].items()) {
+        if (p.modulators.size() >= 8) break;
+        Modulator m;
+        m.id = mj["id"].string("");
+        if (m.id.empty() || p.findModulator(m.id)) m.id = p.newModulatorId();
+        m.kind = mj["kind"].string() == "follower" ? Modulator::Kind::Follower : Modulator::Kind::Lfo;
+        m.name = mj["name"].string(m.kind == Modulator::Kind::Lfo ? "LFO" : "Follower");
+        m.shape = std::clamp(mj["shape"].integer(0), 0, 6);
+        m.rate = clampd(mj["rate"].number(1.0), 0.01, 40.0);
+        m.sync = std::clamp(mj["sync"].integer(0), 0, 11);
+        m.source = mj["src"].string("");
+        m.attack = clampd(mj["att"].number(10.0), 0.1, 1000.0);
+        m.release = clampd(mj["rel"].number(200.0), 5.0, 5000.0);
+        m.floor = clampd(mj["floor"].number(-48.0), -90.0, -6.0);
+        p.modulators.push_back(std::move(m));
+    }
+    for (const auto& mj : root["midi"].items()) {
+        if (p.midiMap.size() >= 128) break;
+        MidiMapping m;
+        m.cc = std::clamp(mj["cc"].integer(1), 0, 127);
+        m.channel = std::clamp(mj["ch"].integer(0), 0, 16);
+        m.track = mj["track"].string("");
+        m.slot = std::clamp(mj["slot"].integer(0), 0, 15);
+        m.param = mj["param"].string("");
+        if (!m.track.empty() && !m.param.empty()) p.midiMap.push_back(std::move(m));
     }
     out = std::move(p);
     return true;
