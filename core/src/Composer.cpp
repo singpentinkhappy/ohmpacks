@@ -24,6 +24,7 @@ struct PartDef {
     const char* name;
     double volume, pan;
     const char* color;
+    const char* fx = nullptr; // effect presets for the track, "A+B" chains two
 };
 
 struct SectionDef { const char* name; int bars; double energy; };
@@ -116,9 +117,162 @@ const std::vector<GenreDef>& genres()
                      {{"pad", "wt-pad", "Pad", 0.5, 0, kPurple}, {"pluck", "kalimba", "Kalimba", 0.45, -0.25, kTeal},
                       {"lead", "handpan", "Handpan", 0.5, 0.2, kGreen}, {"fx", "bowl", "Singing Bowl", 0.35, 0, kBrass}},
                      {{"Opening", 8, 0.3}, {"Drift", 16, 0.55}, {"Swell", 8, 0.8}, {"Fade", 8, 0.3}}});
+        // ---- rock and guitar music
+        const std::vector<SectionDef> metalForm{{"Intro", 4, 0.7}, {"Verse", 8, 0.8}, {"Chorus", 8, 1.0}, {"Verse", 8, 0.8}, {"Chorus", 8, 1.0},
+                                                {"Breakdown", 4, 0.9}, {"Solo", 8, 1.0}, {"Chorus", 8, 1.0}, {"Outro", 4, 0.6}};
+        v.push_back({{"metal", "Metal", "Double kick, palm-muted riffs on two guitars, a lead and a breakdown", 150, "minor", "harmonic", 60}, 0.0,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "bass", "Bass", 0.75, 0, kBlue},
+                      {"guitar", "eguitar", "Rhythm Guitar L", 0.6, -0.6, kOrange, "Modern Metal"},
+                      {"guitar2", "eguitar", "Rhythm Guitar R", 0.6, 0.6, kOrange, "Modern Metal"},
+                      {"lead", "eguitar", "Lead Guitar", 0.6, 0.05, kGreen, "High Gain Lead"}},
+                     metalForm});
+        v.push_back({{"punk", "Punk Rock", "Fast eighth-note power chords, skate beat and a shouted-style melody", 176, "major", "minor", 44}, 0.0,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "bass", "Bass", 0.75, 0, kBlue},
+                      {"guitar", "eguitar", "Guitar", 0.62, -0.4, kOrange, "Crunch Rhythm"},
+                      {"guitar2", "eguitar", "Guitar 2", 0.55, 0.4, kOrange, "Fuzz Solo"},
+                      {"lead", "lead", "Lead", 0.55, 0.05, kGreen}},
+                     kSongForm});
+        v.push_back({{"alternative", "Alternative Rock", "Clean arpeggios in the verse, loud power chords in the chorus", 116, "major", "minor", 52}, 0.0,
+                     {{"drums", "drums", "Drums", 0.8, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"guitar", "eguitar", "Guitar", 0.58, -0.35, kOrange, "Crunch Rhythm"},
+                      {"pluck", "eguitar", "Clean Guitar", 0.45, 0.35, kTeal, "Clean Chorus"},
+                      {"pad", "wt-pad", "Pad", 0.3, 0, kPurple}, {"lead", "lead", "Lead", 0.55, 0.05, kGreen}},
+                     kSongForm});
+        v.push_back({{"shoegaze", "Shoegaze", "A wall of fuzzed, reverb-drenched guitars, washy cymbals and a dreamy melody", 92, "major", "minor", 44}, 0.0,
+                     {{"drums", "drums", "Drums", 0.7, 0, kRed}, {"bass", "bass", "Bass", 0.7, 0, kBlue},
+                      {"guitar", "eguitar", "Wall of Guitars", 0.55, -0.5, kOrange, "Fuzz Solo+Ambient Wash"},
+                      {"guitar2", "eguitar", "Wall of Guitars 2", 0.5, 0.5, kOrange, "Fuzz Solo+Ambient Wash"},
+                      {"pad", "wt-pad", "Pad", 0.4, 0, kPurple}, {"lead", "wt-lead", "Dream Lead", 0.45, 0.05, kGreen, "Ambient Wash"}},
+                     {{"Intro", 4, 0.5}, {"Verse", 8, 0.6}, {"Chorus", 8, 1.0}, {"Verse", 8, 0.65}, {"Chorus", 8, 1.0}, {"Outro", 8, 0.75}}});
+        v.push_back({{"mathrock", "Math Rock", "Tapped guitar arpeggios over displaced, odd-grouped drums", 140, "major", "minor", 44}, 0.0,
+                     {{"drums", "drums", "Drums", 0.8, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"tap", "eguitar", "Tapped Guitar", 0.55, -0.3, kTeal, "Clean Chorus"},
+                      {"guitar", "eguitar", "Rhythm Guitar", 0.5, 0.4, kOrange, "Crunch Rhythm"}},
+                     {{"Intro", 4, 0.6}, {"Part A", 8, 0.8}, {"Part B", 8, 0.9}, {"Part A", 8, 0.8}, {"Breakdown", 4, 0.5},
+                      {"Part C", 8, 1.0}, {"Outro", 4, 0.6}}});
+        v.push_back({{"postrock", "Post-Rock", "A long crescendo: quiet arpeggios, tremolo-picked guitars and a huge climax", 104, "major", "minor", 40}, 0.0,
+                     {{"drums", "drums", "Drums", 0.78, 0, kRed}, {"bass", "bass", "Bass", 0.68, 0, kBlue},
+                      {"pluck", "eguitar", "Clean Guitar", 0.5, -0.35, kTeal, "Clean Chorus"},
+                      {"trem", "eguitar", "Tremolo Guitar", 0.5, 0.4, kOrange, "Crunch Rhythm+Ambient Wash"},
+                      {"pad", "analog-strings", "Strings", 0.4, 0, kPurple}},
+                     {{"Quiet", 8, 0.25}, {"Build", 8, 0.5}, {"Swell", 8, 0.75}, {"Climax", 8, 1.0}, {"Fade", 8, 0.3}}});
+        v.push_back({{"blues", "Blues", "Twelve-bar shuffle: boogie bass, guitar comping and a lead", 96, "major", "minor", 52}, 0.6,
+                     {{"drums", "drums", "Drums", 0.75, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"guitar", "eguitar", "Rhythm Guitar", 0.55, -0.35, kOrange, "Crunch Rhythm"}, {"keys", "organ", "Organ", 0.35, 0.35, kBrass},
+                      {"lead", "eguitar", "Lead Guitar", 0.55, 0.1, kGreen, "High Gain Lead"}},
+                     {{"Intro", 4, 0.5}, {"Verse", 12, 0.7}, {"Verse", 12, 0.75}, {"Solo", 12, 0.95}, {"Verse", 12, 0.8}, {"Outro", 4, 0.5}}});
+        v.push_back({{"country", "Country / Folk", "Train beat, boom-chick bass, strummed acoustic and a twangy lead", 112, "major", "major", 44}, 0.0,
+                     {{"drums", "drums", "Drums", 0.7, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"guitar", "aguitar", "Acoustic Guitar", 0.6, -0.3, kOrange}, {"keys", "piano", "Piano", 0.4, 0.3, kBrass},
+                      {"lead", "eguitar", "Twang Guitar", 0.5, 0.1, kGreen, "Surf Spring"}},
+                     kSongForm});
+        // ---- hip hop, R&B, jazz and grooves
+        v.push_back({{"hiphop", "Hip Hop (Boom Bap)", "Hard swung drums, a deep bass and a dusty piano loop; the hook carries the melody", 90, "minor", "minor", 56}, 0.35,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "bass", "Bass", 0.75, 0, kBlue},
+                      {"keys", "epiano", "Keys Loop", 0.55, -0.15, kBrass}, {"lead", "wt-lead", "Hook", 0.45, 0.1, kGreen}},
+                     {{"Intro", 4, 0.5}, {"Verse", 16, 0.7}, {"Hook", 8, 0.9}, {"Verse", 16, 0.7}, {"Hook", 8, 0.95}, {"Outro", 4, 0.5}}});
+        v.push_back({{"trap", "Trap", "Half-time drums with hat rolls, long 808 bass, dark bells and pads", 140, "minor", "harmonic", 52}, 0.0,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "analog-bass", "808", 0.8, 0, kBlue},
+                      {"pluck", "fm-bell", "Bells", 0.4, 0.2, kTeal}, {"pad", "wt-pad", "Pad", 0.35, 0, kPurple},
+                      {"lead", "analog-lead", "Hook", 0.45, -0.1, kGreen}},
+                     {{"Intro", 4, 0.4}, {"Hook", 8, 1.0}, {"Verse", 16, 0.75}, {"Hook", 8, 1.0}, {"Verse", 8, 0.75}, {"Hook", 8, 1.0}, {"Outro", 4, 0.4}}});
+        v.push_back({{"rnb", "R&B / Soul", "Laid-back groove, seventh chords on electric piano, strings and a smooth lead", 88, "dorian", "minor", 44}, 0.25,
+                     {{"drums", "drums", "Drums", 0.75, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"keys", "epiano", "Electric Piano", 0.55, -0.15, kBrass}, {"pad", "analog-strings", "Strings", 0.35, 0.15, kPurple},
+                      {"lead", "wt-lead", "Lead", 0.5, 0.05, kGreen}},
+                     kSongForm});
+        v.push_back({{"jazz", "Jazz (Swing)", "Swung ride, walking bass, piano comping on ii-V-I and a horn melody", 132, "major", "dorian", 48}, 0.65,
+                     {{"drums", "drums", "Drums", 0.65, 0, kRed}, {"bass", "bass", "Upright Bass", 0.75, 0, kBlue},
+                      {"keys", "piano", "Piano", 0.55, -0.2, kBrass}, {"lead", "analog-brass", "Horn", 0.55, 0.15, kGreen}},
+                     {{"Intro", 4, 0.5}, {"Head", 8, 0.7}, {"Head", 8, 0.75}, {"Solo", 16, 0.9}, {"Head", 8, 0.75}, {"Outro", 4, 0.5}}});
+        v.push_back({{"bossa", "Bossa Nova", "Nylon guitar in the bossa rhythm, cross-stick clave, soft bass and flute", 130, "major", "minor", 40}, 0.0,
+                     {{"drums", "drums", "Drums", 0.55, 0, kRed}, {"bass", "bass", "Bass", 0.65, 0, kBlue},
+                      {"guitar", "aguitar", "Nylon Guitar", 0.6, -0.2, kOrange}, {"lead", "suling", "Flute", 0.5, 0.2, kGreen}},
+                     {{"Intro", 4, 0.4}, {"Verse", 8, 0.6}, {"Chorus", 8, 0.8}, {"Verse", 8, 0.6}, {"Chorus", 8, 0.85}, {"Outro", 4, 0.4}}});
+        v.push_back({{"reggae", "Reggae", "One-drop drums, guitar skank, organ bubble and a melodic bass", 76, "major", "minor", 44}, 0.15,
+                     {{"drums", "drums", "Drums", 0.75, 0, kRed}, {"bass", "bass", "Bass", 0.8, 0, kBlue},
+                      {"guitar", "eguitar", "Skank Guitar", 0.5, -0.35, kOrange, "Clean Chorus"}, {"keys", "organ", "Organ Bubble", 0.4, 0.35, kBrass},
+                      {"lead", "analog-lead", "Melodica", 0.5, 0.05, kGreen}},
+                     kSongForm});
+        // ---- electronic
+        const std::vector<SectionDef> clubForm{{"Intro", 8, 0.4}, {"Groove", 16, 0.8}, {"Break", 8, 0.3}, {"Peak", 16, 1.0}, {"Outro", 8, 0.4}};
+        v.push_back({{"house", "House", "Four on the floor, offbeat open hats, piano stabs and a rolling bass", 124, "minor", "minor", 56}, 0.0,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "analog-bass", "Bass", 0.72, 0, kBlue},
+                      {"keys", "piano", "House Piano", 0.5, 0.1, kBrass}, {"pad", "wt-pad", "Pad", 0.35, 0, kPurple},
+                      {"lead", "wt-lead", "Lead", 0.4, -0.1, kGreen}},
+                     clubForm});
+        v.push_back({{"techno", "Techno", "Driving kick, rolling sixteenth bass, hypnotic stabs; few chords", 130, "minor", "minor", 56}, 0.0,
+                     {{"drums", "drums", "Drums", 0.9, 0, kRed}, {"bass", "analog-bass", "Rolling Bass", 0.7, 0, kBlue},
+                      {"pluck", "wt-pluck", "Stab", 0.45, 0.2, kTeal}, {"pad", "wt-pad", "Atmosphere", 0.3, 0, kPurple}},
+                     clubForm});
+        v.push_back({{"dnb", "Drum and Bass", "Fast two-step breakbeat, a long reese bass, pads and a lead", 172, "minor", "minor", 64}, 0.0,
+                     {{"drums", "drums", "Drums", 0.85, 0, kRed}, {"bass", "analog-bass", "Reese Bass", 0.72, 0, kBlue},
+                      {"pad", "wt-pad", "Pad", 0.4, 0, kPurple}, {"lead", "wt-lead", "Lead", 0.45, 0.1, kGreen}},
+                     {{"Intro", 8, 0.4}, {"Build", 8, 0.7}, {"Drop", 16, 1.0}, {"Break", 8, 0.3}, {"Build", 8, 0.75}, {"Drop", 16, 1.0}}});
+        v.push_back({{"synthwave", "Synthwave", "Eighties drums with big snares, octave bass, arpeggios and an analog lead", 100, "minor", "minor", 52}, 0.0,
+                     {{"drums", "drums", "Drums", 0.8, 0, kRed}, {"bass", "analog-bass", "Octave Bass", 0.7, 0, kBlue},
+                      {"pluck", "wt-pluck", "Arpeggio", 0.45, -0.25, kTeal}, {"pad", "analog-strings", "Strings", 0.4, 0.2, kPurple},
+                      {"lead", "analog-lead", "Lead", 0.55, 0.05, kGreen}},
+                     kSongForm});
+        v.push_back({{"cinematic", "Cinematic", "Strings, a piano ostinato, epic toms and horn swells that build to a climax", 84, "minor", "minor", 40}, 0.0,
+                     {{"drums", "drums", "Epic Drums", 0.75, 0, kRed}, {"keys", "piano", "Piano Ostinato", 0.5, -0.2, kBrass},
+                      {"pad", "analog-strings", "Strings", 0.55, 0.15, kPurple}, {"brass", "analog-brass", "Horns", 0.5, 0.1, kPink},
+                      {"bass", "analog-bass", "Low Strings", 0.55, 0, kBlue}, {"lead", "analog-strings", "Theme", 0.5, 0, kGreen}},
+                     {{"Opening", 8, 0.3}, {"Rise", 8, 0.55}, {"Theme", 8, 0.8}, {"Climax", 8, 1.0}, {"Resolution", 8, 0.4}}});
+        // ---- Indonesia
+        v.push_back({{"keroncong", "Keroncong", "Cak and cuk on the off-beats, a plucked cello bass, violin and flute", 104, "major", "minor", 44}, 0.0,
+                     {{"bass", "bass", "Cello", 0.7, 0, kBlue}, {"guitar", "aguitar", "Cak and Cuk", 0.55, -0.3, kOrange},
+                      {"pluck", "aguitar", "Guitar", 0.45, 0.3, kTeal}, {"pad", "analog-strings", "Violin", 0.35, 0.15, kPurple},
+                      {"lead", "suling", "Flute", 0.55, 0.05, kGreen}},
+                     {{"Intro", 4, 0.5}, {"Verse", 8, 0.6}, {"Chorus", 8, 0.8}, {"Interlude", 4, 0.7}, {"Verse", 8, 0.6}, {"Chorus", 8, 0.85},
+                      {"Outro", 4, 0.5}}});
+        v.push_back({{"campursari", "Campursari (Jawa)", "Javanese pop: kendang, bass and keyboard with saron, gong and suling", 116, "slendro", "pelog", 44}, 0.0,
+                     {{"perc", "kendang", "Kendang", 0.8, 0, kRed}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"keys", "organ", "Keyboard", 0.4, 0.3, kBrass}, {"balungan", "saron", "Saron", 0.55, -0.25, kOrange},
+                      {"ens:Colotomy", "gong", "Gong and Kenong", 0.6, 0, kPurple}, {"lead", "suling", "Suling", 0.55, 0.05, kGreen}},
+                     {{"Buka", 2, 0.5}, {"Verse", 8, 0.7}, {"Reff", 8, 0.9}, {"Verse", 8, 0.7}, {"Reff", 8, 0.95}, {"Suwuk", 4, 0.4}}});
+        v.push_back({{"jaipong", "Jaipongan (Sunda)", "Busy kendang over saron, bonang and gong in salendro, with suling", 120, "slendro", "degung", 32}, 0.0,
+                     {{"perc", "kendang", "Kendang", 0.85, 0, kRed}, {"balungan", "saron", "Saron", 0.6, 0, kBrass},
+                      {"ens:Bonang", "bonang", "Bonang", 0.5, -0.25, kTeal}, {"ens:Colotomy", "gong", "Gong", 0.65, 0, kPurple},
+                      {"lead", "suling", "Suling", 0.55, 0.1, kGreen}},
+                     {{"Pangkat", 2, 0.6}, {"Lagu A", 8, 0.8}, {"Kendang", 4, 1.0}, {"Lagu B", 8, 0.9}, {"Panutup", 4, 0.5}}});
+        v.push_back({{"joged", "Joged Bumbung (Bali)", "Bamboo gamelan: jegog melody, kotekan, kendang and a grantang tune", 136, "selisir", "selisir", 32}, 0.0,
+                     {{"balungan", "jegog", "Jegog", 0.65, 0, kBrass}, {"ens:Kotekan", "gender", "Kotekan", 0.5, 0, kOrange},
+                      {"ens:Colotomy", "gong", "Gong", 0.6, 0, kPurple}, {"perc", "kendang", "Kendang", 0.75, 0, kRed},
+                      {"lead", "bamboo", "Grantang", 0.5, 0.15, kGreen}},
+                     {{"Pengawit", 4, 0.5}, {"Pengecet", 8, 0.8}, {"Angsel", 4, 1.0}, {"Pengecet", 8, 0.9}, {"Pekaad", 8, 0.6}}});
+        // ---- India
+        v.push_back({{"bollywood", "Bollywood", "Filmi song: tabla keherwa, strings, guitar, sitar and bansuri", 100, "harmonic", "bhairav", 48}, 0.0,
+                     {{"perc", "tabla", "Tabla", 0.8, 0, kRed}, {"bass", "bass", "Bass", 0.68, 0, kBlue},
+                      {"guitar", "aguitar", "Guitar", 0.45, -0.3, kOrange}, {"pad", "analog-strings", "Strings", 0.45, 0.2, kPurple},
+                      {"lead", "sitar", "Sitar", 0.6, -0.05, kGreen}, {"lead2", "bansuri", "Bansuri", 0.45, 0.2, kTeal}},
+                     kSongForm});
+        v.push_back({{"bhangra", "Bhangra", "Punjabi dhol chaal with kick and clap, bass, strings and a tumbi-style lead", 100, "major", "minor", 44}, 0.0,
+                     {{"drums", "drums", "Drums", 0.7, 0, kRed}, {"perc", "tabla", "Dhol", 0.85, 0, kPink}, {"bass", "bass", "Bass", 0.72, 0, kBlue},
+                      {"pad", "analog-strings", "Strings", 0.35, 0.2, kPurple}, {"lead", "sitar", "Tumbi", 0.6, 0.05, kGreen}},
+                     kSongForm});
         return v;
     }();
     return g;
+}
+
+// Genres whose guitars play the intro and the bridge too.
+bool guitarsAlways(const std::string& g)
+{
+    static const char* v[] = {"funk", "metal", "punk", "shoegaze", "mathrock", "postrock", "blues", "reggae", "bossa", "keroncong", "country"};
+    return std::any_of(std::begin(v), std::end(v), [&](const char* x) { return g == x; });
+}
+// Genres whose pad plays in every section.
+bool padsAlways(const std::string& g)
+{
+    static const char* v[] = {"ambient", "edm", "shoegaze", "postrock", "trap", "techno", "house", "dnb", "synthwave", "cinematic", "rnb"};
+    return std::any_of(std::begin(v), std::end(v), [&](const char* x) { return g == x; });
+}
+// Seventh chords on the keys.
+bool sevenths(const std::string& g)
+{
+    static const char* v[] = {"lofi", "rnb", "jazz", "bossa", "house", "hiphop"};
+    return std::any_of(std::begin(v), std::end(v), [&](const char* x) { return g == x; });
 }
 
 const GenreDef& genreDef(const std::string& id)
@@ -211,6 +365,28 @@ std::vector<std::vector<int>> progressions(const Ctx& c, bool sad, const std::st
     if (g == "dangdut") return {{0, 3, 4, 0}, {0, 0, 3, 4}, {5, 3, 4, 0}};
     if (g == "lofi") return {{1, 4, 0, 0}, {3, 2, 1, 4}, {0, 5, 1, 4}};
     if (g == "funk") return {{0, 0, 3, 3}, {0, 3, 0, 4}};
+    if (g == "blues") return {{0, 0, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4}};
+    if (g == "metal") return {{0, 5, 6, 0}, {0, 0, 5, 6}, {0, 3, 5, 4}};
+    if (g == "punk") return {{0, 4, 5, 3}, {0, 3, 4, 3}, {0, 3, 0, 4}};
+    if (g == "alternative") return {{5, 3, 0, 4}, {0, 2, 3, 3}, {0, 5, 3, 4}};
+    if (g == "shoegaze") return {{0, 3, 0, 3}, {0, 5, 3, 3}, {3, 0, 4, 5}};
+    if (g == "mathrock") return {{0, 3, 1, 4}, {3, 4, 2, 5}, {0, 6, 5, 3}};
+    if (g == "postrock") return {{0, 0, 3, 3}, {5, 3, 0, 4}, {0, 4, 5, 3}};
+    if (g == "hiphop") return {{0, 0, 3, 3}, {0, 5, 3, 4}, {0, 6, 5, 6}};
+    if (g == "trap") return {{0, 5, 6, 4}, {0, 0, 5, 5}, {0, 3, 5, 4}};
+    if (g == "rnb") return {{1, 4, 0, 5}, {3, 2, 1, 4}, {0, 5, 1, 4}};
+    if (g == "jazz") return {{1, 4, 0, 0}, {0, 5, 1, 4}, {2, 5, 1, 4}};
+    if (g == "bossa") return {{1, 4, 0, 0}, {0, 1, 4, 0}, {0, 5, 1, 4}};
+    if (g == "reggae") return {{0, 3, 4, 3}, {0, 4, 3, 4}, {0, 5, 3, 4}};
+    if (g == "house") return {{0, 3, 5, 4}, {0, 6, 5, 6}, {0, 5, 3, 4}};
+    if (g == "techno") return {{0, 0, 0, 0}, {0, 0, 5, 5}};
+    if (g == "dnb") return {{0, 5, 3, 4}, {0, 0, 5, 6}};
+    if (g == "synthwave") return {{0, 5, 2, 6}, {0, 3, 5, 4}};
+    if (g == "cinematic") return {{0, 5, 2, 6}, {0, 3, 5, 4}, {5, 3, 0, 4}};
+    if (g == "country") return {{0, 3, 4, 0}, {0, 0, 3, 4}, {0, 4, 3, 0}};
+    if (g == "keroncong") return {{0, 3, 4, 0}, {0, 5, 1, 4}, {0, 0, 4, 4}};
+    if (g == "bollywood") return {{0, 3, 4, 0}, {0, 5, 3, 4}, {0, 6, 5, 4}};
+    if (g == "bhangra") return {{0, 0, 3, 4}, {0, 4, 3, 4}, {0, 6, 5, 6}};
     if (section == "Bridge" || section == "Break") return sad ? std::vector<std::vector<int>>{{3, 4, 5, 4}, {5, 6, 3, 4}}
                                                               : std::vector<std::vector<int>>{{3, 4, 2, 5}, {5, 3, 4, 4}};
     if (sad) return {{0, 5, 2, 6}, {0, 3, 4, 0}, {0, 6, 5, 6}, {5, 3, 0, 4}};
@@ -308,9 +484,69 @@ void drummer(const Ctx& c, Rng& r, Notes& out)
             }
             if (g == "lofi") { kick = "x......x..x....."; hat = "x.x.x.x.x.x.x.x."; }
             if (g == "funk") { kick = "x..x..x...x..x.."; snare = "....x..x.x..x..x"; hat = "xxxxxxxxxxxxxxxx"; }
-            if (e < 0.35 && g != "edm") { snare = "................"; kick = "x..............."; }
+            const bool club = g == "edm" || g == "house" || g == "techno" || g == "dnb";
+            if (g == "metal") {
+                kick = e > 0.85 ? "xxxxxxxxxxxxxxxx" : "x.x.x.x.x.x.x.x.";
+                if (s.name == "Breakdown") { kick = "x..x..x...x..x.."; snare = "........x......."; hat = "x...x...x...x..."; }
+                else if (s.name == "Intro") { kick = "x..x..x...x....."; }
+            }
+            if (g == "punk") {
+                kick = "x.x...x.x.x...x.";
+                if (e > 0.85) { kick = "x...x...x...x..."; snare = "..x...x...x...x."; } // skate beat
+            }
+            if (g == "alternative") { kick = "x.....x...x....."; if (e > 0.85) { open = "..x...x...x...x."; hat = "x...x...x...x..."; } }
+            if (g == "shoegaze" || g == "postrock") {
+                kick = "x.......x.x.....";
+                hat = "x...x...x...x...";
+                if (e > 0.85) { open = "x.x.x.x.x.x.x.x."; hat = "................"; kick = "x.x.x.x.x.x.x.x."; }
+            }
+            if (g == "mathrock") {
+                kick = bar % 2 == 0 ? "x..x..x.x..x..x." : "x.x..x..x..x.x..";
+                snare = bar % 2 == 0 ? "......x.......x." : "....x.....x.....";
+                if (s.name == "Breakdown") { kick = "x.....x.....x..."; snare = "...x.....x.....x"; } // threes against four
+            }
+            if (g == "hiphop") { kick = "x......x.x......"; hat = "x.x.x.x.x.x.x.x."; }
+            if (g == "trap") { kick = "x.....x...x....."; snare = "................"; clap = "........x......."; hat = "x.x.x.x.x.x.xxxx"; }
+            if (g == "rnb") { kick = "x......x..x....."; hat = "xxxxxxxxxxxxxxxx"; }
+            if (g == "blues") { kick = "x.......x......."; }
+            if (g == "reggae") { kick = "........x......."; snare = "........x......."; hat = "..x...x...x...x."; } // one drop
+            if (g == "house") { kick = "x...x...x...x..."; snare = "................"; clap = "....x.......x..."; open = "..x...x...x...x."; hat = "xxxxxxxxxxxxxxxx"; }
+            if (g == "techno") { kick = "x...x...x...x..."; snare = "................"; clap = "............x..."; open = "..x...x...x...x."; hat = "xxxxxxxxxxxxxxxx"; }
+            if (g == "dnb") { kick = "x.........x....."; snare = "....x..x....x..x"; hat = "x.x.x.x.x.x.x.x."; }
+            if (club && (s.name == "Break" || s.name == "Intro")) { kick = s.name == "Break" ? "................" : kick; snare = "................"; clap = "................"; }
+            if (club && g != "edm" && s.name == "Build") snare = bar < bars - 1 ? "x.x.x.x.x.x.x.x." : "xxxxxxxxxxxxxxxx";
+            if (g == "synthwave") { kick = e > 0.85 ? "x...x...x...x..." : "x.......x.x....."; clap = snare; hat = "xxxxxxxxxxxxxxxx"; }
+            if (g == "bossa") { kick = "x..xx..xx..xx..x"; snare = "x..x..x...x..x.."; } // cross-stick clave
+            if (g == "bhangra") { kick = "x...x...x...x..."; snare = "................"; clap = "....x.......x..."; }
+            if (g == "jazz" || g == "country" || g == "cinematic") {
+                // Played below, by hand.
+                kick = snare = clap = hat = open = "................";
+                if (g == "jazz") {
+                    for (int beat = 0; beat < 4; ++beat) { // ride: ding, ding-a ding
+                        add(out, t0 + beat, 0.3, 2, vel * (beat % 2 ? 0.75 : 0.6));
+                        if (beat % 2 == 1) add(out, t0 + beat + 0.5, 0.2, 2, vel * 0.5);
+                        add(out, t0 + beat, 0.2, 0, vel * 0.25);                   // feathered kick
+                        if (r.chance(0.15 + 0.35 * c.req.complexity)) add(out, t0 + beat + 0.5, 0.1, 1, vel * (0.25 + 0.4 * r.uni())); // comping
+                    }
+                    if (last && si + 1 < c.sections.size()) add(out, t0 + 3.5, 0.2, 1, vel);
+                } else if (g == "country") { // train beat: brushed snare sixteenths, accents on 2 and 4
+                    for (int st = 0; st < 16; ++st) add(out, t0 + st * 0.25, 0.1, 1, vel * (st % 8 == 4 ? 0.95 : 0.3));
+                    add(out, t0, 0.2, 0, vel);
+                    add(out, t0 + 2, 0.2, 0, vel * 0.9);
+                } else if (e >= 0.35) { // cinematic: tom ostinato, kick and snare at the climax
+                    const char* toms = "x..x..x.x..x..x.";
+                    for (int st = 0; st < 16; ++st)
+                        if (toms[st] == 'x') add(out, t0 + st * 0.25, 0.4, 5, vel * (st % 8 == 0 ? 1.0 : 0.7));
+                    if (e > 0.75) { add(out, t0, 0.5, 0, vel); add(out, t0 + 2, 0.5, 0, vel * 0.9); add(out, t0 + 3, 0.3, 1, vel); }
+                    if (bar == 0 && e > 0.75) add(out, t0, 2.0, 3, 0.9);
+                }
+                continue;
+            }
+            if (g == "trap" && last) // a hat roll in thirty-seconds before the next section
+                for (int k = 0; k < 8; ++k) add(out, t0 + 3.0 + k * 0.125, 0.06, 2, vel * (0.5 + 0.05 * k));
+            if (e < 0.35 && !club) { snare = "................"; kick = "x..............."; }
             else if (e > 0.75 && g == "pop") hat = "xxxxxxxxxxxxxxxx";
-            const bool fill = last && c.req.complexity > 0.25 && si + 1 < c.sections.size() && g != "edm";
+            const bool fill = last && c.req.complexity > 0.25 && si + 1 < c.sections.size() && !club && g != "trap" && g != "reggae";
             for (int st = 0; st < 16; ++st) {
                 const double t = t0 + st * 0.25;
                 const bool inFill = fill && st >= (c.req.complexity > 0.6 ? 8 : 12);
@@ -320,12 +556,17 @@ void drummer(const Ctx& c, Rng& r, Notes& out)
                     continue;
                 }
                 if (kick[st] == 'x') add(out, t, 0.2, 0, vel + 0.05);
-                if (snare[st] == 'x') add(out, t, 0.2, 1, (g == "funk" && st % 4 != 0) ? vel * 0.45 : vel);
+                if (snare[st] == 'x') {
+                    double sv = vel;
+                    if (g == "funk" && st % 4 != 0) sv = vel * 0.45;
+                    if ((g == "dnb" && st % 4 != 0) || g == "bossa" || g == "reggae") sv = vel * 0.5; // ghosts, cross-stick
+                    add(out, t, 0.2, 1, sv);
+                }
                 if (clap[st] == 'x') add(out, t, 0.2, 4, vel);
                 if (hat[st] == 'x' && !(open[st] == 'x')) add(out, t, 0.1, 2, vel * (st % 4 == 0 ? 0.8 : 0.55) * (0.9 + 0.2 * r.uni()));
                 if (open[st] == 'x') add(out, t, 0.2, 3, vel * 0.7);
             }
-            if (bar == 0 && (s.name == "Chorus" || s.name == "Drop") ) add(out, t0, 1.0, 3, 0.9); // crash
+            if (bar == 0 && (s.name == "Chorus" || s.name == "Drop" || s.name == "Peak" || s.name == "Hook" || s.name == "Climax")) add(out, t0, 1.0, 3, 0.9); // crash
         }
     }
 }
@@ -343,7 +584,7 @@ void percussionist(const Ctx& c, Rng& r, Notes& out)
         for (int bar = 0; bar < bars; ++bar) {
             const double t0 = s.start + bar * 4.0;
             const bool last = bar == bars - 1 && si + 1 < c.sections.size();
-            if (g == "dangdut") {
+            if (g == "dangdut" || g == "campursari") {
                 // Koplo: deep "dhut" with the slapped "tak", ghost "ket" in between.
                 const char* p = e > 0.7 ? "D.k.T.kDk.TkD.Tk" : "D...T..D..T.D.T.";
                 for (int st = 0; st < 16; ++st) {
@@ -353,8 +594,36 @@ void percussionist(const Ctx& c, Rng& r, Notes& out)
                     else if (ch == 'k') add(out, t0 + st * 0.25, 0.1, 3, vel * 0.4);
                 }
                 if (last && c.req.complexity > 0.3) for (int st = 8; st < 16; ++st) add(out, t0 + st * 0.25, 0.15, st % 2 ? 1 : 2, vel * 0.9);
-            } else if (g == "gamelan_jawa" || g == "degung" || g == "gamelan_bali") {
-                const bool bali = g == "gamelan_bali";
+            } else if (g == "jaipong") {
+                // Jaipongan: the kendang leads, busier in its own section.
+                const bool solo = s.name == "Kendang";
+                const char* p = solo ? "DkTkD.TkDkT.DTkT" : (bar % 2 ? "D..kT.k.D.kTk.T." : "D.kTk.D.T.kDk.T.");
+                for (int st = 0; st < 16; ++st) {
+                    const char ch = p[st];
+                    if (ch == 'D') add(out, t0 + st * 0.25, 0.3, 0, vel);
+                    else if (ch == 'T') add(out, t0 + st * 0.25, 0.2, 1, vel * 0.95);
+                    else if (ch == 'k') add(out, t0 + st * 0.25, 0.1, 3, vel * 0.5);
+                }
+            } else if (g == "bollywood") {
+                // Keherwa (8 matras in eighths): Dha Ge Na Ti Na Ka Dhi Na. Rows: Ge 0, Na 1, Tin 2, Ke 3.
+                static const char* bols[8] = {"Dha", "Ge", "Na", "Ti", "Na", "Ka", "Dhi", "Na"};
+                for (int m = 0; m < 8; ++m) {
+                    const std::string b = bols[m];
+                    const double t = t0 + m * 0.5, v = vel * (m == 0 ? 1.0 : 0.8);
+                    if (b == "Dha" || b == "Ge" || b == "Dhi") add(out, t, 0.4, 0, v);
+                    if (b == "Dha" || b == "Na") add(out, t, 0.2, 1, v * 0.9);
+                    if (b == "Ti" || b == "Dhi") add(out, t, 0.2, 2, v * 0.85);
+                    if (b == "Ka") add(out, t, 0.1, 3, v * 0.6);
+                }
+            } else if (g == "bhangra") {
+                // Dhol chaal: the bass side (row 0) and the stick side (row 1).
+                const char* p = "D..tD.t.D..tD.tt";
+                for (int st = 0; st < 16; ++st) {
+                    if (p[st] == 'D') add(out, t0 + st * 0.25, 0.3, 0, vel);
+                    else if (p[st] == 't') add(out, t0 + st * 0.25, 0.2, 1, vel * 0.85);
+                }
+            } else if (g == "gamelan_jawa" || g == "degung" || g == "gamelan_bali" || g == "joged") {
+                const bool bali = g == "gamelan_bali" || g == "joged";
                 const char* p = bali ? "T.k.D.k.T.k.D.kT" : "D...t.T.D...t.T.";
                 for (int st = 0; st < 16; ++st) {
                     const char ch = p[st];
@@ -405,7 +674,63 @@ void bassist(const Ctx& c, Rng& r, Notes& out)
             const int root = wrap(chordAt(c, t0), c.n);
             const int fifth = c.chords7 ? root + 4 : root + 3;
             const int next = wrap(chordAt(c, t0 + 4.0), c.n);
-            if (g == "edm") {
+            if (g == "metal" || g == "mathrock") { // with the kick
+                const char* p = g == "mathrock" ? (bar % 2 == 0 ? "x..x..x.x..x..x." : "x.x..x..x..x.x..")
+                                                : (s.name == "Breakdown" ? "x..x..x...x..x.." : (e > 0.85 ? "xxxxxxxxxxxxxxxx" : "x.x.x.x.x.x.x.x."));
+                for (int st = 0; st < 16; ++st)
+                    if (p[st] == 'x') add(out, t0 + st * 0.25, 0.2, (g == "mathrock" && st >= 8 && st % 3 == 2) ? fifth : root, vel * (st % 4 == 0 ? 1.0 : 0.8));
+            } else if (g == "jazz" || g == "blues") {
+                if (g == "blues") { // boogie: root, third, fifth, sixth and back, in swung eighths
+                    const int third = c.chords7 ? root + 2 : root + 1, six = c.chords7 ? root + 5 : root + 4;
+                    const int line[8] = {root, root, third, third, fifth, fifth, six, fifth};
+                    for (int k = 0; k < 8; ++k) add(out, t0 + k * 0.5, 0.45, line[k], vel * (k % 2 ? 0.75 : 0.95));
+                } else { // walking quarters: root, a chord tone, another, a step into the next chord
+                    const int a2 = r.chance(0.5) ? root + 2 : root + 1;
+                    const int a3 = r.chance(0.5) ? fifth : root + 2;
+                    const int approach = next + (r.chance(0.5) ? 1 : -1);
+                    for (int k = 0; k < 4; ++k) add(out, t0 + k, 0.9, k == 0 ? root : (k == 1 ? a2 : (k == 2 ? a3 : approach)), vel * (k == 0 ? 1.0 : 0.85));
+                }
+            } else if (g == "hiphop" || g == "rnb") {
+                add(out, t0, 1.6, root, vel);
+                add(out, t0 + 1.75, 0.5, root, vel * 0.7);
+                add(out, t0 + 2.25, 0.9, r.chance(0.5) ? fifth : root + c.n, vel * 0.8);
+                if (g == "rnb" && next != root) add(out, t0 + 3.5, 0.45, next > root ? next - 1 : next + 1, vel * 0.7);
+            } else if (g == "trap") { // 808: long notes on the kicks, the last one slides an octave
+                add(out, t0, 1.4, root, vel);
+                add(out, t0 + 1.5, 1.0, root, vel * 0.9);
+                add(out, t0 + 2.5, 1.4, bar % 2 ? root + c.n : root, vel * 0.9);
+            } else if (g == "reggae") { // drops beat 1, melodic
+                add(out, t0 + 0.5, 0.45, root, vel);
+                add(out, t0 + 1.0, 0.9, root, vel * 0.9);
+                add(out, t0 + 2.0, 0.45, fifth, vel * 0.85);
+                add(out, t0 + 2.5, 0.45, root + (c.chords7 ? 2 : 1), vel * 0.8);
+                add(out, t0 + 3.0, 0.9, root + c.n, vel * 0.8);
+            } else if (g == "techno") { // rolling: the three sixteenths after each kick
+                for (int st = 0; st < 16; ++st) if (st % 4 != 0) add(out, t0 + st * 0.25, 0.18, root, vel * (st % 4 == 2 ? 0.9 : 0.65));
+            } else if (g == "dnb") { // reese: long notes
+                add(out, t0, 2.4, root, vel);
+                add(out, t0 + 2.5, 1.4, bar % 2 ? next : root, vel * 0.9);
+            } else if (g == "synthwave") { // driving eighths in octaves
+                for (int k = 0; k < 8; ++k) add(out, t0 + k * 0.5, 0.4, k % 2 ? root + c.n : root, vel * (k % 2 ? 0.75 : 0.95));
+            } else if (g == "bossa") {
+                add(out, t0, 1.4, root, vel);
+                add(out, t0 + 1.5, 0.45, fifth, vel * 0.8);
+                add(out, t0 + 2.0, 1.4, fifth, vel * 0.9);
+                add(out, t0 + 3.5, 0.45, root, vel * 0.8);
+            } else if (g == "country" || g == "keroncong") {
+                if (g == "country") { // boom-chick: root and fifth on 1 and 3
+                    add(out, t0, 0.9, root, vel);
+                    add(out, t0 + 2.0, 0.9, fifth - c.n, vel * 0.9);
+                } else { // the cello's plucked keroncong figure
+                    for (double t : {0.5, 1.0, 1.75, 2.5, 3.0, 3.75}) add(out, t0 + t, 0.3, (t == 1.0 || t == 3.0) ? fifth - c.n : root, vel * 0.85);
+                }
+            } else if (g == "bhangra") {
+                add(out, t0, 0.7, root, vel);
+                add(out, t0 + 0.75, 0.25, root, vel * 0.7);
+                add(out, t0 + 1.5, 0.45, root + c.n, vel * 0.8);
+                add(out, t0 + 2.0, 0.7, fifth, vel * 0.9);
+                add(out, t0 + 3.0, 0.9, root, vel * 0.85);
+            } else if (g == "edm" || g == "house") {
                 if (s.name == "Break") { add(out, t0, 4.0, root, vel * 0.7); continue; }
                 for (int k = 0; k < 4; ++k) add(out, t0 + k + 0.5, 0.45, root, vel);
                 if (s.name == "Drop") for (int k = 0; k < 4; ++k) add(out, t0 + k + 0.75, 0.2, root, vel * 0.6);
@@ -415,10 +740,10 @@ void bassist(const Ctx& c, Rng& r, Notes& out)
                     if (p[st] == 'x') add(out, t0 + st * 0.25, 0.22, st == 10 ? fifth : root, vel * (st == 0 ? 1.0 : 0.8));
                     if (p[st] == 'o') add(out, t0 + st * 0.25, 0.15, root + c.n, vel * 0.9);
                 }
-            } else if (g == "ballad" || e < 0.45) {
+            } else if (g == "ballad" || g == "cinematic" || g == "shoegaze" || e < 0.45) {
                 add(out, t0, 2.0, root, vel);
                 add(out, t0 + 2.0, 2.0, r.chance(0.5) ? fifth : root, vel * 0.85);
-            } else if (g == "dangdut") {
+            } else if (g == "dangdut" || g == "campursari") {
                 add(out, t0, 0.9, root, vel);
                 add(out, t0 + 1.5, 0.45, fifth, vel * 0.8);
                 add(out, t0 + 2.0, 0.9, root, vel);
@@ -443,40 +768,101 @@ void bassist(const Ctx& c, Rng& r, Notes& out)
 }
 
 // Chords: piano, organ, electric piano, guitar, pad, pluck arpeggios.
-void chordPlayer(const Ctx& c, Rng& r, const std::string& role, Notes& out)
+void chordPlayer(const Ctx& c, Rng& r, const std::string& partRole, Notes& out)
 {
     const std::string& g = c.genre.info.id;
+    const std::string role = partRole == "guitar2" ? "guitar" : partRole; // the second guitar doubles the first
     const int center = role == "pad" ? c.n / 2 : c.n + 1;
     for (size_t si = 0; si < c.sections.size(); ++si) {
         const Section& s = c.sections[si];
         const double e = sectionEnergy(c, si);
         const double vel = 0.45 + 0.4 * e;
         const int bars = static_cast<int>(s.length / 4);
-        if (role == "guitar" && (s.name == "Intro" || s.name == "Bridge") && g != "funk") continue;
-        if (role == "pluck" && g == "edm" && (s.name == "Intro" || s.name == "Break")) continue;
-        if (role == "pad" && g != "ambient" && g != "edm" && e < 0.5 && s.name != "Intro" && s.name != "Outro") continue;
+        if (role == "guitar" && (s.name == "Intro" || s.name == "Bridge") && !guitarsAlways(g)) continue;
+        if (role == "guitar" && g == "alternative" && e < 0.85) continue; // the clean guitar has the verses
+        if (role == "pluck" && g == "alternative" && e >= 0.85) continue;
+        if (role == "pluck" && (g == "edm" || g == "techno" || g == "synthwave") && (s.name == "Intro" || s.name == "Break")) continue;
+        if (role == "pad" && !padsAlways(g) && e < 0.5 && s.name != "Intro" && s.name != "Outro") continue;
+        if (role == "trem" && e < 0.45) continue;
         for (int bar = 0; bar < bars; ++bar) {
             const double t0 = s.start + bar * 4.0;
             const int root = wrap(chordAt(c, t0), c.n);
-            const auto v = voice(c, chordTones(c, root, g == "lofi" || (g == "funk" && role == "keys")), center);
+            const auto v = voice(c, chordTones(c, root, ((sevenths(g) || g == "jazz") && role != "pad") || (g == "funk" && role == "keys")), center);
+            if (role == "tap") { // tapped arpeggio in groups of three against the beat, two octaves of the chord
+                const std::vector<int> cell{v[0] + c.n, v[1] + c.n, v[2] + c.n, v[0] + 2 * c.n, v[2] + c.n, v[1] + c.n};
+                for (int st = 0; st < 16; ++st) {
+                    if (e < 0.7 && st % 2 == 1) continue;
+                    add(out, t0 + st * 0.25, 0.22, cell[static_cast<size_t>((bar * 16 + st) % 6)], vel * (st % 3 == 0 ? 0.95 : 0.7));
+                }
+                continue;
+            }
+            if (role == "trem") { // tremolo picking on the top of the chord, swelling to the climax
+                const int top = v.back() + c.n;
+                for (int st = 0; st < 16; ++st)
+                    add(out, t0 + st * 0.25, 0.22, st < 8 ? top : (bar % 2 ? top - 1 : top + 1), vel * (0.6 + 0.4 * st / 16.0));
+                continue;
+            }
             if (role == "pad") {
                 const double len = g == "ambient" ? 8.0 : 4.0;
                 if (g == "ambient" && bar % 2 == 1) continue;
                 for (int d : v) add(out, t0, len - 0.05, d, vel * 0.8);
                 if (g != "ambient") add(out, t0, 3.95, root - c.n, vel * 0.5);
+            } else if (role == "pluck" && g == "techno") { // a short stab on the off-beats
+                for (int k = 0; k < 4; ++k)
+                    if (k % 2 == 1 || r.chance(0.4 * e)) for (int d : v) add(out, t0 + k + 0.5, 0.15, d, vel * 0.75);
+            } else if (role == "pluck" && g == "trap") { // dark bells: a sparse four-note figure
+                const int fig[4] = {v[2] + c.n, v[1] + c.n, v[0] + c.n, v[1] + c.n};
+                for (int k = 0; k < 4; ++k) add(out, t0 + k * 0.75, 0.6, fig[k], vel * 0.7);
+            } else if (role == "pluck" && g == "keroncong") { // fingerpicked runs between the chords
+                for (int k = 0; k < 8; ++k) if (r.chance(0.6)) add(out, t0 + k * 0.5, 0.45, v[static_cast<size_t>(k) % v.size()] - (k % 4 == 0 ? c.n : 0), vel * 0.7);
             } else if (role == "pluck") {
                 // Arpeggio: chord tones up and down (kalimba and kacapi more sparse).
-                const double step = g == "edm" ? 0.25 : 0.5;
+                const double step = (g == "edm" || g == "synthwave") ? 0.25 : 0.5;
                 std::vector<int> arp = v;
                 arp.push_back(v.front() + c.n);
                 for (int k = 0; k < static_cast<int>(4.0 / step); ++k) {
-                    if (g != "edm" && r.chance(0.35 - 0.2 * e)) continue;
+                    if (g != "edm" && g != "synthwave" && r.chance(0.35 - 0.2 * e)) continue;
                     const size_t i = static_cast<size_t>(k) % (2 * arp.size() - 2);
                     const int d = i < arp.size() ? arp[i] : arp[2 * arp.size() - 2 - i];
                     add(out, t0 + k * step, step * 0.9, d, vel * (k % 4 == 0 ? 1.0 : 0.8));
                 }
             } else if (role == "guitar") {
-                if (g == "rock") { // power chords
+                const int p5 = root + (c.chords7 ? 4 : 3);
+                if (g == "metal") { // palm-muted chugs on the low power chord, open on the accents
+                    const char* pat = s.name == "Breakdown" ? "x..x..x...x..x.." : (e > 0.85 ? "x.xxx.xxx.xxx.xx" : "x.x.xxx.x.x.xxx.");
+                    if (s.name == "Solo" || s.name == "Outro") {
+                        for (int d : {root - c.n, p5 - c.n, root}) add(out, t0, 3.9, d, vel);
+                    } else {
+                        for (int st = 0; st < 16; ++st) {
+                            if (pat[st] != 'x') continue;
+                            const bool accent = st % 4 == 0;
+                            for (int d : {root - 2 * c.n, p5 - 2 * c.n}) add(out, t0 + st * 0.25, accent ? 0.45 : 0.15, d, vel * (accent ? 1.0 : 0.75));
+                        }
+                    }
+                } else if (g == "punk" || (g == "alternative" && e >= 0.85)) { // eighth-note power chords
+                    for (int k = 0; k < 8; ++k) for (int d : {root - c.n, p5 - c.n, root}) add(out, t0 + k * 0.5, 0.4, d, vel * (k % 2 ? 0.85 : 1.0));
+                } else if (g == "shoegaze") { // the wall: the whole chord held, re-struck every two beats
+                    auto chord = v;
+                    chord.insert(chord.begin(), root - c.n);
+                    chord.push_back(v.front() + c.n);
+                    for (double t : {0.0, 2.0}) for (size_t i = 0; i < chord.size(); ++i) add(out, t0 + t + 0.015 * static_cast<double>(i), 1.95, chord[i], vel * 0.8);
+                } else if (g == "mathrock") { // stabs on the odd grouping
+                    const char* pat = bar % 2 == 0 ? "x..x..x.x..x..x." : "x.x..x..x..x.x..";
+                    for (int st = 0; st < 16; ++st) if (pat[st] == 'x') for (int d : v) add(out, t0 + st * 0.25, 0.3, d, vel * 0.8);
+                } else if (g == "blues") { // shuffle comp: fifth, then sixth, over the root
+                    for (int k = 0; k < 8; ++k) for (int d : {root - c.n, (k / 2) % 2 ? root + (c.chords7 ? 5 : 4) - c.n : p5 - c.n})
+                        add(out, t0 + k * 0.5, 0.4, d, vel * (k % 2 ? 0.7 : 0.9));
+                } else if (g == "reggae") { // skank on 2 and 4
+                    for (double t : {1.0, 3.0}) for (int d : v) add(out, t0 + t, 0.2, d + c.n, vel * 0.85);
+                } else if (g == "bossa") { // thumb on 1 and 3, chords on the bossa rhythm
+                    add(out, t0, 0.9, root - c.n, vel * 0.8);
+                    add(out, t0 + 2.0, 0.9, p5 - c.n, vel * 0.75);
+                    const char* pat = bar % 2 == 0 ? "x..x..x...x..x.." : "..x..x..x..x..x.";
+                    for (int st = 0; st < 16; ++st) if (pat[st] == 'x') for (int d : v) add(out, t0 + st * 0.25 + 0.005, 0.35, d, vel * 0.6);
+                } else if (g == "keroncong") { // cak and cuk: off-beat sixteenths, high and short
+                    const char* pat = "..x.x.x...x.x.x.";
+                    for (int st = 0; st < 16; ++st) if (pat[st] == 'x') for (int d : v) add(out, t0 + st * 0.25, 0.12, d + c.n, vel * (st % 4 == 2 ? 0.75 : 0.55));
+                } else if (g == "rock") { // power chords
                     const int p5 = root + 4;
                     const bool chorus = e > 0.8;
                     if (chorus) for (int d : {root - c.n, p5 - c.n, root}) add(out, t0, 3.9, d, vel);
@@ -499,7 +885,30 @@ void chordPlayer(const Ctx& c, Rng& r, const std::string& role, Notes& out)
                     }
                 }
             } else { // keys
-                if (g == "ballad") { // arpeggios in eighths
+                if (g == "jazz") { // comping: short chords on a few syncopated spots
+                    for (double t : {0.0, 0.5, 1.5, 2.0, 2.5, 3.5})
+                        if ((t == 1.5 || t == 3.5) ? r.chance(0.7) : r.chance(0.25 + 0.2 * c.req.complexity))
+                            for (int d : v) add(out, t0 + t, t == 0.0 ? 1.4 : 0.4, d, vel * 0.65);
+                } else if (g == "house") { // piano stabs
+                    for (int st : {0, 3, 6, 10, 13}) for (int d : v) add(out, t0 + st * 0.25, 0.3, d + c.n, vel * (st == 0 ? 0.85 : 0.7));
+                } else if (g == "hiphop") { // a loop: chord on 1, a short hit on the and of 2, a pickup
+                    for (int d : v) add(out, t0, 1.4, d, vel * 0.75);
+                    for (int d : v) add(out, t0 + 1.5, 0.4, d, vel * 0.6);
+                    add(out, t0 + 3.5, 0.45, v.back() + 1, vel * 0.55);
+                } else if (g == "rnb") {
+                    for (int d : v) add(out, t0, 2.4, d, vel * 0.7);
+                    for (int d : v) add(out, t0 + 2.75, 1.1, d, vel * 0.6);
+                } else if (g == "reggae") { // organ bubble
+                    for (int k = 0; k < 4; ++k) { for (int d : v) add(out, t0 + k + 0.5, 0.2, d, vel * 0.6); add(out, t0 + k + 0.75, 0.15, v.front() + c.n, vel * 0.45); }
+                } else if (g == "blues") { // organ pad with a swell
+                    for (int d : v) add(out, t0, 3.95, d, vel * 0.5);
+                } else if (g == "campursari") { // keyboard stabs on the off-beats
+                    for (int k = 0; k < 4; ++k) for (int d : v) add(out, t0 + k + 0.5, 0.3, d, vel * 0.7);
+                } else if (g == "cinematic") { // ostinato in eighths
+                    const int fig[4] = {v[0], v[1], v[2], v[1]};
+                    if (e < 0.35 && bar % 2) continue;
+                    for (int k = 0; k < 8; ++k) add(out, t0 + k * 0.5, 0.45, fig[k % 4], vel * (k % 4 == 0 ? 0.9 : 0.65));
+                } else if (g == "ballad") { // arpeggios in eighths
                     std::vector<int> arp{root - c.n, v[0], v[1], v[2], v[0] + c.n, v[2], v[1], v[0]};
                     for (int k = 0; k < 8; ++k) add(out, t0 + k * 0.5, 0.9, arp[static_cast<size_t>(k)], vel * (k == 0 ? 1.0 : 0.75));
                 } else if (g == "dangdut") { // off-beat stabs
@@ -531,8 +940,11 @@ Notes melodyFor(const Ctx& c, const std::string& role, int variation)
         const Section& s = c.sections[si];
         const double e = sectionEnergy(c, si);
         const bool quiet = s.name == "Intro" || s.name == "Outro" || s.name == "Opening" || s.name == "Fade" || s.name == "Break"
-                           || s.name == "Build" || s.name == "Buka" || s.name == "Pangkat";
+                           || s.name == "Build" || s.name == "Buka" || s.name == "Pangkat" || s.name == "Breakdown"
+                           || s.name == "Suwuk" || s.name == "Panutup" || s.name == "Kendang" || s.name == "Rise";
         if (quiet && g != "raga" && g != "maqam") continue;
+        if ((g == "hiphop" || g == "trap") && s.name != "Hook") continue; // the verses are for the rapper
+        if (g == "cinematic" && e < 0.5) continue;
         auto it = bySection.find(s.name);
         if (it == bySection.end()) {
             Rng r(hashOf(role + ":" + s.name + ":" + std::to_string(variation), c.req.seed));
@@ -543,7 +955,8 @@ Notes melodyFor(const Ctx& c, const std::string& role, int variation)
             const int bars = static_cast<int>(s.length / 4);
             // A two-bar rhythm motif reused through the section, varied at the end of each phrase.
             std::vector<std::pair<double, double>> motif; // start, length within two bars
-            const double grid = (c.req.complexity > 0.6 || g == "funk") ? 0.25 : 0.5;
+            const double grid = (c.req.complexity > 0.6 || g == "funk" || g == "mathrock" || (g == "metal" && s.name == "Solo")
+                                 || (g == "blues" && s.name == "Solo")) ? 0.25 : 0.5;
             const bool slow = g == "raga" && (s.name == "Alap" || s.name == "Jor");
             const bool fast = g == "raga" && s.name == "Jhala";
             double t = 0;
@@ -723,6 +1136,22 @@ Arrangement composeWith(const ComposeRequest& request, const std::vector<std::st
             t.ampRig = ins->ampRig;
             t.effects = defaultChainFor(*ins);
         }
+        if (p.fx && inst == p.instrument) { // the genre's sound ("Modern Metal", "Fuzz Solo+Ambient Wash"...)
+            std::vector<FxSlot> chain;
+            std::string names = p.fx;
+            size_t from = 0;
+            while (from <= names.size()) {
+                const size_t plus = names.find('+', from);
+                const std::string one = names.substr(from, plus == std::string::npos ? std::string::npos : plus - from);
+                for (const auto& pr : fxPresets())
+                    if (pr.name == one) chain.insert(chain.end(), pr.chain.begin(), pr.chain.end());
+                if (plus == std::string::npos) break;
+                from = plus + 1;
+            }
+            if (!chain.empty()) t.effects = std::move(chain);
+        }
+        const std::string& gid = gd.info.id;
+        if ((gid == "shoegaze" || gid == "postrock" || gid == "cinematic") && role != "drums" && role != "bass") t.reverbSend = 0.45;
         Rng hr(hashOf("human:" + role, req.seed));
         humanize(notes, hr, role == "drums" || role == "perc" ? 0.12 : 0.08);
         applySwing(notes, c.swing);
@@ -762,12 +1191,19 @@ Arrangement composeWith(const ComposeRequest& request, const std::vector<std::st
         if (role == "drums") drummer(c, r, notes);
         else if (role == "perc") percussionist(c, r, notes);
         else if (role == "bass") bassist(c, r, notes);
-        else if (role == "keys" || role == "pad" || role == "guitar" || role == "pluck") {
+        else if (role == "keys" || role == "pad" || role == "guitar" || role == "guitar2" || role == "pluck" || role == "tap" || role == "trem") {
             if (gd.info.id == "maqam" && role == "pad") { // ney: long tones of the melody's frame
                 for (const auto& s : c.sections)
                     if (s.name != "Taqsim")
                         for (double t = s.start; t < s.end() - 0.01; t += 8.0) add(notes, t, std::min(7.5, s.end() - t), wrap(chordAt(c, t), c.n) + c.n, 0.55);
             } else chordPlayer(c, r, role, notes);
+        } else if (role == "brass" && gd.info.id == "cinematic") { // horn swells in the loud sections
+            for (size_t si = 0; si < c.sections.size(); ++si) {
+                const auto& s = c.sections[si];
+                if (sectionEnergy(c, si) < 0.6) continue;
+                for (double t = s.start; t < s.end() - 0.01; t += 4.0)
+                    for (int d : voice(c, chordTones(c, wrap(chordAt(c, t), c.n)), c.n / 2)) add(notes, t, 3.9, d, 0.5 + 0.4 * sectionEnergy(c, si));
+            }
         } else if (role == "brass") {
             for (const auto& s : c.sections)
                 if (s.name == "Chorus")
@@ -926,14 +1362,29 @@ ComposeRequest parsePrompt(const std::string& text, const ComposeRequest& base)
     const std::string t = lower(text);
     struct Kw { const char* word; const char* genre; };
     static const Kw genreWords[] = {
-        {"koplo", "dangdut"}, {"dangdut", "dangdut"}, {"kotekan", "gamelan_bali"}, {"kebyar", "gamelan_bali"}, {"bali", "gamelan_bali"},
-        {"balinese", "gamelan_bali"}, {"degung", "degung"}, {"sunda", "degung"}, {"sundanese", "degung"}, {"lancaran", "gamelan_jawa"},
-        {"gamelan", "gamelan_jawa"}, {"jawa", "gamelan_jawa"}, {"javanese", "gamelan_jawa"}, {"raga", "raga"}, {"hindustani", "raga"},
-        {"india", "raga"}, {"indian", "raga"}, {"maqam", "maqam"}, {"arab", "maqam"}, {"arabic", "maqam"}, {"gambus", "maqam"},
-        {"timur tengah", "maqam"}, {"middle eastern", "maqam"}, {"lofi", "lofi"}, {"lo-fi", "lofi"}, {"hip hop", "lofi"}, {"hiphop", "lofi"},
-        {"funk", "funk"}, {"funky", "funk"}, {"disco", "funk"}, {"edm", "edm"}, {"house", "edm"}, {"techno", "edm"}, {"electronic", "edm"},
-        {"elektronik", "edm"}, {"dance", "edm"}, {"ambient", "ambient"}, {"meditation", "ambient"}, {"meditasi", "ambient"},
-        {"ballad", "ballad"}, {"balada", "ballad"}, {"rock", "rock"}, {"metal", "rock"}, {"pop", "pop"}};
+        // Most specific first: "lofi hip hop" is lo-fi, "math rock" is not rock.
+        {"campursari", "campursari"}, {"jaipong", "jaipong"}, {"jaipongan", "jaipong"}, {"joged", "joged"}, {"bumbung", "joged"},
+        {"rindik", "joged"}, {"keroncong", "keroncong"}, {"kroncong", "keroncong"}, {"koplo", "dangdut"}, {"dangdut", "dangdut"},
+        {"kotekan", "gamelan_bali"}, {"kebyar", "gamelan_bali"}, {"bali", "gamelan_bali"}, {"balinese", "gamelan_bali"},
+        {"degung", "degung"}, {"sunda", "degung"}, {"sundanese", "degung"}, {"lancaran", "gamelan_jawa"}, {"gamelan", "gamelan_jawa"},
+        {"jawa", "gamelan_jawa"}, {"javanese", "gamelan_jawa"}, {"bollywood", "bollywood"}, {"filmi", "bollywood"},
+        {"bhangra", "bhangra"}, {"punjabi", "bhangra"}, {"raga", "raga"}, {"hindustani", "raga"}, {"india", "raga"}, {"indian", "raga"},
+        {"maqam", "maqam"}, {"arab", "maqam"}, {"arabic", "maqam"}, {"gambus", "maqam"}, {"timur tengah", "maqam"},
+        {"middle eastern", "maqam"}, {"lofi", "lofi"}, {"lo-fi", "lofi"}, {"trap", "trap"}, {"boom bap", "hiphop"},
+        {"hip hop", "hiphop"}, {"hip-hop", "hiphop"}, {"hiphop", "hiphop"}, {"rap", "hiphop"}, {"r&b", "rnb"}, {"rnb", "rnb"},
+        {"neo soul", "rnb"}, {"soul", "rnb"}, {"jazz", "jazz"}, {"bossa nova", "bossa"}, {"bossa", "bossa"},
+        {"samba", "bossa"}, {"blues", "blues"}, {"reggae", "reggae"}, {"ska", "reggae"}, {"funk", "funk"}, {"funky", "funk"},
+        {"disco", "funk"}, {"drum and bass", "dnb"}, {"drum n bass", "dnb"}, {"drum & bass", "dnb"}, {"dnb", "dnb"},
+        {"jungle", "dnb"}, {"synthwave", "synthwave"}, {"retrowave", "synthwave"}, {"80s", "synthwave"}, {"techno", "techno"},
+        {"house", "house"}, {"deep house", "house"}, {"edm", "edm"}, {"electronic", "edm"}, {"elektronik", "edm"}, {"dance", "edm"},
+        {"cinematic", "cinematic"}, {"film score", "cinematic"}, {"orchestral", "cinematic"}, {"orkestra", "cinematic"},
+        {"soundtrack", "cinematic"}, {"ambient", "ambient"}, {"ambience", "ambient"},
+        {"meditation", "ambient"}, {"meditasi", "ambient"}, {"math rock", "mathrock"}, {"mathrock", "mathrock"},
+        {"math-rock", "mathrock"}, {"post rock", "postrock"}, {"post-rock", "postrock"}, {"postrock", "postrock"},
+        {"shoegaze", "shoegaze"}, {"dream pop", "shoegaze"}, {"alternative", "alternative"}, {"alternatif", "alternative"},
+        {"alt rock", "alternative"}, {"grunge", "alternative"}, {"indie", "alternative"}, {"punk", "punk"},
+        {"heavy metal", "metal"}, {"metal", "metal"}, {"metalcore", "metal"}, {"djent", "metal"}, {"meral", "metal"},
+        {"country", "country"}, {"folk", "country"}, {"epic", "cinematic"}, {"ballad", "ballad"}, {"balada", "ballad"}, {"rock", "rock"}, {"pop", "pop"}};
     for (const auto& k : genreWords) if (hasWord(t, k.word)) { r.genre = k.genre; break; }
     struct Mw { const char* word; const char* mood; };
     static const Mw moodWords[] = {{"sad", "Sad"}, {"sedih", "Sad"}, {"galau", "Sad"}, {"melancholy", "Sad"}, {"melankolis", "Sad"},

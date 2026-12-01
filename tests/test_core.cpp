@@ -1621,6 +1621,19 @@ static void testComposer()
     CHECK(parsePrompt("a sad song").key == -1); // "a" is not the key of A
     CHECK(parsePrompt("gamelan pelog santai").genre == "gamelan_jawa" && parsePrompt("gamelan pelog santai").scale == "pelog");
     CHECK(parsePrompt("raga bhairav sitar").genre == "raga");
+    // The genres asked for by name, in English and Indonesian.
+    struct GP { const char* text; const char* genre; };
+    for (const GP& gp : {GP{"lagu metal sedih", "metal"}, GP{"heavy metal 180 bpm", "metal"}, GP{"rock santai", "rock"},
+                         GP{"math rock in A major", "mathrock"}, GP{"shoegaze dreamy", "shoegaze"}, GP{"alternative rock", "alternative"},
+                         GP{"post-rock epic", "postrock"}, GP{"hip hop boom bap", "hiphop"}, GP{"lofi hip hop", "lofi"},
+                         GP{"trap gelap", "trap"}, GP{"musik india", "raga"}, GP{"bollywood romantis", "bollywood"},
+                         GP{"gamelan jawa", "gamelan_jawa"}, GP{"balinese", "gamelan_bali"}, GP{"ambience", "ambient"},
+                         GP{"keroncong", "keroncong"}, GP{"campursari", "campursari"}, GP{"jaipongan", "jaipong"},
+                         GP{"drum and bass", "dnb"}, GP{"jazz swing", "jazz"}, GP{"bossa nova", "bossa"}, GP{"r&b", "rnb"}})
+        CHECK(parsePrompt(gp.text).genre == gp.genre);
+    CHECK(composerGenres().size() >= 38);
+    for (const char* id : {"metal", "rock", "raga", "gamelan_jawa", "gamelan_bali", "ambient", "hiphop", "alternative", "shoegaze", "mathrock"})
+        CHECK(findComposerGenre(id) != nullptr);
     CHECK(parsePrompt("lagu 2 menit").bars > 40);
     // Every genre writes a full, playable arrangement with sections covering the song.
     for (const auto& g : composerGenres()) {
