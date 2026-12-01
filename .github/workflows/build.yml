@@ -64,12 +64,25 @@ jobs:
           fi
           echo "OK: C++ runtime is linked statically"
 
+      - name: Package app (keeps the executable bit and the macOS bundle)
+        shell: bash
+        run: |
+          cd build/app/OHMPACKS_artefacts/Release
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          case "${{ matrix.name }}" in
+            macos)
+              codesign --force --deep -s - OHMPACKS.app
+              ditto -c -k --keepParent OHMPACKS.app "$GITHUB_WORKSPACE/dist/OHMPACKS-macos.zip" ;;
+            linux)
+              tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS ;;
+            windows)
+              cp OHMPACKS.exe "$GITHUB_WORKSPACE/dist/" ;;
+          esac
+          ls -la "$GITHUB_WORKSPACE/dist"
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
           name: OHMPACKS-${{ matrix.name }}
-          path: |
-            build/app/OHMPACKS_artefacts/Release/OHMPACKS.app
-            build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe
-            build/app/OHMPACKS_artefacts/Release/OHMPACKS
-          if-no-files-found: ignore
+          path: dist/*
+          if-no-files-found: error

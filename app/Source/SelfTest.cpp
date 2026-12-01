@@ -3,10 +3,12 @@
 // Saves a project with a recorded clip as .ohm, opens it again, imports a
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
+#include "AssistantView.h"
 #include "ComposeView.h"
 #include "EffectsView.h"
 #include "Session.h"
 #include "VocalEditors.h"
+#include "ohm/Loudness.h"
 #include "ohm/Takes.h"
 #include "ohm/Vocal.h"
 
@@ -485,6 +487,46 @@ int runSelfTest()
         check(s.save(f, err) && r.load(f, err) && r.project.sections.size() == s.project.sections.size(), ("sections are saved " + err).toRawUTF8());
         const juce::File wav = dir.getChildFile("composed.wav");
         check(s.exportWav(wav, err) && wav.getSize() > 100000, ("export the composed song " + err).toRawUTF8());
+    }
+
+    {
+        // Phase 5b: the Assistant: commands, autocorrection, mix and master.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        ComposeView compose(s);
+        compose.setPrompt("pop happy 16 bars");
+        compose.compose();
+        AssistantView view(s);
+        view.setSize(1200, 420);
+        const size_t tracks = s.project.tracks.size();
+        view.runCommand("tambah gong setiap 4 bar");
+        check(s.project.tracks.size() == tracks + 1 && s.project.tracks.back().instrument == "gong", "a command adds a gong on every 4th bar");
+        s.undo();
+        check(s.project.tracks.size() == tracks, "one undo removes what the command did");
+        view.runCommand("make the chorus louder then tempo 100");
+        check(std::fabs(s.project.bpm - 100.0) < 1e-9, "two commands in one line");
+        const juce::String no = view.runCommand("please do a backflip");
+        check(no.startsWith("Not understood"), "an unknown command changes nothing and says so");
+        int lead = -1;
+        for (size_t i = 0; i < s.project.tracks.size(); ++i) if (ohm::trackRole(s.project.tracks[i]) == "lead") lead = static_cast<int>(i);
+        s.select(lead);
+        s.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(lead)].notes.push_back({0, 2, 3, 0.8, ""}); }); // F over C
+        view.findWrongNotes();
+        check(view.suggestionCount() >= 1, "the clashing note is found");
+        check(view.applyChecked() >= 1 && view.suggestionCount() == 0, "fixing it leaves no clashes");
+        view.suggestReharm(1);
+        check(view.suggestionCount() >= 1, "reharmonization ideas for a section");
+        view.analyseMix(false);
+        check(view.suggestionCount() >= 1, "the mix assistant has suggestions for a new song");
+        check(view.applyChecked() >= 1, "mix suggestions apply");
+        view.master("spotify", false);
+        check(!s.project.masterEffects.empty() && s.project.masterEffects.back().type == "limiter", "the master assistant builds a chain");
+        std::vector<float> L, R;
+        ohm::Engine::renderOffline(ohm::compileSong(s.project, s.pool, &s.customInstruments(), nullptr, 44100.0), 44100.0, s.project.lengthInBeats() * 60.0 / s.project.bpm + 1.5, L, R);
+        const double lufs = ohm::integratedLufs(L, R, 44100.0), tp = ohm::truePeakDb(L, R);
+        check(std::fabs(lufs + 14.0) < 1.0 && tp < -0.5,
+              ("the master reaches -14 LUFS for Spotify, got " + juce::String(lufs, 1) + " LUFS, " + juce::String(tp, 1) + " dBTP").toRawUTF8());
     }
 
     {

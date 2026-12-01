@@ -107,6 +107,7 @@ MainComponent::MainComponent()
     tabs.addTab("Mixer", theme::bg, &mixer, false);
     tabs.addTab("Effects", theme::bg, &effects, false);
     tabs.addTab("Musical Typing", theme::bg, &typing, false);
+    tabs.addTab("Assistant", theme::bg, &assistant, false);
     tabs.setTabBarDepth(30);
     tabs.setOutline(0);
     addAndMakeVisible(tabs);

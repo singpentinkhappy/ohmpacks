@@ -7,6 +7,7 @@
 #include <array>
 #include <atomic>
 
+#include "AssistantView.h"
 #include "EffectsView.h"
 #include "MixerView.h"
 #include "PianoRoll.h"
@@ -75,6 +76,7 @@ private:
     MixerView mixer{session};
     EffectsView effects{session};
     TypingPanel typing{session};
+    AssistantView assistant{session};
     juce::TabbedComponent tabs{juce::TabbedButtonBar::TabsAtTop};
 
     std::unique_ptr<juce::FileChooser> chooser;
