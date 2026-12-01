@@ -8,6 +8,7 @@
 
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
+#include "ohm/Composer.h"
 #include "ohm/Ensemble.h"
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
@@ -91,6 +92,11 @@ public:
     // Adds the tracks of an ensemble part (bonang, imbal, kotekan...) played from
     // the melody on track `source`, right below it. One undo step.
     void generateEnsemble(int source, ohm::EnsembleStyle style);
+    // AI Composer: a whole arrangement (locked tracks are kept), one section again, or one part again.
+    void compose(const ohm::ComposeRequest& request);
+    bool regenerateSection(int section);
+    bool regeneratePart(int track);
+    void setLocked(int track, bool locked);
 
     // ---- effects, modulators and MIDI learn ----
     // The chain an effects target names: a track id, or "master".

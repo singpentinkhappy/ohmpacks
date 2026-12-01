@@ -132,6 +132,12 @@ public:
         g.fillRect(0, 0, 5, getHeight());
         g.setColour(theme::line);
         g.drawHorizontalLine(getHeight() - 1, 0.0f, static_cast<float>(getWidth()));
+        if (track().locked) { // a small padlock next to the buttons
+            const float x = static_cast<float>(muteButton.getX() - 16), y = 7.0f;
+            g.setColour(theme::brass);
+            g.drawRoundedRectangle(x + 2.0f, y, 6.0f, 7.0f, 3.0f, 1.4f);
+            g.fillRoundedRectangle(x, y + 4.5f, 10.0f, 7.5f, 1.5f);
+        }
         if (track().kind == ohm::Track::Kind::Audio) {
             g.setColour(theme::mute);
             g.setFont(juce::FontOptions(12.0f));
@@ -151,7 +157,7 @@ public:
         soloButton.setBounds(top.removeFromRight(24).reduced(1));
         muteButton.setBounds(top.removeFromRight(24).reduced(1));
         armButton.setBounds(top.removeFromRight(24).reduced(1));
-        name.setBounds(top);
+        name.setBounds(top.withTrimmedRight(16)); // room for the padlock
         r.removeFromTop(2);
         auto bottom = r.removeFromTop(22);
         volume.setBounds(bottom.removeFromRight(62).reduced(0, 3));
@@ -179,8 +185,13 @@ public:
                 m.addItem(6, "Lyrics... (sung by the vocal instruments)", melodic);
             }
             m.addSeparator();
+            m.addItem(7, "Lock (AI Compose keeps this track)", true, track().locked);
+            m.addItem(8, "New Variation of this Part (AI)", !ohm::trackRole(track()).empty() && !track().locked);
+            m.addSeparator();
             m.addItem(3, "Delete track");
             m.showMenuAsync(juce::PopupMenu::Options(), [this, &s = session, track = index](int r) {
+                if (r == 7) { s.setLocked(track, !s.project.tracks[static_cast<size_t>(track)].locked); return; }
+                if (r == 8) { s.regeneratePart(track); return; }
                 if (r >= 100 && r < 100 + static_cast<int>(ohm::ensembleStyles().size())) {
                     s.generateEnsemble(track, ohm::ensembleStyles()[static_cast<size_t>(r - 100)].style);
                     return;
@@ -455,7 +466,7 @@ void TimelineView::resized()
 {
     auto r = getLocalBounds();
     auto ruler = r.removeFromTop(kRulerHeight);
-    auto corner = ruler.removeFromLeft(kHeaderWidth).reduced(4, 2);
+    auto corner = ruler.removeFromLeft(kHeaderWidth).withTrimmedTop(kRulerHeight - 30).reduced(4, 2);
     addInstrument.setBounds(corner.removeFromLeft(corner.getWidth() / 2 + 14).reduced(1, 0));
     addAudio.setBounds(corner.reduced(1, 0));
     viewport.setBounds(r);
@@ -482,21 +493,89 @@ void TimelineView::paint(juce::Graphics& g)
     g.fillRect(ruler);
     if (p.loop) {
         g.setColour(theme::brass.withAlpha(0.35f));
-        g.fillRect(juce::Rectangle<float>(xAtBeat(p.loopStart), 3, xAtBeat(p.loopEnd) - xAtBeat(p.loopStart), kRulerHeight - 6));
+        g.fillRect(juce::Rectangle<float>(xAtBeat(p.loopStart), 3, xAtBeat(p.loopEnd) - xAtBeat(p.loopStart), kBarRuler - 6));
     }
     g.setFont(juce::FontOptions(11.0f));
     const int every = p.bars > 64 ? 8 : (p.bars > 24 ? 4 : (p.bars > 12 ? 2 : 1));
     for (int bar = 0; bar < p.bars; ++bar) {
         const float x = xAtBeat(bar * 4.0);
         g.setColour(theme::line);
-        g.drawVerticalLine(static_cast<int>(x), bar % every == 0 ? 10.0f : 18.0f, kRulerHeight);
+        g.drawVerticalLine(static_cast<int>(x), bar % every == 0 ? 10.0f : 18.0f, static_cast<float>(kBarRuler));
         if (bar % every == 0) {
             g.setColour(theme::mute);
             g.drawText(juce::String(bar + 1), static_cast<int>(x) + 3, 2, 30, 14, juce::Justification::centredLeft);
         }
     }
+    // The arrangement strip: the song's sections.
+    const float y0 = kBarRuler + 2, h = kRulerHeight - kBarRuler - 5;
+    g.setColour(theme::line);
+    g.drawHorizontalLine(kBarRuler, kHeaderWidth, static_cast<float>(getWidth()));
+    if (p.sections.empty()) {
+        g.setColour(theme::mute.withAlpha(0.6f));
+        g.setFont(juce::FontOptions(11.0f));
+        g.drawText("Sections appear here (AI Compose writes them)", juce::Rectangle<float>(kHeaderWidth + 6, y0, 400, h), juce::Justification::centredLeft);
+    }
+    static const juce::uint32 palette[] = {0xff4f8fe0, 0xffd9a944, 0xffe0773a, 0xff3aa6a0, 0xffa77bf3, 0xffe46aa8, 0xff3fd68c};
+    std::vector<std::string> names;
+    for (const auto& sec : p.sections) {
+        auto it = std::find(names.begin(), names.end(), sec.name);
+        const size_t ci = it == names.end() ? names.size() : static_cast<size_t>(it - names.begin());
+        if (it == names.end()) names.push_back(sec.name);
+        const juce::Colour c(palette[ci % 7]);
+        const float x1 = xAtBeat(sec.start), x2 = xAtBeat(sec.end());
+        const auto box = juce::Rectangle<float>(x1 + 1, y0, std::max(2.0f, x2 - x1 - 2), h);
+        g.setColour(c.withAlpha(0.28f));
+        g.fillRoundedRectangle(box, 3);
+        g.setColour(c);
+        g.fillRect(box.withWidth(3));
+        g.setColour(theme::ink);
+        g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+        g.drawText(theme::utf8(sec.name), box.reduced(6, 0), juce::Justification::centredLeft, true);
+    }
     g.setColour(theme::line);
     g.drawHorizontalLine(kRulerHeight - 1, 0, static_cast<float>(getWidth()));
+}
+
+int TimelineView::sectionAt(float x) const
+{
+    const double beat = beatAtX(x);
+    const auto& secs = session.project.sections;
+    for (size_t i = 0; i < secs.size(); ++i) if (beat >= secs[i].start && beat < secs[i].end()) return static_cast<int>(i);
+    return -1;
+}
+
+void TimelineView::sectionMenu(int index)
+{
+    const auto& secs = session.project.sections;
+    if (index < 0 || index >= static_cast<int>(secs.size())) return;
+    const juce::String name = theme::utf8(secs[static_cast<size_t>(index)].name);
+    ohm::ComposeRequest saved;
+    const bool composed = ohm::savedRequest(session.project, saved);
+    juce::PopupMenu m;
+    m.addSectionHeader(name);
+    m.addItem(1, "Regenerate " + name + " (new variation)", composed);
+    m.addItem(2, "Loop " + name);
+    m.addItem(3, "Rename...");
+    m.addSeparator();
+    m.addItem(4, "Remove Section Marker");
+    m.showMenuAsync(juce::PopupMenu::Options(), [this, index, name](int r) {
+        if (index >= static_cast<int>(session.project.sections.size())) return;
+        const ohm::Section sec = session.project.sections[static_cast<size_t>(index)];
+        if (r == 1) session.regenerateSection(index);
+        if (r == 2) session.edit([&](ohm::Project& p) { p.loop = true; p.loopStart = sec.start; p.loopEnd = sec.end(); });
+        if (r == 4) session.edit([&](ohm::Project& p) { p.sections.erase(p.sections.begin() + index); });
+        if (r == 3) {
+            auto* w = new juce::AlertWindow("Rename Section", "", juce::MessageBoxIconType::NoIcon);
+            w->addTextEditor("name", name);
+            w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
+            w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+            w->enterModalState(true, juce::ModalCallbackFunction::create([this, w, index](int ok) {
+                const std::string text = w->getTextEditorContents("name").trim().substring(0, 40).toStdString();
+                if (ok == 1 && !text.empty())
+                    session.edit([&](ohm::Project& p) { if (index < static_cast<int>(p.sections.size())) p.sections[static_cast<size_t>(index)].name = text; });
+            }), true);
+        }
+    });
 }
 
 void TimelineView::mouseDown(const juce::MouseEvent& e)
@@ -504,6 +583,12 @@ void TimelineView::mouseDown(const juce::MouseEvent& e)
     draggingLoop = false;
     dragStartBeat = -1;
     if (e.y > kRulerHeight || e.x < kHeaderWidth) return;
+    if (e.y > kBarRuler) { // the sections strip
+        const int sec = sectionAt(static_cast<float>(e.x));
+        if (e.mods.isPopupMenu() || e.getNumberOfClicks() > 1) { sectionMenu(sec); return; }
+        if (sec >= 0) session.setPosition(session.project.sections[static_cast<size_t>(sec)].start);
+        return;
+    }
     dragStartBeat = ohm::snapBeat(beatAtX(static_cast<float>(e.x)), 1.0);
 }
 

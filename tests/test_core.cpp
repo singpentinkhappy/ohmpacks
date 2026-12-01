@@ -5,6 +5,7 @@
 #include "ohm/Loudness.h"
 #include "ohm/Engine.h"
 #include "ohm/Capture.h"
+#include "ohm/Composer.h"
 #include "ohm/Cleanup.h"
 #include "ohm/Convolver.h"
 #include "ohm/Ensemble.h"
@@ -1603,6 +1604,122 @@ static void testRig()
     CHECK(sharp.note == "A4" && sharp.step == 1 && std::fabs(sharp.stepCents - 30.0) < 0.01);
 }
 
+static void testComposer()
+{
+    using namespace ohm;
+    // The prompt: genre, mood, tempo, key, length and instruments, in Indonesian or English.
+    ComposeRequest r = parsePrompt("Dangdut koplo 140 bpm sedih, 24 bars, suling lead");
+    CHECK(r.genre == "dangdut" && r.mood == "Sad" && std::fabs(r.bpm - 140) < 1e-9 && r.bars == 24);
+    CHECK(!r.lead.empty() && r.lead[0] == "suling");
+    ComposeRequest k = parsePrompt("a happy pop song in A minor, gitar listrik");
+    CHECK(k.genre == "pop" && k.key == 9 && k.scale == "minor" && k.mood == "Happy" && !k.lead.empty() && k.lead[0] == "eguitar");
+    CHECK(parsePrompt("a sad song").key == -1); // "a" is not the key of A
+    CHECK(parsePrompt("gamelan pelog santai").genre == "gamelan_jawa" && parsePrompt("gamelan pelog santai").scale == "pelog");
+    CHECK(parsePrompt("raga bhairav sitar").genre == "raga");
+    CHECK(parsePrompt("lagu 2 menit").bars > 40);
+    // Every genre writes a full, playable arrangement with sections covering the song.
+    for (const auto& g : composerGenres()) {
+        ComposeRequest q;
+        q.genre = g.id;
+        q.seed = 7;
+        Project p;
+        applyComposition(p, q);
+        CHECK(!p.tracks.empty() && !p.sections.empty());
+        CHECK(std::fabs(p.sections.back().end() - p.lengthInBeats()) < 1e-6 && p.sections.front().start == 0.0);
+        size_t notes = 0;
+        for (const auto& t : p.tracks) {
+            CHECK(!trackRole(t).empty() && findInstrument(t.instrument) != nullptr);
+            for (const auto& n : t.notes) { notes++; CHECK(n.start >= 0 && n.end() <= p.lengthInBeats() + 1.0 && n.length > 0); }
+        }
+        CHECK(notes > 50);
+        std::vector<float> l, rr;
+        Engine::renderOffline(compileSong(p, {}, nullptr, nullptr, 24000.0), 24000.0, 4.0, l, rr);
+        float peak = 0;
+        for (float v : l) peak = std::max(peak, std::fabs(v));
+        CHECK(peak > 0.01f && std::isfinite(peak));
+    }
+    // Same request, same song; another seed, another song.
+    ComposeRequest a;
+    a.genre = "pop";
+    a.seed = 3;
+    Project p1, p2, p3;
+    applyComposition(p1, a);
+    applyComposition(p2, a);
+    a.seed = 4;
+    applyComposition(p3, a);
+    CHECK(p1.toJson() == p2.toJson() && p1.toJson() != p3.toJson());
+    // Chorus repeats sing the same tune.
+    {
+        const Track* lead = nullptr;
+        for (const auto& t : p1.tracks) if (trackRole(t) == "lead") lead = &t;
+        std::vector<const Section*> choruses;
+        for (const auto& s : p1.sections) if (s.name == "Chorus") choruses.push_back(&s);
+        CHECK(lead && choruses.size() >= 2);
+        if (lead && choruses.size() >= 2) {
+            std::vector<int> c0, c1;
+            for (const auto& n : lead->notes) {
+                if (n.start >= choruses[0]->start && n.start < choruses[0]->end()) c0.push_back(n.degree);
+                if (n.start >= choruses[1]->start && n.start < choruses[1]->end()) c1.push_back(n.degree);
+            }
+            CHECK(!c0.empty() && c0 == c1);
+        }
+    }
+    // Hybrid: a locked track is kept untouched and its part is not written again; the tempo stays.
+    Project h = p1;
+    size_t bassIndex = 0;
+    for (size_t i = 0; i < h.tracks.size(); ++i) if (trackRole(h.tracks[i]) == "bass") bassIndex = i;
+    h.tracks[bassIndex].locked = true;
+    const auto lockedNotes = h.tracks[bassIndex].notes.size();
+    const std::string bassId = h.tracks[bassIndex].id;
+    Track mine;
+    mine.id = h.newTrackId();
+    mine.name = "My melody";
+    mine.instrument = "piano";
+    mine.notes.push_back({0, 1, 2, 0.8, ""});
+    h.tracks.push_back(mine);
+    const double bpm = h.bpm;
+    ComposeRequest other;
+    other.genre = "rock";
+    other.bpm = 150;
+    other.seed = 11;
+    applyComposition(h, other);
+    int bassCount = 0;
+    bool keptBass = false, keptMine = false;
+    for (const auto& t : h.tracks) {
+        if (trackRole(t) == "bass") ++bassCount;
+        if (t.id == bassId && t.notes.size() == lockedNotes) keptBass = true;
+        if (t.name == "My melody") keptMine = true;
+    }
+    CHECK(keptBass && bassCount == 1 && !keptMine && std::fabs(h.bpm - bpm) < 1e-9); // unlocked tracks are rewritten
+    // Regenerate one section: notes outside it stay, inside they change; one part: only that track.
+    Project s = p1;
+    int verse = -1;
+    for (size_t i = 0; i < s.sections.size(); ++i) if (s.sections[i].name == "Verse") { verse = static_cast<int>(i); break; }
+    CHECK(verse >= 0);
+    const Section sec = s.sections[static_cast<size_t>(verse)];
+    auto notesIn = [](const Project& p, const std::string& role, double a0, double a1) {
+        std::vector<std::pair<double, int>> v;
+        for (const auto& t : p.tracks)
+            if (trackRole(t) == role)
+                for (const auto& n : t.notes) if (n.start >= a0 && n.start < a1) v.push_back({n.start, n.degree});
+        return v;
+    };
+    CHECK(regenerateSection(s, verse));
+    CHECK(notesIn(s, "lead", 0, sec.start) == notesIn(p1, "lead", 0, sec.start));
+    CHECK(notesIn(s, "lead", sec.end(), 1e9) == notesIn(p1, "lead", sec.end(), 1e9));
+    CHECK(notesIn(s, "lead", sec.start, sec.end()) != notesIn(p1, "lead", sec.start, sec.end()));
+    Project v = p1;
+    int leadTrack = -1;
+    for (size_t i = 0; i < v.tracks.size(); ++i) if (trackRole(v.tracks[i]) == "lead") leadTrack = static_cast<int>(i);
+    CHECK(regeneratePart(v, leadTrack));
+    CHECK(notesIn(v, "lead", 0, 1e9) != notesIn(p1, "lead", 0, 1e9) && notesIn(v, "bass", 0, 1e9) == notesIn(p1, "bass", 0, 1e9));
+    // Sections and the saved request survive a save.
+    Project back;
+    CHECK(Project::fromJson(v.toJson(), back) && back.sections.size() == v.sections.size() && back.sections[1].chords == v.sections[1].chords);
+    ComposeRequest saved;
+    CHECK(savedRequest(back, saved) && saved.genre == "pop");
+}
+
 int main()
 {
     testTunings();
@@ -1626,6 +1743,7 @@ int main()
     testEffects();
     testMixing();
     testRig();
+    testComposer();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 4c (hardware-style rig, IR cabinets, convolution reverb, tuner)
+## Status: Phase 5a (AI Compose: whole arrangements from a prompt)
 
 What the desktop app does now:
 
@@ -101,6 +101,16 @@ What the desktop app does now:
   click any effect knob > Modulate with; the knob shows a coloured ring with the range and the live
   value. Up to 8 modulators per song.
 - **MIDI learn**: right-click a knob > MIDI Learn, then move a knob or fader on your controller.
+- **AI Compose** (toolbar): describe the song in English or Indonesian ("dangdut koplo 140 bpm sedih,
+  suling lead", "gamelan pelog lancaran", "lofi chill in A minor") or set genre, mood, tempo, key,
+  scale, length, energy, complexity and swing. It writes every part as its own track of notes, with the
+  song's sections (Intro, Verse, Chorus...) on the ruler. 13 genres: Pop, Rock, Ballad, EDM, Lo-fi Hip Hop,
+  Funk, Dangdut Koplo, Gamelan Jawa (lancaran: balungan, peking, bonang, kenong/kempul/gong, kendang,
+  suling), Gamelan Bali (kotekan), Degung (Sunda), Indian Raga (drone, sitar, bansuri, tabla in teental:
+  alap, jor, gat, jhala), Arabic Maqam (oud, qanun, ney, darbuka maqsum) and Ambient. Session players
+  (drummer, bassist, keys, guitar, hand percussion) follow the chords; repeated sections play the same
+  tune. Lock a track (right-click its name) and composing again keeps it (Hybrid). Right-click a section
+  to regenerate it, loop it or rename it; right-click a part's name for a new variation.
 - **Rig View**: the same chain drawn as hardware: stompboxes on a pedalboard, the amp head with
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the
