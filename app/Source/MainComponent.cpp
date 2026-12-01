@@ -1,5 +1,7 @@
 #include "MainComponent.h"
 
+#include "ComposeView.h"
+
 #include "VocalEditors.h"
 
 namespace {
@@ -13,7 +15,7 @@ MainComponent::MainComponent()
     juce::LookAndFeel::setDefaultLookAndFeel(&lnf);
     setWantsKeyboardFocus(true);
 
-    for (auto* b : {&fileButton, &saveButton, &undoButton, &redoButton, &rewindButton, &playButton, &recordButton, &loopButton, &metroButton, &settingsButton}) {
+    for (auto* b : {&fileButton, &saveButton, &undoButton, &redoButton, &rewindButton, &playButton, &recordButton, &loopButton, &metroButton, &settingsButton, &composeButton}) {
         b->setWantsKeyboardFocus(false);
         addAndMakeVisible(b);
     }
@@ -40,6 +42,9 @@ MainComponent::MainComponent()
     };
     metroButton.onClick = [this] { session.engine.setMetronome(metroButton.getToggleState()); };
     settingsButton.onClick = [this] { showAudioSettings(); };
+    composeButton.onClick = [this] { ComposeView::show(session); };
+    composeButton.setTooltip("Write a whole song from a description: genre, mood, tempo, instruments. Locked tracks are kept.");
+    composeButton.setColour(juce::TextButton::buttonColourId, theme::brass.withAlpha(0.25f));
 
     fileButton.setTooltip("New, open, save, import audio, export WAV");
     saveButton.setTooltip("Save as .ohm (Ctrl/Cmd+S)");
@@ -327,12 +332,19 @@ void MainComponent::resized()
     auto bar = r.removeFromTop(kBar).reduced(8, 10);
     bar.removeFromLeft(140);
     auto place = [&](juce::Component& c, int w, int gap = 4) { c.setBounds(bar.removeFromLeft(w)); bar.removeFromLeft(gap); };
-    place(fileButton, 48); place(saveButton, 50, 10);
-    place(undoButton, 50); place(redoButton, 50, 14);
-    place(rewindButton, 34); place(playButton, 58); place(recordButton, 46); place(loopButton, 48); place(metroButton, 50, 10);
-    place(lcd, 160, 10);
-    place(bpm, 86); place(keyBox, 84); place(scaleBox, 160); place(bars, 76, 10);
-    settingsButton.setBounds(bar.removeFromRight(56));
+    settingsButton.setBounds(bar.removeFromRight(40));
+    bar.removeFromRight(6);
+    composeButton.setBounds(bar.removeFromRight(96));
+    bar.removeFromRight(8);
+    // The rest shrinks a little on narrow windows (the scale box gives most).
+    const bool narrow = bar.getWidth() < 1040;
+    place(fileButton, 48); place(saveButton, 50, narrow ? 6 : 10);
+    place(undoButton, narrow ? 46 : 50); place(redoButton, narrow ? 46 : 50, narrow ? 8 : 14);
+    place(rewindButton, 32); place(playButton, narrow ? 52 : 58); place(recordButton, 46); place(loopButton, 48); place(metroButton, 50, narrow ? 6 : 10);
+    place(lcd, narrow ? 146 : 160, narrow ? 6 : 10);
+    place(bpm, 82); place(keyBox, 78);
+    place(scaleBox, std::max(90, std::min(160, bar.getWidth() - 74)));
+    place(bars, 70, 0);
 
     const int timelineHeight = juce::jlimit(160, r.getHeight() - 220, static_cast<int>(r.getHeight() * 0.42));
     timeline.setBounds(r.removeFromTop(timelineHeight));

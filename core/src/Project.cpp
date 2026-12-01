@@ -30,7 +30,7 @@ std::string Project::newTrackId() const
 namespace {
 
 const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
-                                    "loop", "tracks", "samplers", "masterFx", "mods", "midi"};
+                                    "loop", "tracks", "samplers", "masterFx", "mods", "midi", "sections"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
                                   "lock", "amp", "arm", "color", "notes", "clips", "fx"};
 
@@ -266,6 +266,22 @@ Json Project::toJsonValue() const
         }
         p.set("midi", std::move(ms));
     }
+    if (!sections.empty()) {
+        Json ss = Json::array();
+        for (const auto& sec : sections) {
+            Json j = Json::object();
+            j.set("name", sec.name);
+            j.set("t", sec.start);
+            j.set("d", sec.length);
+            if (!sec.chords.empty()) {
+                Json cs = Json::array();
+                for (int c : sec.chords) cs.push(Json(c));
+                j.set("chords", std::move(cs));
+            }
+            ss.push(std::move(j));
+        }
+        p.set("sections", std::move(ss));
+    }
     return p;
 }
 
@@ -475,6 +491,16 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
         m.slot = std::clamp(mj["slot"].integer(0), 0, 15);
         m.param = mj["param"].string("");
         if (!m.track.empty() && !m.param.empty()) p.midiMap.push_back(std::move(m));
+    }
+    for (const auto& sj : root["sections"].items()) {
+        if (p.sections.size() >= 256) break;
+        Section sec;
+        sec.name = sj["name"].string("Section").substr(0, 40);
+        sec.start = std::max(0.0, sj["t"].number(0.0));
+        sec.length = clampd(sj["d"].number(16.0), 0.25, 4096.0);
+        for (const auto& c : sj["chords"].items())
+            if (c.isNumber() && sec.chords.size() < 1024) sec.chords.push_back(static_cast<int>(std::clamp(c.number(), -1000.0, 1000.0)));
+        p.sections.push_back(std::move(sec));
     }
     out = std::move(p);
     return true;

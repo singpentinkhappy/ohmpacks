@@ -53,6 +53,14 @@ Phase 4c adds `ircab` (IR Cabinet) and `convreverb` (Convolution Reverb). Their 
 `"file": "ir/<name>.wav"`: the user's impulse response, stored in the .ohm zip under that path (next to
 `audio/`), used when the `model` / `space` choice is its last entry, "User IR".
 
+Song level (Phase 5a):
+
+- `"sections": [{"name": "Chorus", "t": 32, "d": 32, "chords": [0, 4, 5, 3]}]`: the arrangement strip;
+  `t` and `d` in beats, `chords` the chord root of each bar as a scale step (optional).
+- `"ai"` (kept as an unknown key by older readers): the AI Compose request of the song (`prompt`,
+  `genre`, `mood`, `bpm`, `key`, `scale`, `bars`, `energy`, `complexity`, `swing`, `lead`, `seed`, `var`).
+  A track the composer wrote has `"ai": {"role": "bass", "var": 0}`.
+
 Song level (Phase 4b):
 
 - `"masterFx": [...]`: the master bus chain, same form as a track's `fx`.

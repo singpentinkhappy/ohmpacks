@@ -64,7 +64,8 @@ private:
 
     // Transport bar.
     juce::TextButton fileButton{"File"}, saveButton{"Save"}, undoButton{"Undo"}, redoButton{"Redo"}, rewindButton{"|<"},
-        playButton{"Play"}, recordButton{"Rec"}, loopButton{"Loop"}, metroButton{"Click"}, settingsButton{"Audio"};
+        playButton{"Play"}, recordButton{"Rec"}, loopButton{"Loop"}, metroButton{"Click"}, settingsButton{"Audio"},
+        composeButton{"AI Compose"};
     juce::Slider bpm, bars;
     juce::ComboBox keyBox, scaleBox;
     juce::Label lcd;

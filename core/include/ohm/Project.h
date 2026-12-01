@@ -105,6 +105,15 @@ struct MidiMapping {
     std::string param;        // parameter id
 };
 
+// A part of the song on the arrangement strip (Intro, Verse, Chorus...).
+// chords: the chord root of each bar as a scale step (empty = no chords).
+struct Section {
+    std::string name;
+    double start = 0.0, length = 32.0; // beats
+    std::vector<int> chords;
+    double end() const noexcept { return start + length; }
+};
+
 struct Track {
     enum class Kind { Instrument, Audio };
     Kind kind = Kind::Instrument;
@@ -153,6 +162,7 @@ struct Project {
     std::vector<FxSlot> masterEffects;   // the master bus chain (mixing and mastering)
     std::vector<Modulator> modulators;   // at most 8
     std::vector<MidiMapping> midiMap;
+    std::vector<Section> sections;       // the arrangement strip, in time order
     Json extra = Json::object(); // unknown fields (e.g. the prototype's "rig"), kept
 
     double lengthInBeats() const noexcept { return bars * 4.0; }

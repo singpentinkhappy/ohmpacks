@@ -967,6 +967,35 @@ void Session::setLyrics(int track, const std::string& text)
     });
 }
 
+void Session::compose(const ohm::ComposeRequest& request)
+{
+    edit([&](ohm::Project& p) { ohm::applyComposition(p, request); });
+    selected = project.tracks.empty() ? -1 : 0;
+    engine.setPosition(0.0);
+}
+
+bool Session::regenerateSection(int section)
+{
+    ohm::Project copy = project;
+    if (!ohm::regenerateSection(copy, section)) return false;
+    edit([&](ohm::Project& p) { p = std::move(copy); });
+    return true;
+}
+
+bool Session::regeneratePart(int track)
+{
+    ohm::Project copy = project;
+    if (!ohm::regeneratePart(copy, track)) return false;
+    edit([&](ohm::Project& p) { p = std::move(copy); });
+    return true;
+}
+
+void Session::setLocked(int track, bool locked)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].locked = locked; });
+}
+
 void Session::generateEnsemble(int source, ohm::EnsembleStyle style)
 {
     if (source < 0 || source >= static_cast<int>(project.tracks.size())) return;

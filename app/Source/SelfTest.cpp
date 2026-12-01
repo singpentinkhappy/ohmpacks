@@ -3,6 +3,7 @@
 // Saves a project with a recorded clip as .ohm, opens it again, imports a
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
+#include "ComposeView.h"
 #include "EffectsView.h"
 #include "Session.h"
 #include "VocalEditors.h"
@@ -440,6 +441,50 @@ int runSelfTest()
         check(view.tunerView().shownNote() == "A2" && std::fabs(view.tunerView().shownHz() - 110.0) < 0.5, "the tuner reads A2 at 110 Hz");
         view.showTuner(false);
         check(!s.engine.tunerOn(), "closing the tuner stops listening");
+    }
+
+    {
+        // Phase 5a: AI Compose from a prompt, sections, hybrid (locked tracks), regenerate.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        s.addInstrumentTrack("piano");
+        s.edit([&](ohm::Project& p) { p.tracks.back().notes.push_back({0, 2, 4, 0.8, ""}); p.tracks.back().name = "My Piano"; p.tracks.back().locked = true; });
+        ComposeView view(s);
+        view.setSize(620, 470);
+        view.setPrompt("dangdut koplo 140 bpm sedih, suling lead, 24 bars");
+        check(view.request().genre == "dangdut" && view.request().bars == 24, "the prompt sets the genre and the length");
+        view.compose();
+        bool hasKendang = false, hasSuling = false, keptMine = false;
+        for (const auto& t : s.project.tracks) {
+            hasKendang = hasKendang || t.instrument == "kendang";
+            hasSuling = hasSuling || t.instrument == "suling";
+            keptMine = keptMine || t.name == "My Piano";
+        }
+        check(hasKendang && hasSuling && keptMine && s.project.bars == 24,
+              "AI Compose writes kendang and suling parts and keeps the user's locked track");
+        check(!s.project.sections.empty() && s.project.sections.back().end() <= s.project.lengthInBeats() + 1e-6, "the song gets its sections");
+        int lead = -1;
+        for (size_t i = 0; i < s.project.tracks.size(); ++i) if (ohm::trackRole(s.project.tracks[i]) == "lead") lead = static_cast<int>(i);
+        const auto before = s.project.tracks[static_cast<size_t>(lead)].notes.size();
+        check(s.regeneratePart(lead), "a part gets a new variation");
+        s.undo();
+        check(s.project.tracks[static_cast<size_t>(lead)].notes.size() == before, "undo brings the old part back");
+        check(s.regenerateSection(1), "a section is written again");
+        s.setLocked(lead, true);
+        const auto leadNotes = s.project.tracks[static_cast<size_t>(lead)].notes.size();
+        const double tempoBefore = s.project.bpm;
+        view.setPrompt("pop happy");
+        view.compose();
+        bool lockedKept = false;
+        for (const auto& t : s.project.tracks) lockedKept = lockedKept || (t.locked && t.notes.size() == leadNotes);
+        check(lockedKept && std::fabs(s.project.bpm - tempoBefore) < 1e-9, "composing again keeps the locked track and the song's tempo");
+        const juce::File f = dir.getChildFile("composed.ohm");
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
+        check(s.save(f, err) && r.load(f, err) && r.project.sections.size() == s.project.sections.size(), ("sections are saved " + err).toRawUTF8());
+        const juce::File wav = dir.getChildFile("composed.wav");
+        check(s.exportWav(wav, err) && wav.getSize() > 100000, ("export the composed song " + err).toRawUTF8());
     }
 
     {
