@@ -7,7 +7,7 @@ world's richest set of Indonesian traditional and world instruments, tuned in th
 This repository is the native app: C++20 + JUCE 8, for Windows, macOS, and later iPad, Android and iPhone.
 The browser prototype (v0.2) that shows the full product idea lives in `prototype/ohmpacks.html`.
 
-## Status: Phase 4a (effects and the amp rig)
+## Status: Phase 4b (mixing, mastering, modulators, MIDI learn)
 
 What the desktop app does now:
 
@@ -90,6 +90,17 @@ What the desktop app does now:
   dotted...). Presets load a whole chain: Clean Chorus, Crunch Rhythm, High Gain Lead, Modern Metal,
   Fuzz Solo, Funk Wah, Surf Spring, Bass Amp, Acoustic Through Amp, Ethnic Crunch, Vocal Chain,
   Ambient Wash. Every track also has a Reverb Send to one shared hall.
+- **Mixing and mastering**: Limiter (look-ahead brickwall), Multiband Compressor, Transient Shaper,
+  De-esser, Tilt EQ, Saturation (Tape, Tube, Transistor), Bitcrusher, Ring Mod, Stereo Width (with mono
+  bass) and Utility; the Compressor has VCA, FET, Opto and Vari-Mu characters. Effects > Master puts a
+  chain on the master bus and shows its loudness in LUFS (short-term and momentary). Presets: Vocal
+  Polish, Drum Bus, Bass Glue, Wide Pad, Lo-Fi, and for the master Master Polish, Loud Master,
+  Gentle Master.
+- **Modulators**: LFOs (Sine, Triangle, Square, Saw, Random, Smooth Random; free or in time with the
+  song, from 4 bars to 1/16) and envelope followers that listen to a track (sidechain ducking). Right-
+  click any effect knob > Modulate with; the knob shows a coloured ring with the range and the live
+  value. Up to 8 modulators per song.
+- **MIDI learn**: right-click a knob > MIDI Learn, then move a knob or fader on your controller.
 - **Amp rig**: Electric Guitar tracks start with a gate, amp, cabinet and room reverb. Amps: Clean
   Amp, Bright Clean Amp, Crunch Amp, Classic Rock Amp, High Gain Amp, Modern High Gain Amp, Bass Amp,
   Acoustic Amp (oversampled tube stages, tone stack, power amp sag, presence). Cabinets: 1x12 and 2x12

@@ -4,6 +4,9 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <array>
+#include <atomic>
+
 #include "EffectsView.h"
 #include "MixerView.h"
 #include "PianoRoll.h"
@@ -77,6 +80,8 @@ private:
     std::vector<float> inputMono;
     std::atomic<double> deviceLatencySeconds{0.0};
     std::atomic<int> activeInputs{0};
+    std::array<std::atomic<int>, 16 * 128> pendingCc{}; // latest value per channel and controller, -1 = none
+    std::atomic<bool> ccPending{false};
     juce::String lastTitle;
     juce::StringArray midiInputs;   // identifiers already enabled
     int ticks = 0;

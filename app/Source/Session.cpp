@@ -1069,3 +1069,100 @@ bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::Str
     });
     return true;
 }
+
+// ------------------------------------------------------------------ effects, modulators, MIDI learn
+
+std::vector<ohm::FxSlot>* Session::effectsOf(ohm::Project& p, const std::string& target)
+{
+    if (target == "master") return &p.masterEffects;
+    const int t = p.indexOf(target);
+    return t >= 0 ? &p.tracks[static_cast<size_t>(t)].effects : nullptr;
+}
+
+const std::vector<ohm::FxSlot>* Session::effectsOf(const ohm::Project& p, const std::string& target)
+{
+    return effectsOf(const_cast<ohm::Project&>(p), target);
+}
+
+std::string Session::addModulator(ohm::Modulator::Kind kind)
+{
+    if (project.modulators.size() >= static_cast<size_t>(ohm::kMaxModulators)) return {};
+    ohm::Modulator m;
+    m.id = project.newModulatorId();
+    m.kind = kind;
+    int n = 1;
+    for (const auto& o : project.modulators) if (o.kind == kind) ++n;
+    m.name = (kind == ohm::Modulator::Kind::Lfo ? "LFO " : "Follower ") + std::to_string(n);
+    if (kind == ohm::Modulator::Kind::Lfo) { m.sync = 5; m.rate = 1.0; } // 1/4 note sine
+    else if (!project.tracks.empty()) m.source = project.tracks.front().id; // usually the drums or the lead
+    edit([&](ohm::Project& p) { p.modulators.push_back(m); });
+    return m.id;
+}
+
+void Session::removeModulator(const std::string& id)
+{
+    edit([&](ohm::Project& p) {
+        p.modulators.erase(std::remove_if(p.modulators.begin(), p.modulators.end(), [&](const ohm::Modulator& m) { return m.id == id; }),
+                           p.modulators.end());
+        auto strip = [&](std::vector<ohm::FxSlot>& chain) {
+            for (auto& s : chain)
+                s.mods.erase(std::remove_if(s.mods.begin(), s.mods.end(), [&](const ohm::FxMod& m) { return m.source == id; }), s.mods.end());
+        };
+        strip(p.masterEffects);
+        for (auto& t : p.tracks) strip(t.effects);
+    });
+}
+
+int Session::midiCcFor(const KnobRef& knob) const
+{
+    for (const auto& m : project.midiMap)
+        if (m.track == knob.target && m.slot == knob.slot && m.param == knob.param) return m.cc;
+    return -1;
+}
+
+void Session::forgetMidi(const KnobRef& knob)
+{
+    edit([&](ohm::Project& p) {
+        p.midiMap.erase(std::remove_if(p.midiMap.begin(), p.midiMap.end(), [&](const ohm::MidiMapping& m) {
+                            return m.track == knob.target && m.slot == knob.slot && m.param == knob.param;
+                        }),
+                        p.midiMap.end());
+    });
+}
+
+void Session::midiController(int channel, int cc, int value)
+{
+    if (learningActive) {
+        learningActive = false;
+        const KnobRef k = learning;
+        edit([&](ohm::Project& p) {
+            p.midiMap.erase(std::remove_if(p.midiMap.begin(), p.midiMap.end(), [&](const ohm::MidiMapping& m) {
+                                return (m.track == k.target && m.slot == k.slot && m.param == k.param) || (m.cc == cc && (m.channel == 0 || m.channel == channel));
+                            }),
+                            p.midiMap.end());
+            p.midiMap.push_back({cc, channel, k.target, k.slot, k.param});
+        });
+        return;
+    }
+    bool any = false;
+    for (const auto& m : project.midiMap) any = any || (m.cc == cc && (m.channel == 0 || m.channel == channel));
+    if (!any) return;
+    const double x = std::clamp(value / 127.0, 0.0, 1.0);
+    edit([&](ohm::Project& p) {
+        for (const auto& m : p.midiMap) {
+            if (m.cc != cc || (m.channel != 0 && m.channel != channel)) continue;
+            auto* chain = effectsOf(p, m.track);
+            if (!chain || m.slot < 0 || m.slot >= static_cast<int>(chain->size())) continue;
+            auto& slot = (*chain)[static_cast<size_t>(m.slot)];
+            const ohm::FxInfo* info = ohm::findFx(slot.type);
+            const int pi = info ? info->paramIndex(m.param) : -1;
+            if (pi < 0) continue;
+            const auto& pinfo = info->params[static_cast<size_t>(pi)];
+            double v = pinfo.isLog() ? pinfo.min * std::pow(static_cast<double>(pinfo.max) / pinfo.min, x) : pinfo.min + (pinfo.max - pinfo.min) * x;
+            if (pinfo.isChoice()) v = std::round(v);
+            bool found = false;
+            for (auto& [k, val] : slot.params) if (k == m.param) { val = v; found = true; }
+            if (!found) slot.params.emplace_back(m.param, v);
+        }
+    }, false); // like moving the knob by hand: no undo step per message
+}

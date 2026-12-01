@@ -1,5 +1,7 @@
 #include "ohm/Effects.h"
 
+#include "FxDsp.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -7,8 +9,7 @@
 namespace ohm {
 
 namespace {
-constexpr double kPi = 3.141592653589793;
-constexpr double kTwoPi = 6.283185307179586;
+using namespace fxdsp;
 
 // ---------------------------------------------------------------- catalog
 
@@ -48,7 +49,8 @@ std::vector<FxInfo> buildCatalog()
         {num("threshold", "Threshold", -90, -20, -60, "dB"), num("release", "Release", 10, 500, 80, "ms")});
     add("compressor", "Compressor", "Dynamics", "Evens out the level",
         {num("threshold", "Threshold", -40, 0, -18, "dB"), num("ratio", "Ratio", 1, 20, 4), num("attack", "Attack", 0.1f, 100, 10, "ms"),
-         num("release", "Release", 10, 1000, 120, "ms"), num("makeup", "Makeup", 0, 24, 4, "dB"), num("mix", "Mix", 0, 1, 1, "%")});
+         num("release", "Release", 10, 1000, 120, "ms"), num("makeup", "Makeup", 0, 24, 4, "dB"), num("mix", "Mix", 0, 1, 1, "%"),
+         choice("character", "Character", {"VCA", "FET", "Opto", "Vari-Mu"}, 0)});
     add("eq", "EQ", "EQ", "Low cut, three bands and high cut",
         {num("lowcut", "Low Cut", 20, 400, 20, "Hz"), num("low", "Low", -15, 15, 0, "dB"), num("midfreq", "Mid Freq", 200, 5000, 1000, "Hz"),
          num("mid", "Mid", -15, 15, 0, "dB"), num("high", "High", -15, 15, 0, "dB"), num("highcut", "High Cut", 2000, 20000, 20000, "Hz")});
@@ -88,6 +90,31 @@ std::vector<FxInfo> buildCatalog()
     add("reverb", "Reverb", "Time", "Room, hall, plate or spring",
         {choice("type", "Type", {"Room", "Hall", "Plate", "Spring"}, 0), num("decay", "Decay", 0.2f, 10, 1.6f, "s"),
          num("predelay", "Pre-delay", 0, 200, 15, "ms"), num("tone", "Tone", 0, 1, 0.6f), num("mix", "Mix", 0, 1, 0.3f, "%")});
+    // Mixing and mastering.
+    add("limiter", "Limiter", "Dynamics", "Brickwall limiter with look-ahead: loud without clipping",
+        {num("gain", "Gain", 0, 24, 0, "dB"), num("ceiling", "Ceiling", -12, 0, -1, "dB"), num("release", "Release", 10, 1000, 100, "ms")});
+    add("multiband", "Multiband Compressor", "Dynamics", "Lows, mids and highs compressed on their own",
+        {num("lowcross", "Low Split", 40, 1000, 200, "Hz"), num("highcross", "High Split", 1000, 12000, 3000, "Hz"),
+         num("lowthr", "Low Thresh", -40, 0, -18, "dB"), num("midthr", "Mid Thresh", -40, 0, -18, "dB"),
+         num("highthr", "High Thresh", -40, 0, -18, "dB"), num("ratio", "Ratio", 1, 10, 3), num("makeup", "Makeup", 0, 18, 2, "dB")});
+    add("transient", "Transient Shaper", "Dynamics", "More or less attack and sustain",
+        {num("attack", "Attack", -1, 1, 0), num("sustain", "Sustain", -1, 1, 0), num("output", "Output", -12, 12, 0, "dB")});
+    add("deesser", "De-esser", "Dynamics", "Tames sharp s and t sounds",
+        {num("freq", "Frequency", 2000, 12000, 6500, "Hz"), num("threshold", "Threshold", -50, 0, -26, "dB"), num("range", "Range", 0, 24, 10, "dB")});
+    add("tilteq", "Tilt EQ", "EQ", "Darker or brighter with one knob",
+        {num("tilt", "Tilt", -6, 6, 0, "dB"), num("center", "Center", 200, 5000, 1000, "Hz"), num("output", "Output", -12, 12, 0, "dB")});
+    add("saturation", "Saturation", "Color", "Tape, tube or transistor warmth",
+        {choice("type", "Type", {"Tape", "Tube", "Transistor"}, 0), num("drive", "Drive", 0, 24, 6, "dB"), num("tone", "Tone", 0, 1, 0.5f),
+         num("mix", "Mix", 0, 1, 1, "%"), num("output", "Output", -24, 6, 0, "dB")});
+    add("bitcrusher", "Bitcrusher", "Color", "Lo-fi: fewer bits and a lower sample rate",
+        {num("bits", "Bits", 1, 16, 8), num("downsample", "Downsample", 1, 32, 4, "x"), num("mix", "Mix", 0, 1, 1, "%")});
+    add("ringmod", "Ring Mod", "Modulation", "Metallic, bell-like tones",
+        {num("freq", "Frequency", 20, 5000, 300, "Hz"), num("mix", "Mix", 0, 1, 0.5f, "%")});
+    add("width", "Stereo Width", "Utility", "Narrower or wider stereo, mono bass",
+        {num("width", "Width", 0, 2, 1, "%"), num("bassmono", "Mono Bass", 20, 500, 20, "Hz"), num("output", "Output", -12, 12, 0, "dB")});
+    add("utility", "Utility", "Utility", "Gain, pan, phase and mono",
+        {num("gain", "Gain", -24, 24, 0, "dB"), num("pan", "Pan", -1, 1, 0), choice("invert", "Phase", {"Normal", "Invert Left", "Invert Right", "Invert Both"}, 0),
+         choice("mono", "Mono", {"Off", "On"}, 0)});
     return c;
 }
 
@@ -99,120 +126,6 @@ FxSlot slotWith(const char* id, std::vector<std::pair<std::string, double>> valu
         for (auto& p : s.params) if (p.first == k) p.second = v;
     return s;
 }
-
-// ---------------------------------------------------------------- DSP blocks
-
-struct Biquad {
-    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
-    double z1 = 0, z2 = 0;
-    float run(float x) noexcept
-    {
-        const double y = b0 * x + z1;
-        z1 = b1 * x - a1 * y + z2;
-        z2 = b2 * x - a2 * y;
-        return static_cast<float>(y);
-    }
-    void reset() noexcept { z1 = z2 = 0; }
-    void set(double nb0, double nb1, double nb2, double a0, double na1, double na2) noexcept
-    {
-        b0 = nb0 / a0; b1 = nb1 / a0; b2 = nb2 / a0; a1 = na1 / a0; a2 = na2 / a0;
-    }
-    void lowPass(double sr, double hz, double q = 0.7071) noexcept
-    {
-        const double w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), al = std::sin(w) / (2 * q);
-        set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al);
-    }
-    void highPass(double sr, double hz, double q = 0.7071) noexcept
-    {
-        const double w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), al = std::sin(w) / (2 * q);
-        set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al);
-    }
-    void bandPass(double sr, double hz, double q) noexcept
-    {
-        const double w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), al = std::sin(w) / (2 * q);
-        set(al, 0, -al, 1 + al, -2 * c, 1 - al);
-    }
-    void peak(double sr, double hz, double q, double db) noexcept
-    {
-        const double A = std::pow(10.0, db / 40.0), w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), al = std::sin(w) / (2 * q);
-        set(1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
-    }
-    void lowShelf(double sr, double hz, double db) noexcept
-    {
-        const double A = std::pow(10.0, db / 40.0), w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), s = std::sin(w);
-        const double al = s / 2 * std::sqrt(2.0), sa = 2 * std::sqrt(A) * al;
-        set(A * ((A + 1) - (A - 1) * c + sa), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - sa),
-            (A + 1) + (A - 1) * c + sa, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - sa);
-    }
-    void highShelf(double sr, double hz, double db) noexcept
-    {
-        const double A = std::pow(10.0, db / 40.0), w = kTwoPi * std::min(hz, sr * 0.49) / sr, c = std::cos(w), s = std::sin(w);
-        const double al = s / 2 * std::sqrt(2.0), sa = 2 * std::sqrt(A) * al;
-        set(A * ((A + 1) + (A - 1) * c + sa), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - sa),
-            (A + 1) - (A - 1) * c + sa, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sa);
-    }
-};
-
-// One-pole low-pass for smoothing and tone.
-struct OnePole {
-    float a = 0, z = 0;
-    void setHz(double sr, double hz) noexcept { a = static_cast<float>(std::exp(-kTwoPi * hz / sr)); }
-    float run(float x) noexcept { z = x + a * (z - x); return z; }
-};
-
-// 2x oversampling around a waveshaper, against aliasing.
-struct Oversampler {
-    Biquad up1, up2, dn1, dn2;
-    void prepare(double sr) noexcept
-    {
-        const double osr = 2 * sr, fc = 0.45 * sr;
-        up1.lowPass(osr, fc, 0.5412); up2.lowPass(osr, fc, 1.3066); // 4th-order Butterworth
-        dn1.lowPass(osr, fc, 0.5412); dn2.lowPass(osr, fc, 1.3066);
-    }
-    template <typename F> float run(float x, F&& shape) noexcept
-    {
-        const float a = up2.run(up1.run(2.0f * x)), b = up2.run(up1.run(0.0f));
-        dn2.run(dn1.run(shape(a)));
-        return dn2.run(dn1.run(shape(b)));
-    }
-    void reset() noexcept { up1.reset(); up2.reset(); dn1.reset(); dn2.reset(); }
-};
-
-// Fractional delay line.
-struct DelayLine {
-    std::vector<float> buf;
-    size_t w = 0;
-    void prepare(size_t size) { buf.assign(size + 4, 0.0f); w = 0; }
-    void push(float x) noexcept { buf[w] = x; w = (w + 1) % buf.size(); }
-    float read(double delay) const noexcept // samples ago (>= 1)
-    {
-        delay = std::clamp(delay, 1.0, static_cast<double>(buf.size() - 3));
-        const double pos = static_cast<double>(w) - delay + static_cast<double>(buf.size());
-        const size_t i = static_cast<size_t>(pos) % buf.size();
-        const float f = static_cast<float>(pos - std::floor(pos));
-        const float a = buf[i], b = buf[(i + 1) % buf.size()];
-        return a + f * (b - a);
-    }
-    void clear() noexcept { std::fill(buf.begin(), buf.end(), 0.0f); }
-};
-
-float dbToGain(float db) noexcept { return std::pow(10.0f, db / 20.0f); }
-
-// Values that only change when a knob moves: recompute filters only then.
-struct Watch {
-    std::array<float, kMaxFxParams> last{};
-    bool first = true;
-    bool changed(const FxUnit& u) noexcept
-    {
-        bool c = first;
-        for (size_t i = 0; i < last.size(); ++i) {
-            const float v = u.params[i].load(std::memory_order_relaxed);
-            if (std::fabs(v - last[i]) > 1e-7f) { c = true; last[i] = v; }
-        }
-        first = false;
-        return c;
-    }
-};
 
 // ---------------------------------------------------------------- effects
 
@@ -236,30 +149,46 @@ private:
     float env = 0, gain = 0;
 };
 
+// Characters: VCA (clean, 6 dB knee), FET (fast and punchy, hard knee, a little
+// colour), Opto (soft knee, release that slows down after heavy reduction),
+// Vari-Mu (very soft knee, ratio that grows with the level, slower attack).
 class Compressor final : public FxUnit {
 public:
-    void prepare(double s) override { sr = s; env = 0; }
+    void prepare(double s) override { sr = s; env = 0; slow = 0; }
     void process(float* l, float* r, int n) noexcept override
     {
+        const int character = std::clamp(static_cast<int>(std::lround(p(6))), 0, 3);
         const float thr = p(0), ratio = std::max(1.0f, p(1)), makeup = dbToGain(p(4)), mix = p(5);
-        const float att = static_cast<float>(std::exp(-1.0 / (0.001 * p(2) * sr))), rel = static_cast<float>(std::exp(-1.0 / (0.001 * p(3) * sr)));
+        static constexpr float kKnee[] = {6.0f, 1.0f, 12.0f, 15.0f}, kAttack[] = {1.0f, 0.35f, 1.5f, 2.5f};
+        const float knee = kKnee[character];
+        const float att = static_cast<float>(std::exp(-1.0 / (0.001 * p(2) * kAttack[character] * sr)));
+        const float relMs = p(3);
+        const float slowCoef = static_cast<float>(std::exp(-1.0 / (1.5 * sr)));
         for (int i = 0; i < n; ++i) {
             const float a = std::max(std::fabs(l[i]), std::fabs(r[i]));
             const float db = a > 1e-6f ? 20.0f * std::log10(a) : -120.0f;
-            // Soft knee 6 dB.
             const float over = db - thr;
+            float rt = ratio;
+            if (character == 3) rt = 1.0f + (ratio - 1.0f) * std::clamp(0.35f + over / 18.0f, 0.35f, 1.6f);
+            const float slope = 1.0f - 1.0f / std::max(1.0f, rt);
             float cut = 0;
-            if (over > 3.0f) cut = over * (1.0f - 1.0f / ratio);
-            else if (over > -3.0f) cut = (1.0f - 1.0f / ratio) * (over + 3.0f) * (over + 3.0f) / 12.0f;
+            if (over > knee / 2) cut = over * slope;
+            else if (over > -knee / 2) cut = slope * (over + knee / 2) * (over + knee / 2) / (2 * knee);
+            float rms = relMs;
+            if (character == 2) rms *= 1.0f + slow / 4.0f; // opto: deep reduction lets go slowly
+            const float rel = static_cast<float>(std::exp(-1.0 / (0.001 * rms * sr)));
             env = cut > env ? cut + att * (env - cut) : cut + rel * (env - cut);
+            slow = env + slowCoef * (slow - env);
             const float g = dbToGain(-env) * makeup;
-            l[i] = l[i] * (1 - mix) + l[i] * g * mix;
-            r[i] = r[i] * (1 - mix) + r[i] * g * mix;
+            float wl = l[i] * g, wr = r[i] * g;
+            if (character == 1) { wl = std::tanh(wl * 1.12f) / 1.12f; wr = std::tanh(wr * 1.12f) / 1.12f; } // FET colour
+            l[i] = l[i] * (1 - mix) + wl * mix;
+            r[i] = r[i] * (1 - mix) + wr * mix;
         }
     }
     float reductionDb() const noexcept { return env; }
 private:
-    float env = 0;
+    float env = 0, slow = 0;
 };
 
 class Eq final : public FxUnit {
@@ -758,6 +687,40 @@ int FxInfo::paramIndex(std::string_view pid) const noexcept
     return -1;
 }
 
+const std::vector<std::string>& lfoShapeNames()
+{
+    static const std::vector<std::string> v{"Sine", "Triangle", "Square", "Saw Up", "Saw Down", "Random", "Smooth Random"};
+    return v;
+}
+
+const std::vector<std::string>& lfoSyncNames()
+{
+    static const std::vector<std::string> v{"Free", "4 Bars", "2 Bars", "1 Bar", "1/2", "1/4", "1/8", "1/16",
+                                            "1/4 dotted", "1/8 dotted", "1/4 triplet", "1/8 triplet"};
+    return v;
+}
+
+double lfoSyncBeats(int sync) noexcept
+{
+    static constexpr double beats[] = {0, 16, 8, 4, 2, 1, 0.5, 0.25, 1.5, 0.75, 2.0 / 3.0, 1.0 / 3.0};
+    return sync >= 0 && sync < 12 ? beats[sync] : 0.0;
+}
+
+float lfoShape(int shape, double phase, float held, float next) noexcept
+{
+    phase -= std::floor(phase);
+    const float x = static_cast<float>(phase);
+    switch (shape) {
+        case 1: return x < 0.5f ? 4 * x - 1 : 3 - 4 * x;
+        case 2: return x < 0.5f ? 1.0f : -1.0f;
+        case 3: return 2 * x - 1;
+        case 4: return 1 - 2 * x;
+        case 5: return held;
+        case 6: { const float t = x * x * (3 - 2 * x); return held + (next - held) * t; }
+        default: return static_cast<float>(std::sin(kTwoPi * phase));
+    }
+}
+
 const std::vector<FxInfo>& fxCatalog()
 {
     static const std::vector<FxInfo> c = buildCatalog();
@@ -828,14 +791,46 @@ const std::vector<FxPreset>& fxPresets()
                      {slotWith("overdrive", {{"drive", 0.35}, {"tone", 0.55}, {"level", -4}}), slotWith("amp", {{"model", 2}, {"gain", 0.45}}),
                       slotWith("cabinet", {{"model", 1}}), slotWith("delay", {{"sync", 3}, {"feedback", 0.3}, {"mix", 0.2}}),
                       slotWith("reverb", {{"type", 1}, {"decay", 2.0}, {"mix", 0.2}})}});
-        v.push_back({"Vocal Chain", "Low cut, compressor, presence and plate",
-                     {slotWith("eq", {{"lowcut", 90}, {"midfreq", 400}, {"mid", -2}, {"high", 3}}),
-                      slotWith("compressor", {{"threshold", -22}, {"ratio", 3}, {"attack", 5}, {"makeup", 5}}),
-                      slotWith("delay", {{"sync", 3}, {"feedback", 0.2}, {"mix", 0.1}}), slotWith("reverb", {{"type", 2}, {"decay", 1.6}, {"mix", 0.22}})}});
+        v.push_back({"Vocal Chain", "Low cut, compressor, presence and plate", {}, "Mix"});
+        v.back().chain = {slotWith("eq", {{"lowcut", 90}, {"midfreq", 400}, {"mid", -2}, {"high", 3}}),
+                          slotWith("compressor", {{"threshold", -22}, {"ratio", 3}, {"attack", 5}, {"makeup", 5}}),
+                          slotWith("delay", {{"sync", 3}, {"feedback", 0.2}, {"mix", 0.1}}), slotWith("reverb", {{"type", 2}, {"decay", 1.6}, {"mix", 0.22}})};
         v.push_back({"Ambient Wash", "Long delays and a big hall",
                      {slotWith("chorus", {{"rate", 0.3}, {"depth", 0.6}, {"mix", 0.4}}),
                       slotWith("delay", {{"type", 3}, {"sync", 5}, {"feedback", 0.55}, {"mix", 0.35}}),
                       slotWith("reverb", {{"type", 1}, {"decay", 7}, {"predelay", 40}, {"mix", 0.5}})}});
+        // Mixing.
+        auto mix = [&](const char* name, const char* desc, std::vector<FxSlot> chain) { v.push_back({name, desc, std::move(chain), "Mix"}); };
+        auto master = [&](const char* name, const char* desc, std::vector<FxSlot> chain) { v.push_back({name, desc, std::move(chain), "Master"}); };
+        mix("Vocal Polish", "Clean, present and smooth lead vocal",
+            {slotWith("eq", {{"lowcut", 100}, {"midfreq", 300}, {"mid", -2.5}, {"high", 2.5}}),
+             slotWith("compressor", {{"threshold", -24}, {"ratio", 3}, {"attack", 8}, {"release", 150}, {"makeup", 5}, {"character", 2}}),
+             slotWith("deesser", {{"threshold", -28}, {"range", 8}}), slotWith("saturation", {{"type", 1}, {"drive", 3}, {"mix", 0.4}})});
+        mix("Drum Bus", "Punchy, glued drums",
+            {slotWith("compressor", {{"threshold", -20}, {"ratio", 4}, {"attack", 15}, {"release", 120}, {"makeup", 4}, {"character", 1}}),
+             slotWith("transient", {{"attack", 0.4}, {"sustain", -0.1}}), slotWith("saturation", {{"type", 0}, {"drive", 5}, {"mix", 0.6}})});
+        mix("Bass Glue", "Even, round bass that sits under the mix",
+            {slotWith("eq", {{"lowcut", 30}, {"low", 2}, {"midfreq", 250}, {"mid", -2}}),
+             slotWith("compressor", {{"threshold", -22}, {"ratio", 5}, {"attack", 20}, {"release", 200}, {"makeup", 5}, {"character", 2}}),
+             slotWith("saturation", {{"type", 1}, {"drive", 6}, {"tone", 0.4}, {"mix", 0.5}}), slotWith("width", {{"width", 0.6}, {"bassmono", 200}})});
+        mix("Wide Pad", "Spacious, slowly moving pad",
+            {slotWith("chorus", {{"rate", 0.25}, {"depth", 0.5}, {"mix", 0.35}}), slotWith("width", {{"width", 1.5}, {"bassmono", 150}}),
+             slotWith("reverb", {{"type", 1}, {"decay", 3.5}, {"mix", 0.3}})});
+        mix("Lo-Fi", "Dusty, crunchy, old-sampler sound",
+            {slotWith("bitcrusher", {{"bits", 10}, {"downsample", 3}, {"mix", 0.7}}), slotWith("tilteq", {{"tilt", -3}, {"center", 1500}}),
+             slotWith("saturation", {{"type", 0}, {"drive", 8}, {"tone", 0.35}})});
+        // Mastering: on the master bus.
+        master("Master Polish", "Balanced, open and a little louder",
+               {slotWith("tilteq", {{"tilt", 0.8}, {"center", 1200}}),
+                slotWith("multiband", {{"lowthr", -20}, {"midthr", -22}, {"highthr", -24}, {"ratio", 2}, {"makeup", 1.5}}),
+                slotWith("width", {{"width", 1.1}, {"bassmono", 120}}), slotWith("limiter", {{"gain", 3}, {"ceiling", -1}})});
+        master("Loud Master", "Dense and loud, for streaming and clubs",
+               {slotWith("saturation", {{"type", 0}, {"drive", 3}, {"mix", 0.5}}),
+                slotWith("multiband", {{"lowthr", -24}, {"midthr", -24}, {"highthr", -26}, {"ratio", 3}, {"makeup", 3}}),
+                slotWith("limiter", {{"gain", 7}, {"ceiling", -0.8}, {"release", 60}})});
+        master("Gentle Master", "Light glue that keeps the dynamics",
+               {slotWith("compressor", {{"threshold", -16}, {"ratio", 1.6}, {"attack", 30}, {"release", 250}, {"makeup", 1}, {"character", 3}}),
+                slotWith("limiter", {{"gain", 1}, {"ceiling", -1}})});
         return v;
     }();
     return presets;
@@ -868,6 +863,7 @@ std::unique_ptr<FxUnit> makeFxUnit(std::string_view id)
     else if (id == "autopan") u = std::make_unique<Tremolo>(true);
     else if (id == "delay") u = std::make_unique<Delay>();
     else if (id == "reverb") u = std::make_unique<Reverb>();
+    else u = makeMixUnit(id);
     return u;
 }
 
@@ -892,7 +888,13 @@ FxChain::FxChain(const std::vector<FxSlot>& slots, double sampleRate) : signatur
 {
     for (const auto& slot : slots) {
         auto u = makeFxUnit(slot.type);
-        if (!u) continue;
+        const FxInfo* info = findFx(slot.type);
+        if (!u || !info) continue;
+        for (size_t i = 0; i < info->params.size() && i < kMaxFxParams; ++i) {
+            u->lo[i] = info->params[i].min;
+            u->hi[i] = info->params[i].isChoice() ? info->params[i].min : info->params[i].max; // choices are not modulated
+            u->logScale[i] = info->params[i].isLog();
+        }
         u->prepare(sampleRate);
         u->tempo = &tempo_;
         units_.push_back(std::move(u));
@@ -901,7 +903,7 @@ FxChain::FxChain(const std::vector<FxSlot>& slots, double sampleRate) : signatur
     for (auto& u : units_) u->fade = u->enabled.load() ? 1.0f : 0.0f;
 }
 
-void FxChain::update(const std::vector<FxSlot>& slots, double bpm)
+void FxChain::update(const std::vector<FxSlot>& slots, double bpm, const std::vector<std::string>& modulatorIds)
 {
     tempo_.store(bpm, std::memory_order_relaxed);
     size_t k = 0;
@@ -915,6 +917,31 @@ void FxChain::update(const std::vector<FxSlot>& slots, double bpm)
             u.params[i].store(v, std::memory_order_relaxed);
         }
         u.enabled.store(slot.on, std::memory_order_relaxed);
+        size_t r = 0;
+        for (const auto& m : slot.mods) {
+            if (r >= u.routes.size()) break;
+            const int param = info->paramIndex(m.param);
+            const auto src = std::find(modulatorIds.begin(), modulatorIds.end(), m.source);
+            if (param < 0 || param >= kMaxFxParams || src == modulatorIds.end()) continue;
+            u.routes[r].param.store(param, std::memory_order_relaxed);
+            u.routes[r].source.store(static_cast<int>(src - modulatorIds.begin()), std::memory_order_relaxed);
+            u.routes[r].amount.store(static_cast<float>(std::clamp(m.amount, -1.0, 1.0)), std::memory_order_relaxed);
+            ++r;
+        }
+        for (; r < u.routes.size(); ++r) u.routes[r].param.store(-1, std::memory_order_relaxed);
+    }
+}
+
+void FxChain::modulate(const float* values, int count) noexcept
+{
+    for (auto& up : units_) {
+        FxUnit& u = *up;
+        u.mod.fill(0.0f);
+        for (const auto& r : u.routes) {
+            const int param = r.param.load(std::memory_order_relaxed), src = r.source.load(std::memory_order_relaxed);
+            if (param < 0 || param >= kMaxFxParams || src < 0 || src >= count) continue;
+            u.mod[static_cast<size_t>(param)] += r.amount.load(std::memory_order_relaxed) * values[src];
+        }
     }
 }
 
@@ -945,17 +972,18 @@ void FxChain::process(float* l, float* r, int n) noexcept
     }
 }
 
-std::shared_ptr<FxChain> FxCache::chainFor(const std::string& trackId, const std::vector<FxSlot>& slots, double bpm)
+std::shared_ptr<FxChain> FxCache::chainFor(const std::string& trackId, const std::vector<FxSlot>& slots, double bpm,
+                                           const std::vector<std::string>& modulatorIds)
 {
     const std::string sig = FxChain::signatureOf(slots, sampleRate);
     for (auto& [id, chain] : chains)
         if (id == trackId) {
             if (!chain || chain->signature() != sig) chain = std::make_shared<FxChain>(slots, sampleRate);
-            chain->update(slots, bpm);
+            chain->update(slots, bpm, modulatorIds);
             return chain;
         }
     auto chain = std::make_shared<FxChain>(slots, sampleRate);
-    chain->update(slots, bpm);
+    chain->update(slots, bpm, modulatorIds);
     chains.emplace_back(trackId, chain);
     return chain;
 }

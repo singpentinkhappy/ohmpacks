@@ -92,6 +92,26 @@ public:
     // the melody on track `source`, right below it. One undo step.
     void generateEnsemble(int source, ohm::EnsembleStyle style);
 
+    // ---- effects, modulators and MIDI learn ----
+    // The chain an effects target names: a track id, or "master".
+    static std::vector<ohm::FxSlot>* effectsOf(ohm::Project& p, const std::string& target);
+    static const std::vector<ohm::FxSlot>* effectsOf(const ohm::Project& p, const std::string& target);
+    std::string addModulator(ohm::Modulator::Kind kind); // one undo step; "" when full
+    void removeModulator(const std::string& id);         // and every route from it
+    struct KnobRef {
+        std::string target; // track id or "master"
+        int slot = 0;
+        std::string param;
+        bool operator==(const KnobRef& o) const { return target == o.target && slot == o.slot && param == o.param; }
+    };
+    void beginMidiLearn(const KnobRef& knob) { learning = knob; learningActive = true; sendChangeMessage(); }
+    void cancelMidiLearn() { learningActive = false; sendChangeMessage(); }
+    bool isLearning(const KnobRef& knob) const { return learningActive && learning == knob; }
+    int midiCcFor(const KnobRef& knob) const; // -1 = none
+    void forgetMidi(const KnobRef& knob);
+    // A controller moved (message thread): learns it, or turns the knobs mapped to it.
+    void midiController(int channel, int cc, int value);
+
     // ---- sound ----
     void previewNote(int track, int degree, float velocity = 0.8f, int milliseconds = 350);
     uint32_t liveNoteOn(int track, int degree, float velocity);
@@ -141,7 +161,9 @@ private:
     juce::AudioFormatManager formats;
     std::map<std::string, std::vector<float>> overviews;
     ohm::CustomInstruments custom;
-    ohm::FxCache fxCache; // effect chains kept between edits, so tails and knobs carry on
+    ohm::FxCache fxCache;
+    KnobRef learning;
+    bool learningActive = false; // effect chains kept between edits, so tails and knobs carry on
     std::vector<std::shared_ptr<const ohm::Instrument>> retiredInstruments; // voices may still play them
     std::string customSignature;
     uint32_t nextTag = 1;

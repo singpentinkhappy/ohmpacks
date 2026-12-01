@@ -83,6 +83,26 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
     song->master = static_cast<float>(p.masterVolume);
     if (custom) for (const auto& [id, inst] : *custom) song->instruments.push_back(inst);
 
+    // Modulators, in order; effect routes refer to them by index.
+    std::vector<std::string> modIds;
+    for (const Modulator& m : p.modulators) {
+        if (static_cast<int>(song->mods.size()) >= kMaxModulators) break;
+        SongModulator sm;
+        sm.kind = m.kind;
+        sm.shape = m.shape;
+        sm.rate = std::clamp(m.rate, 0.01, 40.0);
+        sm.syncBeats = lfoSyncBeats(m.sync);
+        sm.source = p.indexOf(m.source);
+        if (sm.source >= Engine::kMaxTracks) sm.source = -1;
+        sm.attack = m.attack; sm.release = m.release; sm.floor = std::min(-6.0, m.floor);
+        song->mods.push_back(sm);
+        modIds.push_back(m.id);
+    }
+    if (!p.masterEffects.empty()) {
+        song->masterFx = cache.chainFor("__master__", p.masterEffects, song->bpm, modIds);
+        keep.emplace_back("__master__", song->masterFx);
+    }
+
     const bool anySolo = std::any_of(p.tracks.begin(), p.tracks.end(), [](const Track& t) { return t.solo; });
     const size_t count = std::min<size_t>(p.tracks.size(), Engine::kMaxTracks);
     song->tracks.resize(count);
@@ -94,7 +114,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
         panGains(audible ? t.volume : 0.0, t.pan, st.gainL, st.gainR);
         st.reverbSend = static_cast<float>(std::clamp(t.reverbSend, 0.0, 1.0));
         if (!t.effects.empty()) {
-            st.fx = cache.chainFor(t.id, t.effects, song->bpm);
+            st.fx = cache.chainFor(t.id, t.effects, song->bpm, modIds);
             keep.emplace_back(t.id, st.fx);
         }
         if (t.kind == Track::Kind::Instrument) {
@@ -150,6 +170,8 @@ void Engine::prepare(double sampleRate, int /*maxBlockSize*/)
     }
     master_.prepare(sr_, 15.0);
     masterMeter_.prepare(sr_);
+    loudness_.prepare(sr_);
+    modPhase_.fill(0.0); modHeld_.fill(0.0f); modNext_.fill(0.0f); modValue_.fill(0.0f); trackPeak_.fill(0.0f);
     clickCoeff_ = std::exp(-1.0f / static_cast<float>(0.012 * sr_));
     sendReverb_ = makeSendReverb(sr_);
     lastSong_ = nullptr;
@@ -367,6 +389,10 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
         v.render(t < numTracks ? busMono_[t].data() : orphan.data(), n);
     }
 
+    // Modulators for this chunk.
+    const int modCount = song ? static_cast<int>(std::min<size_t>(song->mods.size(), kMaxModulators)) : 0;
+    if (song) runModulators(*song, n, playing);
+
     // Mix: insert effects, fader and pan, then the reverb send.
     std::array<float, kChunk> revL{}, revR{}, tl{}, tr{};
     bool anySend = false;
@@ -379,7 +405,13 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
             tl[k] = busMono_[t][k] + busL_[t][k];
             tr[k] = busMono_[t][k] + busR_[t][k];
         }
-        if (st.fx) st.fx->process(tl.data(), tr.data(), n);
+        if (st.fx) {
+            st.fx->modulate(modValue_.data(), modCount);
+            st.fx->process(tl.data(), tr.data(), n);
+        }
+        float peak = 0;
+        for (int i = 0; i < n; ++i) peak = std::max(peak, std::max(std::fabs(tl[static_cast<size_t>(i)]), std::fabs(tr[static_cast<size_t>(i)])));
+        trackPeak_[t] = peak;
         const float send = st.reverbSend;
         anySend = anySend || send > 0.0f;
         for (int i = 0; i < n; ++i) {
@@ -405,6 +437,14 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
         // Keep the reverb running until its tail has died away.
         revTail_ = anySend ? static_cast<int>(sr_ * 10) : (peak > 1e-6f ? revTail_ - n : 0);
     }
+    for (int i = 0; i < n; ++i) { // live notes on a missing track join before the master chain
+        outL[i] += orphan[static_cast<size_t>(i)];
+        outR[i] += orphan[static_cast<size_t>(i)];
+    }
+    if (song && song->masterFx) {
+        song->masterFx->modulate(modValue_.data(), modCount);
+        song->masterFx->process(outL, outR, n);
+    }
     master_.setTarget(song ? song->master : 0.8f);
     for (int i = 0; i < n; ++i) {
         float click = 0;
@@ -420,10 +460,44 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
             const float y = 0.89f + 0.11f * std::tanh((a - 0.89f) / 0.11f);
             return x < 0 ? -y : y;
         };
-        outL[i] = soft((outL[i] + orphan[static_cast<size_t>(i)]) * g + click);
-        outR[i] = soft((outR[i] + orphan[static_cast<size_t>(i)]) * g + click);
+        const float ml = outL[i] * g, mr = outR[i] * g;
+        loudness_.push(ml, mr); // the song's loudness, without the metronome
+        outL[i] = soft(ml + click);
+        outR[i] = soft(mr + click);
         masterMeter_.push(std::max(std::fabs(outL[i]), std::fabs(outR[i])));
     }
+}
+
+void Engine::runModulators(const Song& song, int n, bool playing) noexcept
+{
+    const size_t count = std::min<size_t>(song.mods.size(), kMaxModulators);
+    auto random = [this] { rng_ = rng_ * 1664525u + 1013904223u; return static_cast<float>(rng_ >> 8) / 8388608.0f - 1.0f; };
+    for (size_t i = 0; i < count; ++i) {
+        const SongModulator& m = song.mods[i];
+        float v = 0.0f;
+        if (m.kind == Modulator::Kind::Lfo) {
+            const double before = modPhase_[i];
+            if (m.syncBeats > 0 && playing) {
+                modPhase_[i] = pos_ / m.syncBeats; // locked to the song position
+            } else {
+                const double hz = m.syncBeats > 0 ? song.bpm / 60.0 / m.syncBeats : m.rate;
+                modPhase_[i] += hz * n / sr_;
+            }
+            if (std::floor(modPhase_[i]) != std::floor(before)) { modHeld_[i] = modNext_[i]; modNext_[i] = random(); }
+            if (modPhase_[i] > 1e6 || modPhase_[i] < -1e6) modPhase_[i] -= std::floor(modPhase_[i]);
+            v = lfoShape(m.shape, modPhase_[i], modHeld_[i], modNext_[i]);
+        } else {
+            const float peak = m.source >= 0 && m.source < kMaxTracks ? trackPeak_[static_cast<size_t>(m.source)] : 0.0f;
+            const float db = peak > 1e-9f ? 20.0f * std::log10(peak) : -200.0f;
+            const float target = std::clamp(static_cast<float>((db - m.floor) / -m.floor), 0.0f, 1.0f);
+            const double ms = target > modValue_[i] ? m.attack : m.release;
+            const float c = static_cast<float>(std::exp(-static_cast<double>(n) / (std::max(0.1, ms) * 0.001 * sr_)));
+            v = target + c * (modValue_[i] - target);
+        }
+        modValue_[i] = v;
+        modOut_[i].store(v, std::memory_order_relaxed);
+    }
+    for (size_t i = count; i < static_cast<size_t>(kMaxModulators); ++i) { modValue_[i] = 0.0f; modOut_[i].store(0.0f, std::memory_order_relaxed); }
 }
 
 void Engine::renderOffline(std::unique_ptr<Song> song, double sampleRate, double seconds,

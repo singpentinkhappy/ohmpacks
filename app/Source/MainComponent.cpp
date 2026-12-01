@@ -106,6 +106,7 @@ MainComponent::MainComponent()
     tabs.setOutline(0);
     addAndMakeVisible(tabs);
 
+    for (auto& cc : pendingCc) cc.store(-1);
     session.addChangeListener(this);
     refreshControls();
     setSize(1280, 820);
@@ -265,6 +266,11 @@ void MainComponent::showFileMenu()
 void MainComponent::timerCallback()
 {
     session.inputLatencySeconds = deviceLatencySeconds.load();
+    if (ccPending.exchange(false, std::memory_order_acquire))
+        for (size_t i = 0; i < pendingCc.size(); ++i) {
+            const int v = pendingCc[i].exchange(-1, std::memory_order_relaxed);
+            if (v >= 0) session.midiController(static_cast<int>(i / 128) + 1, static_cast<int>(i % 128), v);
+        }
     session.pollRecording();
 
     const bool playing = session.engine.isPlaying();
@@ -367,6 +373,12 @@ void MainComponent::enableMidiInputs()
 void MainComponent::handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& m)
 {
     // MIDI thread: hand the note to the message thread, which owns the session.
+    if (m.isController()) { // knobs: the UI timer applies the latest value of each controller
+        const int ch = std::clamp(m.getChannel(), 1, 16), cc = m.getControllerNumber();
+        pendingCc[static_cast<size_t>((ch - 1) * 128 + cc)].store(m.getControllerValue(), std::memory_order_relaxed);
+        ccPending.store(true, std::memory_order_release);
+        return;
+    }
     if (!m.isNoteOnOrOff()) return;
     const int note = m.getNoteNumber();
     const bool on = m.isNoteOn();
