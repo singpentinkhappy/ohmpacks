@@ -3,6 +3,7 @@
 // Saves a project with a recorded clip as .ohm, opens it again, imports a
 // prototype .ohm.json and exports a WAV, checking the results each time.
 
+#include "EffectsView.h"
 #include "Session.h"
 #include "VocalEditors.h"
 #include "ohm/Takes.h"
@@ -328,6 +329,38 @@ int runSelfTest()
               "kotekan polos and sangsih added under the melody");
         s.undo();
         check(s.project.tracks.size() == before, "one undo removes the ensemble parts");
+    }
+
+    {
+        // Effects: a guitar track gets the amp rig, the Effects panel adds and loads chains,
+        // knobs change sound without rebuilding, and the chain is saved in the .ohm.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        s.addInstrumentTrack("eguitar");
+        const size_t g = s.project.tracks.size() - 1;
+        check(s.project.tracks[g].effects.size() >= 3 && s.project.tracks[g].effects[1].type == "amp", "a guitar track starts with the amp rig");
+        EffectsView view(s);
+        view.setSize(1100, 340);
+        check(view.pedalCount() == static_cast<int>(s.project.tracks[g].effects.size()), "the Effects panel shows one pedal per effect");
+        view.addEffect("delay");
+        check(s.project.tracks[g].effects.back().type == "delay", "+ Add Effect puts a Delay at the end of the chain");
+        s.undo();
+        check(s.project.tracks[g].effects.back().type != "delay", "undo removes it");
+        int presetIndex = -1;
+        for (size_t i = 0; i < ohm::fxPresets().size(); ++i) if (ohm::fxPresets()[i].name == "High Gain Lead") presetIndex = static_cast<int>(i);
+        view.loadPreset(presetIndex);
+        check(presetIndex >= 0 && s.project.tracks[g].effects.size() == ohm::fxPresets()[static_cast<size_t>(presetIndex)].chain.size(),
+              "a preset replaces the chain");
+        s.edit([&](ohm::Project& p) { for (int i = 0; i < 8; ++i) p.tracks[g].notes.push_back({i * 0.5, 0.45, i % 5, 0.9, ""}); });
+        const juce::File wav = dir.getChildFile("fx.wav");
+        check(s.exportWav(wav, err) && wav.getSize() > 10000, ("export through the effects " + err).toRawUTF8());
+        const juce::File f = dir.getChildFile("fx.ohm");
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
+        check(s.save(f, err) && r.load(f, err) && r.project.tracks.back().effects.size() == s.project.tracks[g].effects.size()
+                  && r.project.tracks.back().effects[0].type == s.project.tracks[g].effects[0].type,
+              ("effect chains are saved in the .ohm " + err).toRawUTF8());
     }
 
     {

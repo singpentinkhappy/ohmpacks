@@ -100,6 +100,7 @@ MainComponent::MainComponent()
     addAndMakeVisible(timeline);
     tabs.addTab("Piano Roll", theme::bg, &pianoRoll, false);
     tabs.addTab("Mixer", theme::bg, &mixer, false);
+    tabs.addTab("Effects", theme::bg, &effects, false);
     tabs.addTab("Musical Typing", theme::bg, &typing, false);
     tabs.setTabBarDepth(30);
     tabs.setOutline(0);
@@ -140,7 +141,10 @@ MainComponent::~MainComponent()
 void MainComponent::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
     // Called while the device is stopped; the engine is not running here.
+    const bool newRate = std::abs(session.engine.sampleRate() - sampleRate) > 0.5;
     session.engine.prepare(sampleRate, samplesPerBlockExpected);
+    if (newRate) // the effects were built for another rate: rebuild them on the message thread
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this)] { if (safe) safe->session.refreshEngine(); });
     inputMono.assign(static_cast<size_t>(std::max(8192, samplesPerBlockExpected)), 0.0f);
     if (auto* dev = deviceManager.getCurrentAudioDevice()) {
         activeInputs.store(dev->getActiveInputChannels().countNumberOfSetBits());
@@ -419,7 +423,7 @@ void MainComponent::toggleRecord()
     } else { // musical typing into the selected instrument track
         typing.recordInto = true;
         typing.recordFrom = session.beginCountIn();
-        tabs.setCurrentTabIndex(2);
+        tabs.setCurrentTabIndex(3); // Musical Typing
         session.engine.play();
     }
     grabKeyboardFocus();

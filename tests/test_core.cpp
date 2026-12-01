@@ -1,6 +1,7 @@
 // Minimal self-contained tests for ohm_core (no framework needed).
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
+#include "ohm/Effects.h"
 #include "ohm/Engine.h"
 #include "ohm/Capture.h"
 #include "ohm/Cleanup.h"
@@ -820,6 +821,177 @@ static void testCleanup()
     }
 }
 
+// Energy of a sine-correlated component at `hz` (normalised DFT bin), for distortion tests.
+static double toneLevel(const std::vector<float>& x, size_t from, size_t n, double hz, double sr)
+{
+    double re = 0, im = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const double w = 0.5 - 0.5 * std::cos(6.283185307179586 * static_cast<double>(i) / static_cast<double>(n));
+        re += x[from + i] * w * std::cos(6.283185307179586 * hz * static_cast<double>(i) / sr);
+        im += x[from + i] * w * std::sin(6.283185307179586 * hz * static_cast<double>(i) / sr);
+    }
+    return std::sqrt(re * re + im * im) / (static_cast<double>(n) / 4.0);
+}
+
+static void testEffects()
+{
+    const double sr = 48000.0;
+    // Catalog: every effect builds, defaults lie in range, names are plain.
+    CHECK(ohm::fxCatalog().size() == 17);
+    for (const auto& f : ohm::fxCatalog()) {
+        CHECK(ohm::makeFxUnit(f.id) != nullptr);
+        CHECK(f.params.size() <= static_cast<size_t>(ohm::kMaxFxParams));
+        for (const auto& p : f.params) CHECK(p.def >= p.min && p.def <= p.max);
+    }
+    CHECK(ohm::findFx("overdrive")->name == "Overdrive" && ohm::findFx("delay")->name == "Delay");
+    CHECK(ohm::findFx("amp")->params[0].choices[0] == "Clean Amp" && ohm::findFx("cabinet")->params[0].choices[2] == "4x12 Closed Back");
+    for (const auto& preset : ohm::fxPresets())
+        for (const auto& slot : preset.chain) CHECK(ohm::findFx(slot.type) != nullptr);
+
+    auto sine = [&](double hz, double amp, double seconds) {
+        std::vector<float> x(static_cast<size_t>(seconds * sr));
+        for (size_t i = 0; i < x.size(); ++i) x[i] = static_cast<float>(amp * std::sin(6.283185307179586 * hz * static_cast<double>(i) / sr));
+        return x;
+    };
+    auto run = [&](std::vector<ohm::FxSlot> slots, std::vector<float> l) {
+        ohm::FxChain chain(slots, sr);
+        std::vector<float> r = l;
+        ohm::processOffline(chain, l, r);
+        return std::make_pair(l, r);
+    };
+
+    // Every effect, every model: finite and bounded on a loud signal.
+    for (const auto& f : ohm::fxCatalog()) {
+        const int models = f.params.empty() || !f.params[0].isChoice() ? 1 : static_cast<int>(f.params[0].choices.size());
+        for (int m = 0; m < models; ++m) {
+            auto slot = ohm::makeFxSlot(f.id);
+            if (models > 1) slot.params[0].second = m;
+            auto x = sine(220.0, 0.8, 0.5);
+            for (size_t i = 0; i < x.size(); i += 997) x[i] += 0.5f;
+            const auto [l, r] = run({slot}, x);
+            bool ok = true;
+            for (size_t i = 0; i < l.size(); ++i) ok = ok && std::isfinite(l[i]) && std::isfinite(r[i]) && std::fabs(l[i]) < 4 && std::fabs(r[i]) < 4;
+            if (!ok) std::printf("  effect %s model %d out of range\n", f.id.c_str(), m);
+            CHECK(ok);
+        }
+    }
+
+    // Null tests: switched-off effects and a flat EQ give the input back.
+    {
+        auto off = ohm::makeFxSlot("distortion");
+        off.on = false;
+        const auto x = sine(440.0, 0.5, 0.3);
+        const auto [l, r] = run({off, ohm::makeFxSlot("eq")}, x);
+        double err = 0;
+        for (size_t i = 0; i < x.size(); ++i) err = std::max(err, static_cast<double>(std::fabs(l[i] - x[i])));
+        CHECK(err < 1e-3);
+    }
+    // Drive adds harmonics; the high gain amp adds more than the clean one; aliasing stays low.
+    {
+        const auto x = sine(200.0, 0.3, 0.5);
+        auto amp = [&](int model) {
+            auto slot = ohm::makeFxSlot("amp");
+            slot.params[0].second = model;
+            const auto out = run({slot}, x).first;
+            return toneLevel(out, 12000, 8192, 600.0, sr) / toneLevel(out, 12000, 8192, 200.0, sr); // 3rd harmonic / fundamental
+        };
+        CHECK(amp(4) > amp(0) * 3.0);
+        auto dist = ohm::makeFxSlot("distortion");
+        const auto hi = run({dist}, sine(5000.0, 0.5, 0.5)).first;
+        const double fundamental = toneLevel(hi, 12000, 8192, 5000.0, sr);
+        const double alias = toneLevel(hi, 12000, 8192, 23000.0, sr); // the 5th harmonic folded back
+        CHECK(fundamental > 0.05 && 20 * std::log10(alias / fundamental) < -30.0);
+    }
+    // Compressor: a -6 dBFS sine, threshold -18 dB, ratio 4 -> about -15 dBFS.
+    {
+        auto c = ohm::makeFxSlot("compressor");
+        for (auto& [k, v] : c.params) { if (k == "threshold") v = -18; if (k == "ratio") v = 4; if (k == "makeup") v = 0; if (k == "attack") v = 1; }
+        const auto out = run({c}, sine(1000.0, 0.5, 1.0)).first;
+        float peak = 0;
+        for (size_t i = 36000; i < out.size(); ++i) peak = std::max(peak, std::fabs(out[i]));
+        CHECK(near(20 * std::log10(peak), -15.0, 1.5));
+    }
+    // Delay: one echo at the set time, then the feedback; synced to the tempo.
+    {
+        std::vector<float> imp(static_cast<size_t>(sr), 0.0f);
+        imp[100] = 1.0f;
+        auto d = ohm::makeFxSlot("delay");
+        const auto out = run({d}, imp).first;
+        const size_t echo = 100 + static_cast<size_t>(0.35 * sr);
+        float best = 0; size_t at = 0;
+        for (size_t i = 200; i < out.size(); ++i) if (std::fabs(out[i]) > best) { best = std::fabs(out[i]); at = i; }
+        double echoSum = 0; // the tone filter spreads the click over a few samples
+        for (size_t i = echo - 5; i < echo + 60; ++i) echoSum += out[i];
+        CHECK(at + 3 >= echo && at <= echo + 3 && near(echoSum, 0.3, 0.05));
+        ohm::FxChain synced({[] { auto s = ohm::makeFxSlot("delay"); s.params[1].second = 1; return s; }()}, sr); // 1/4
+        synced.update({[] { auto s = ohm::makeFxSlot("delay"); s.params[1].second = 1; return s; }()}, 120.0);
+        std::vector<float> l(static_cast<size_t>(sr), 0.0f), r;
+        l[100] = 1.0f;
+        r = l;
+        ohm::processOffline(synced, l, r);
+        best = 0;
+        for (size_t i = 200; i < l.size(); ++i) if (std::fabs(l[i]) > best) { best = std::fabs(l[i]); at = i; }
+        CHECK(at + 3 >= 100 + 24000 && at <= 100 + 24003); // 1/4 at 120 BPM = 0.5 s
+    }
+    // Reverb: the tail falls by about 60 dB over the decay time.
+    {
+        std::vector<float> imp(static_cast<size_t>(3.5 * sr), 0.0f);
+        for (size_t i = 0; i < 480; ++i) imp[i] = (i % 2 ? -0.5f : 0.5f);
+        auto rv = ohm::makeFxSlot("reverb");
+        for (auto& [k, v] : rv.params) { if (k == "type") v = 1; if (k == "decay") v = 2.0; if (k == "mix") v = 1.0; if (k == "predelay") v = 0; }
+        const auto out = run({rv}, imp).first;
+        auto level = [&](double t) {
+            double e = 0;
+            const size_t a = static_cast<size_t>(t * sr);
+            for (size_t i = a; i < a + 4800; ++i) e += static_cast<double>(out[i]) * out[i];
+            return 10 * std::log10(e / 4800 + 1e-30);
+        };
+        const double drop = level(0.3) - level(2.3);
+        CHECK(drop > 45.0 && drop < 75.0);
+    }
+    // Noise gate: hiss below the threshold disappears, a note passes.
+    {
+        std::vector<float> x(static_cast<size_t>(sr), 0.0f);
+        for (size_t i = 0; i < x.size(); ++i) x[i] = 0.0003f * static_cast<float>(std::sin(i * 1.7));
+        for (size_t i = 24000; i < 36000; ++i) x[i] += 0.3f * static_cast<float>(std::sin(i * 0.05));
+        const auto out = run({ohm::makeFxSlot("gate")}, x).first;
+        CHECK(rms(out, 6000, 18000) < 1e-5 && rms(out, 28000, 34000) > 0.15);
+    }
+
+    // The engine keeps a chain while only its knobs change, and makes a new one when effects are added.
+    {
+        ohm::Project p;
+        p.bpm = 120; p.bars = 1;
+        ohm::Track t;
+        t.id = "g"; t.instrument = "eguitar"; t.reverbSend = 0;
+        t.notes.push_back({0.0, 0.25, 0, 0.9, ""});
+        t.effects = {ohm::makeFxSlot("delay")};
+        p.tracks.push_back(t);
+        ohm::FxCache cache;
+        auto s1 = ohm::compileSong(p, {}, nullptr, &cache, sr);
+        p.tracks[0].effects[0].params[5].second = 0.6; // mix
+        auto s2 = ohm::compileSong(p, {}, nullptr, &cache, sr);
+        CHECK(s1->tracks[0].fx && s1->tracks[0].fx == s2->tracks[0].fx);
+        p.tracks[0].effects.push_back(ohm::makeFxSlot("reverb"));
+        auto s3 = ohm::compileSong(p, {}, nullptr, &cache, sr);
+        CHECK(s3->tracks[0].fx && s3->tracks[0].fx != s2->tracks[0].fx && s3->tracks[0].fx->size() == 2);
+        p.tracks[0].effects.clear();
+        auto s4 = ohm::compileSong(p, {}, nullptr, &cache, sr);
+        CHECK(!s4->tracks[0].fx && cache.chains.empty());
+        // A delay keeps sounding after the note: the echo at 0.35 s.
+        p.tracks[0].effects = {ohm::makeFxSlot("delay")};
+        std::vector<float> L, R;
+        ohm::Engine::renderOffline(ohm::compileSong(p), sr, 1.2, L, R);
+        CHECK(rms(L, static_cast<size_t>(0.36 * sr), static_cast<size_t>(0.45 * sr)) > 0.005);
+        // Saved and read back.
+        ohm::Project q;
+        CHECK(ohm::Project::fromJson(p.toJson(), q) && q.tracks[0].effects.size() == 1 && q.tracks[0].effects[0].type == "delay"
+              && q.tracks[0].effects[0].params.size() == 6 && near(ohm::fxParam(q.tracks[0].effects[0], "mix"), 0.3, 1e-6));
+        // The guitar gets the amp rig by default.
+        CHECK(!ohm::defaultChainFor(*ohm::findInstrument("eguitar")).empty() && ohm::defaultChainFor(*ohm::findInstrument("saron")).empty());
+    }
+}
+
 static void testSinging()
 {
     using ohm::Ph;
@@ -1030,6 +1202,7 @@ static void testEngine()
     CHECK(rms(L, 0, L.size()) < 1e-6);
     p.tracks[0].mute = false;
     p.tracks[0].pan = -1.0;
+    p.tracks[0].reverbSend = 0.0; // the send reverb is stereo
     ohm::Engine::renderOffline(ohm::compileSong(p), sr, 0.5, L, R);
     CHECK(rms(L, 0, L.size()) > 0.01 && rms(R, 0, R.size()) < 1e-4);
     p.tracks[0].pan = 0;
@@ -1067,7 +1240,10 @@ static void testEngine()
     ap.bpm = 60; ap.bars = 1;
     ohm::Track at;
     at.kind = ohm::Track::Kind::Audio; at.id = "a1"; at.instrument = "audio";
-    at.clips.push_back({"rec.wav", 1.0, 1.0, 0.0, 1.0}); // beat 1 = 1 s
+    at.reverbSend = 0.0; // dry, to measure the clip itself
+    ohm::AudioClip ac;
+    ac.file = "rec.wav"; ac.start = 1.0; ac.length = 1.0; // beat 1 = 1 s
+    at.clips.push_back(ac);
     ap.tracks.push_back(at);
     auto data = std::make_shared<ohm::AudioData>();
     data->sampleRate = sr;
@@ -1153,6 +1329,7 @@ int main()
     testTakes();
     testPitchEditor();
     testCleanup();
+    testEffects();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

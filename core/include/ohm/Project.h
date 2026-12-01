@@ -63,12 +63,21 @@ struct AudioClip {
     bool isComped() const noexcept { return takes.size() >= 2 && !comp.empty(); }
 };
 
+// One insert effect on a track: its catalog id ("overdrive", "amp", "delay"...),
+// whether it is switched on, and its parameter values by id.
+struct FxSlot {
+    std::string type;
+    bool on = true;
+    std::vector<std::pair<std::string, double>> params;
+};
+
 struct Track {
     enum class Kind { Instrument, Audio };
     Kind kind = Kind::Instrument;
     std::string id, name, instrument;
     std::vector<Note> notes;      // instrument tracks
     std::vector<AudioClip> clips; // audio tracks
+    std::vector<FxSlot> effects;  // insert chain, played in order
     double volume = 0.8, pan = 0.0, reverbSend = 0.2;
     int octave = 0;
     bool mute = false, solo = false, locked = false, ampRig = false, armed = false;

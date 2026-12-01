@@ -68,8 +68,12 @@ const Instrument& trackInstrument(const Track& track, const CustomInstruments* c
     return instrumentOrDefault(track.instrument);
 }
 
-std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const CustomInstruments* custom)
+std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const CustomInstruments* custom, FxCache* fxCache, double sampleRate)
 {
+    FxCache local;
+    FxCache& cache = fxCache ? *fxCache : local;
+    cache.sampleRate = sampleRate; // a new rate rebuilds the chains (the rate is in their signature)
+    std::vector<std::pair<std::string, std::shared_ptr<FxChain>>> keep; // chains of tracks that still exist
     auto song = std::make_unique<Song>();
     song->bpm = std::clamp(p.bpm, 20.0, 400.0);
     song->length = p.lengthInBeats();
@@ -88,6 +92,11 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
         st.instrument = &trackInstrument(t, custom);
         const bool audible = !t.mute && (!anySolo || t.solo);
         panGains(audible ? t.volume : 0.0, t.pan, st.gainL, st.gainR);
+        st.reverbSend = static_cast<float>(std::clamp(t.reverbSend, 0.0, 1.0));
+        if (!t.effects.empty()) {
+            st.fx = cache.chainFor(t.id, t.effects, song->bpm);
+            keep.emplace_back(t.id, st.fx);
+        }
         if (t.kind == Track::Kind::Instrument) {
             st.notes.reserve(t.notes.size());
             std::vector<const Note*> order;
@@ -124,6 +133,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
                                     play.fadeIn, play.fadeOut});
             }
     }
+    cache.chains = std::move(keep);
     return song;
 }
 
@@ -141,6 +151,7 @@ void Engine::prepare(double sampleRate, int /*maxBlockSize*/)
     master_.prepare(sr_, 15.0);
     masterMeter_.prepare(sr_);
     clickCoeff_ = std::exp(-1.0f / static_cast<float>(0.012 * sr_));
+    sendReverb_ = makeSendReverb(sr_);
     lastSong_ = nullptr;
 }
 
@@ -356,20 +367,43 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
         v.render(t < numTracks ? busMono_[t].data() : orphan.data(), n);
     }
 
-    // Mix.
+    // Mix: insert effects, fader and pan, then the reverb send.
+    std::array<float, kChunk> revL{}, revR{}, tl{}, tr{};
+    bool anySend = false;
     for (size_t t = 0; t < numTracks; ++t) {
         const SongTrack& st = song->tracks[t];
         gainL_[t].setTarget(st.gainL);
         gainR_[t].setTarget(st.gainR);
         for (int i = 0; i < n; ++i) {
             const size_t k = static_cast<size_t>(i);
+            tl[k] = busMono_[t][k] + busL_[t][k];
+            tr[k] = busMono_[t][k] + busR_[t][k];
+        }
+        if (st.fx) st.fx->process(tl.data(), tr.data(), n);
+        const float send = st.reverbSend;
+        anySend = anySend || send > 0.0f;
+        for (int i = 0; i < n; ++i) {
+            const size_t k = static_cast<size_t>(i);
             const float gl = gainL_[t].next(), gr = gainR_[t].next();
-            const float l = (busMono_[t][k] + busL_[t][k]) * gl;
-            const float r = (busMono_[t][k] + busR_[t][k]) * gr;
+            const float l = tl[k] * gl;
+            const float r = tr[k] * gr;
             meters_[t].push(std::max(std::fabs(l), std::fabs(r)));
             outL[i] += l;
             outR[i] += r;
+            revL[k] += l * send;
+            revR[k] += r * send;
         }
+    }
+    if (sendReverb_ && (anySend || revTail_ > 0)) {
+        sendReverb_->process(revL.data(), revR.data(), n);
+        float peak = 0;
+        for (int i = 0; i < n; ++i) {
+            outL[i] += revL[static_cast<size_t>(i)];
+            outR[i] += revR[static_cast<size_t>(i)];
+            peak = std::max(peak, std::fabs(revL[static_cast<size_t>(i)]) + std::fabs(revR[static_cast<size_t>(i)]));
+        }
+        // Keep the reverb running until its tail has died away.
+        revTail_ = anySend ? static_cast<int>(sr_ * 10) : (peak > 1e-6f ? revTail_ - n : 0);
     }
     master_.setTarget(song ? song->master : 0.8f);
     for (int i = 0; i < n; ++i) {
