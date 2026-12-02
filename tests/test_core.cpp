@@ -5,6 +5,7 @@
 #include "ohm/Effects.h"
 #include "ohm/Loudness.h"
 #include "ohm/Engine.h"
+#include "ohm/Export.h"
 #include "ohm/Capture.h"
 #include "ohm/Composer.h"
 #include "ohm/Cleanup.h"
@@ -1949,6 +1950,137 @@ static void testTouch()
     CHECK(sceneTrackOn(p, 1, "t2"));
 }
 
+// A tiny Standard MIDI File reader for the export test.
+struct MidiSummary { int format = -1, tracks = 0, ppq = 0, noteOns = 0, drumNotes = 0, bends = 0; double bpm = 0; std::vector<std::string> names; std::vector<int> keys; };
+static uint32_t readVar(const std::vector<uint8_t>& b, size_t& i)
+{
+    uint32_t v = 0;
+    while (i < b.size()) { const uint8_t c = b[i++]; v = (v << 7) | (c & 0x7f); if (!(c & 0x80)) break; }
+    return v;
+}
+static MidiSummary readMidi(const std::vector<uint8_t>& b)
+{
+    MidiSummary m;
+    if (b.size() < 14 || std::string(b.begin(), b.begin() + 4) != "MThd") return m;
+    m.format = (b[8] << 8) | b[9];
+    const int n = (b[10] << 8) | b[11];
+    m.ppq = (b[12] << 8) | b[13];
+    size_t i = 14;
+    for (int t = 0; t < n && i + 8 <= b.size(); ++t) {
+        if (std::string(b.begin() + static_cast<long>(i), b.begin() + static_cast<long>(i) + 4) != "MTrk") return m;
+        const size_t len = (static_cast<size_t>(b[i + 4]) << 24) | (static_cast<size_t>(b[i + 5]) << 16) | (static_cast<size_t>(b[i + 6]) << 8) | b[i + 7];
+        size_t j = i + 8;
+        const size_t end = j + len;
+        uint8_t status = 0;
+        while (j < end) {
+            readVar(b, j);
+            uint8_t c = b[j];
+            if (c == 0xff) {
+                const uint8_t type = b[j + 1];
+                j += 2;
+                const uint32_t l = readVar(b, j);
+                if (type == 0x03) m.names.emplace_back(b.begin() + static_cast<long>(j), b.begin() + static_cast<long>(j + l));
+                if (type == 0x51) m.bpm = 60000000.0 / ((b[j] << 16) | (b[j + 1] << 8) | b[j + 2]);
+                j += l;
+                continue;
+            }
+            if (c & 0x80) { status = c; ++j; }
+            const int hi = status & 0xf0;
+            if (hi == 0xc0 || hi == 0xd0) { j += 1; continue; }
+            const uint8_t d1 = b[j], d2 = b[j + 1];
+            j += 2;
+            if (hi == 0x90 && d2 > 0) { ++m.noteOns; if ((status & 0x0f) == 9) ++m.drumNotes; else m.keys.push_back(d1); }
+            if (hi == 0xe0) ++m.bends;
+        }
+        ++m.tracks;
+        i = end;
+    }
+    return m;
+}
+
+static void testExport()
+{
+    using namespace ohm;
+    Project p;
+    p.title = "Export Test";
+    p.bpm = 120;
+    p.bars = 2;
+    p.scale = "major";
+    p.key = 0;
+    Track piano;
+    piano.id = "t1";
+    piano.name = "Piano (Main)";
+    piano.instrument = "piano";
+    piano.notes = {{0, 1, 0, 0.8, {}}, {1, 1, 2, 0.8, {}}, {2, 1, 4, 0.8, {}}};
+    Track drums;
+    drums.id = "t2";
+    drums.name = "Drums";
+    drums.instrument = "drums";
+    drums.notes = {{0, 0.25, 0, 0.9, {}}, {1, 0.25, 1, 0.9, {}}};
+    p.tracks = {piano, drums};
+    p.sections = {{"Intro", 0, 4, {}}, {"Verse", 4, 4, {}}};
+
+    auto m = readMidi(midiFile(p));
+    CHECK(m.format == 1 && m.tracks == 3 && m.ppq == 480 && near(m.bpm, 120, 0.01));
+    CHECK(m.noteOns == 5 && m.drumNotes == 2);
+    CHECK(std::find(m.names.begin(), m.names.end(), "Piano (Main)") != m.names.end());
+    CHECK(m.keys.size() == 3 && m.keys[1] - m.keys[0] == 4 && m.keys[2] - m.keys[0] == 7); // C E G
+    CHECK(m.bends == 0 || m.bends == 3); // 12-TET: any bends are centred
+    auto m0 = readMidi(midiFile(p, {true, false, 96}));
+    CHECK(m0.format == 0 && m0.tracks == 1 && m0.ppq == 96 && m0.noteOns == 5 && m0.bends == 0);
+    auto one = readMidi(midiFileForTrack(p, 1));
+    CHECK(one.tracks == 2 && one.noteOns == 2 && one.drumNotes == 2);
+    CHECK(gmDrumNote("Kick", 0) == 36 && gmDrumNote("Snare", 1) == 38 && gmDrumNote("Hat", 2) == 42 && gmDrumNote("Open Hat", 3) == 46);
+    CHECK(gmDrumNote("Dhah", 0) != gmDrumNote("Tak", 1));
+
+    // Microtonal: pelog steps carry pitch bends on a one-voice part.
+    Project pel = p;
+    pel.scale = "pelog";
+    pel.tracks = {piano};
+    pel.tracks[0].instrument = "saron";
+    double cents = 0;
+    midiNoteFor(pel, pel.tracks[0], 1, &cents);
+    CHECK(cents >= -50.01 && cents <= 50.01);
+    auto mp = readMidi(midiFile(pel));
+    CHECK(mp.bends == 3 && mp.noteOns == 3);
+
+    // Audio.
+    AudioPool pool;
+    const double sr = 22050;
+    std::vector<float> L, R;
+    renderSong(p, pool, nullptr, sr, L, R);
+    CHECK(near(static_cast<double>(L.size()), songSeconds(p) * sr, 2) && near(songSeconds(p), 7.0, 1e-9));
+    auto stems = renderStems(p, pool, nullptr, sr);
+    CHECK(stems.size() == 2 && stems[0].left.size() == L.size() && stems[1].right.size() == L.size() && stems[0].name == "Piano (Main)");
+    double e = 0;
+    for (float x : stems[1].left) e += std::fabs(x);
+    CHECK(e > 1.0);
+    auto L2 = L, R2 = R;
+    normalizeLoudness(L2, R2, sr, -16, -1);
+    CHECK(near(integratedLufs(L2, R2, sr), -16, 0.5) || truePeakDb(L2, R2) > -1.3);
+    CHECK(truePeakDb(L2, R2) <= -0.9);
+    std::vector<float> zl(1000, 0.0f), zr(1000, 0.0f);
+    addDither(zl, zr, 16);
+    double mx = 0;
+    for (float x : zl) mx = std::max(mx, static_cast<double>(std::fabs(x)));
+    CHECK(mx > 0 && mx <= 2.0 / 32768.0);
+
+    // Kepatihan.
+    CHECK(kepatihanNotation(p, 0).empty());
+    Project g = pel;
+    Track gong = piano;
+    gong.id = "t3";
+    gong.instrument = "gong";
+    gong.notes = {{7, 1, 0, 0.8, {}}};
+    g.tracks.push_back(gong);
+    const std::string k = kepatihanNotation(g, 0);
+    CHECK(!k.empty() && k.find('(') != std::string::npos && k.find(" . ") != std::string::npos);
+
+    CHECK(safeFileName("Saron (Balungan)") == "Saron-Balungan" && safeFileName("///") == "Track");
+    const std::string readme = garageBandReadme(p, {"Stems/Piano.wav"}, {"MIDI/Piano.mid"});
+    CHECK(readme.find("120.00 BPM") != std::string::npos && readme.find("Verse") != std::string::npos && readme.find("Stems/Piano.wav") != std::string::npos);
+}
+
 int main()
 {
     testTunings();
@@ -1975,6 +2107,7 @@ int main()
     testComposer();
     testAssist();
     testTouch();
+    testExport();
     testEnsemble();
     testEngine();
     if (failures == 0) std::printf("All ohm_core tests passed\n");

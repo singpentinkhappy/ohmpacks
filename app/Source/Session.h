@@ -148,6 +148,23 @@ public:
     void autosave();                   // call every minute; writes only when something changed
     bool recoverAutosave(juce::String& error);
     bool exportWav(const juce::File& target, juce::String& error);
+    // ---- export (Phase 7a) ----
+    enum class ExportKind { Mixdown, Stems, Midi, GarageBand, Kepatihan };
+    struct ExportOptions {
+        ExportKind kind = ExportKind::Mixdown;
+        juce::String format = "wav"; // wav, aiff, flac, ogg
+        int bits = 24;               // 16, 24, or 32 (32-bit float WAV, 32-bit AIFF)
+        double sampleRate = 48000;
+        std::string loudness;        // a master target id ("spotify"...), empty = as mixed
+        bool dither = true;          // TPDF dither when going to 16 or 24 bits
+        bool stemEffects = true;     // stems keep each track's effects and reverb send
+        bool midiOneTrack = false;   // MIDI type 0
+    };
+    static juce::String exportExtension(const ExportOptions& o); // ".wav", ".mid", ".txt", or "" for a folder
+    // Mixdown, MIDI and Kepatihan write the file `target`; Stems and GarageBand
+    // write a folder `target` (made if missing). `written` lists the files made.
+    bool exportSong(const juce::File& target, const ExportOptions& options, juce::String& error, juce::Array<juce::File>* written = nullptr);
+    bool hasKepatihan() const;
     bool importAudio(const juce::File& source, juce::String& error); // onto the selected audio track at the playhead
     // An impulse response for an IR Cabinet or Convolution Reverb ("ir/<name>.wav"), saved inside the .ohm.
     bool importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error);

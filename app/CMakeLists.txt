@@ -22,6 +22,7 @@ target_sources(OHMPACKS PRIVATE
     Source/EffectsView.cpp
     Source/RigView.cpp
     Source/TunerView.cpp
+    Source/ExportView.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE

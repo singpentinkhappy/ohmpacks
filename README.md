@@ -13,7 +13,7 @@ Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub
 (`OHMPACKS.exe`), macOS (`OHMPACKS-macos.zip`: unzip, then right-click OHMPACKS.app > Open the first
 time, because the app is not notarized) and Linux (`OHMPACKS-linux.tar.gz`).
 
-## Status: Phase 6a (Touch Instruments, Live Loops, phone layout)
+## Status: Phase 7a (Export)
 
 What the desktop app does now:
 
@@ -157,7 +157,18 @@ What the desktop app does now:
   (track header menu).
 - **Autosave**: unsaved work is copied every minute; after a crash, OHMPACKS offers to recover it.
 - **Files**: save/open `.ohm` (zip with `project.json` and the recorded audio), open the web
-  prototype's `*.ohm.json`, export the song as a 24-bit WAV.
+  prototype's `*.ohm.json`.
+- **Export** (File > Export...):
+  - Song mixdown as WAV, AIFF, FLAC or OGG Vorbis; 16, 24 or 32-bit float; 44.1 to 192 kHz; TPDF
+    dither; optional loudness target (Spotify -14, Apple Music -16, YouTube, TikTok, CD, Club) with
+    the true peak kept under the ceiling.
+  - Stems: one file per track, all from bar 1 and the same length, with or without track effects.
+  - MIDI type 1 or 0: tempo, key, sections, track names, drums on channel 10 (General MIDI);
+    microtonal one-voice parts (pelog, slendro, maqam) carry pitch bends.
+  - Export for GarageBand: a folder with Stems/, MIDI/, Mix.wav and a README with the tempo, key and
+    steps. (A native .band project is a closed format; this package is the reliable route.)
+  - Kepatihan notation for gamelan songs: gatra of 4 beats, gong in ( ), kenong with ^.
+  - MP3 is not in this release (it needs an encoder licence check); use OGG or FLAC.
 
 Code layout:
 
