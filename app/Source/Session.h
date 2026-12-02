@@ -149,7 +149,7 @@ public:
     bool recoverAutosave(juce::String& error);
     bool exportWav(const juce::File& target, juce::String& error);
     // ---- export (Phase 7a) ----
-    enum class ExportKind { Mixdown, Stems, Midi, GarageBand, Kepatihan };
+    enum class ExportKind { Mixdown, Stems, Midi, GarageBand, Kepatihan, MusicXml };
     struct ExportOptions {
         ExportKind kind = ExportKind::Mixdown;
         juce::String format = "wav"; // wav, aiff, flac, ogg
@@ -165,6 +165,13 @@ public:
     // write a folder `target` (made if missing). `written` lists the files made.
     bool exportSong(const juce::File& target, const ExportOptions& options, juce::String& error, juce::Array<juce::File>* written = nullptr);
     bool hasKepatihan() const;
+    bool hasScore() const; // melodic tracks for MusicXML
+    // ---- import (Phase 7b) ----
+    // A MIDI file as new instrument tracks, snapped to the song's scale. Takes the
+    // file's tempo when the song has no notes yet. `report` says what came in.
+    bool importMidi(const juce::File& source, juce::String& error, juce::String* report = nullptr);
+    // Audio files (stems from GarageBand or another DAW) as new audio tracks at bar 1.
+    bool importAudioTracks(const juce::Array<juce::File>& sources, juce::String& error);
     bool importAudio(const juce::File& source, juce::String& error); // onto the selected audio track at the playhead
     // An impulse response for an IR Cabinet or Convolution Reverb ("ir/<name>.wav"), saved inside the .ohm.
     bool importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error);

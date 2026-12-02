@@ -21,7 +21,9 @@ ExportView::ExportView(Session& s) : session(s)
     what.addItem("MIDI", 3);
     what.addItem("Export for GarageBand (stems + MIDI + readme)", 4);
     what.addItem("Kepatihan notation (gamelan)", 5);
+    what.addItem("Score (MusicXML for MuseScore, Sibelius, Dorico)", 6);
     what.setItemEnabled(5, session.hasKepatihan());
+    what.setItemEnabled(6, session.hasScore());
     format.addItem("WAV", 1);
     format.addItem("AIFF", 2);
     format.addItem("FLAC (lossless)", 3);
@@ -118,6 +120,9 @@ juce::String ExportView::describe() const
     case Session::ExportKind::GarageBand:
         return "A folder with Stems/ (24-bit WAV), MIDI/, Mix.wav and README.txt with the tempo, key and how to drop them in."
                "\nSet GarageBand to " + juce::String(p.bpm, 0) + " BPM first, then drag the stems in at bar 1.";
+    case Session::ExportKind::MusicXml:
+        return "The melodic parts as a score: key, tempo, sections, lyrics, notes on a 1/16 grid tied across bar lines."
+               "\nSteps between the 12 notes (pelog, maqam) keep their cents as a decimal alteration. Drums are left out.";
     case Session::ExportKind::Kepatihan:
         return "Cipher notation of the gamelan parts: one line per gongan, gatra of 4 beats, gong strokes in ( ), kenong with ^.";
     }

@@ -19,6 +19,20 @@ public:
             return;
         }
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
+        openFromCommandLine(commandLine);
+    }
+    // A song double-clicked in Finder or Explorer (macOS sends it here too).
+    void anotherInstanceStarted(const juce::String& commandLine) override { openFromCommandLine(commandLine); }
+    void openFromCommandLine(const juce::String& commandLine)
+    {
+        auto* mc = mainWindow ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr;
+        if (!mc) return;
+        for (auto arg : juce::StringArray::fromTokens(commandLine, true)) {
+            arg = arg.unquoted();
+            if (arg.startsWith("-") || !juce::File::isAbsolutePath(arg)) continue;
+            const juce::File f(arg);
+            if (f.existsAsFile()) { mc->openFile(f); break; }
+        }
     }
     void shutdown() override                      { mainWindow = nullptr; }
     void systemRequestedQuit() override
