@@ -114,10 +114,19 @@ What the desktop app does now:
 - **AI Compose** (toolbar): describe the song in English or Indonesian ("dangdut koplo 140 bpm sedih,
   suling lead", "gamelan pelog lancaran", "lofi chill in A minor") or set genre, mood, tempo, key,
   scale, length, energy, complexity and swing. It writes every part as its own track of notes, with the
-  song's sections (Intro, Verse, Chorus...) on the ruler. 13 genres: Pop, Rock, Ballad, EDM, Lo-fi Hip Hop,
-  Funk, Dangdut Koplo, Gamelan Jawa (lancaran: balungan, peking, bonang, kenong/kempul/gong, kendang,
-  suling), Gamelan Bali (kotekan), Degung (Sunda), Indian Raga (drone, sitar, bansuri, tabla in teental:
-  alap, jor, gat, jhala), Arabic Maqam (oud, qanun, ney, darbuka maqsum) and Ambient. Session players
+  song's sections (Intro, Verse, Chorus...) on the ruler. 38 genres:
+  - Pop and rock: Pop, Rock, Ballad, Metal (double kick, palm-muted twin guitars, breakdown, solo), Punk
+    Rock, Alternative Rock, Shoegaze (fuzz and reverb wall), Math Rock (tapped arpeggios over odd
+    groupings), Post-Rock (a long crescendo), Blues (12-bar shuffle), Country / Folk.
+  - Grooves: Funk, Hip Hop (boom bap), Lo-fi Hip Hop, Trap (half time, hat rolls, 808), R&B / Soul, Jazz
+    (swing ride, walking bass, ii-V-I comping), Bossa Nova, Reggae (one drop, skank, organ bubble).
+  - Electronic: EDM, House, Techno, Drum and Bass, Synthwave, Ambient, Cinematic.
+  - Indonesia: Dangdut Koplo, Gamelan Jawa (lancaran: balungan, peking, bonang, kenong/kempul/gong,
+    kendang, suling), Campursari, Gamelan Bali (kotekan), Joged Bumbung, Degung, Jaipongan, Keroncong.
+  - India and the Arab world: Indian Raga (drone, sitar, bansuri, tabla in teental: alap, jor, gat,
+    jhala), Bollywood (keherwa), Bhangra (dhol chaal), Arabic Maqam (oud, qanun, ney, darbuka maqsum).
+  Each genre has its own drum, bass, guitar and keys patterns, chord progressions, form and effect
+  sounds. Session players
   (drummer, bassist, keys, guitar, hand percussion) follow the chords; repeated sections play the same
   tune. Lock a track (right-click its name) and composing again keeps it (Hybrid). Right-click a section
   to regenerate it, loop it or rename it; right-click a part's name for a new variation.
