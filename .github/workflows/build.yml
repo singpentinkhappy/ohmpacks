@@ -93,7 +93,11 @@ jobs:
           ln -s /Applications dmg/Applications
           hdiutil create -volname OHMPACKS -srcfolder dmg -ov -format UDZO dist/OHMPACKS-macos.dmg
           # Check it: mount it and run the app from the image.
-          mnt=$(hdiutil attach -nobrowse -readonly dist/OHMPACKS-macos.dmg | grep -o '/Volumes/.*' | head -1)
+          # hdiutil can answer "Resource temporarily unavailable" right after create.
+          for i in 1 2 3 4 5; do
+            mnt=$(hdiutil attach -nobrowse -readonly dist/OHMPACKS-macos.dmg | grep -o '/Volumes/.*' | head -1) && break
+            sleep 5
+          done
           "$mnt/OHMPACKS.app/Contents/MacOS/OHMPACKS" --self-test
           hdiutil detach "$mnt"
 
