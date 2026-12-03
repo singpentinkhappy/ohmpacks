@@ -9,11 +9,11 @@ juce::String displayName(const juce::URL& url)
 {
    #if JUCE_ANDROID
     // content:// links name the document by id ("audio:31"), not by file name.
-    const auto name = juce::AndroidDocument::fromDocument(url).getInfo().getName();
-    if (name.isNotEmpty()) return name;
+    const auto documentName = juce::AndroidDocument::fromDocument(url).getInfo().getName();
+    if (documentName.isNotEmpty()) return documentName;
    #endif
-    auto name = juce::URL::removeEscapeChars(url.getFileName());
-    return name.isNotEmpty() ? name : juce::String("Imported file");
+    const auto fileName = juce::URL::removeEscapeChars(url.getFileName());
+    return fileName.isNotEmpty() ? fileName : juce::String("Imported file");
 }
 
 juce::File localCopy(const juce::URL& url)
