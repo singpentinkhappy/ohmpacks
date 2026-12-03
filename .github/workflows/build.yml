@@ -262,9 +262,10 @@ jobs:
           python3 mobile/android/make_jucer.py --juce ~/juce/JUCE --out build-android \
             --keystore "$OHM_KS" --storepass "$OHM_KS_PASS" --alias ohmpacks --keypass "$OHM_KS_PASS"
           xvfb-run -a ~/juce/Projucer --resave build-android/OHMPACKS.jucer
-          # Use the NDK already on the runner instead of downloading the pinned one.
-          ndk=$(basename "$ANDROID_NDK_LATEST_HOME")
-          sed -i "s/def ndkVersionString = .*/def ndkVersionString = \"$ndk\"/" build-android/Builds/Android/app/build.gradle
+          # The NDK version this JUCE release was tested with (newer NDKs turn
+          # availability warnings in JUCE's font code into errors).
+          ndk=$(grep -oE 'ndkVersionString = "[0-9.]+"' build-android/Builds/Android/app/build.gradle | grep -oE '[0-9.]+')
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
           grep -n ndkVersionString build-android/Builds/Android/app/build.gradle | head -1
 
       - name: Build the APK
