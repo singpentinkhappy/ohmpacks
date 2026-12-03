@@ -1,3 +1,9 @@
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(OHM_LINUX ON)
+else()
+    set(OHM_LINUX OFF)
+endif()
+
 juce_add_gui_app(OHMPACKS
     PRODUCT_NAME "OHMPACKS"
     COMPANY_NAME "OHMPACKS"
@@ -35,11 +41,12 @@ target_sources(OHMPACKS PRIVATE
     Source/TunerView.cpp
     Source/ExportView.cpp
     Source/Platform.cpp
+    Source/UpdateChecker.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
     JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
+    JUCE_USE_CURL=$<BOOL:${OHM_LINUX}>   # Linux reaches GitHub (update check) through libcurl
     JUCE_USE_FLAC=1
     JUCE_USE_OGGVORBIS=1
     JUCE_USE_MP3AUDIOFORMAT=0
@@ -47,6 +54,11 @@ target_compile_definitions(OHMPACKS PRIVATE
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_VERSION>"
     JUCE_ASIO=0    # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)
     JUCE_CONTENT_SHARING=$<BOOL:${IOS}>)  # share sheet for saves and exports on iPhone and iPad
+
+if(OHM_LINUX)
+    find_package(CURL REQUIRED)
+    target_link_libraries(OHMPACKS PRIVATE CURL::libcurl)
+endif()
 
 target_link_libraries(OHMPACKS
     PRIVATE

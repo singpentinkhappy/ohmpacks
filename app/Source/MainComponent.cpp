@@ -126,6 +126,10 @@ MainComponent::MainComponent()
     enableMidiInputs();
     startTimerHz(30);
     juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this)] { if (safe) safe->offerRecovery(); });
+    // A quiet check for a newer release, at most once a day, after the window is up.
+    juce::Timer::callAfterDelay(6000, [safe = juce::Component::SafePointer<MainComponent>(this)] {
+        if (safe && safe->updates.dueForAutomaticCheck()) safe->checkForUpdates(false);
+    });
 }
 
 MainComponent::~MainComponent()
@@ -257,6 +261,9 @@ void MainComponent::showFileMenu()
     m.addItem(8, "Import MIDI...");
     m.addSeparator();
     m.addItem(6, "Export...");
+    m.addSeparator();
+    m.addItem(9, "Check for Updates...");
+    m.addItem(10, "Check for Updates Automatically", true, updates.automaticChecks());
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
         switch (r) {
             case 1: newProject(); break;
@@ -267,6 +274,8 @@ void MainComponent::showFileMenu()
             case 6: exportAudio(); break;
             case 7: importStems(); break;
             case 8: importMidi(); break;
+            case 9: checkForUpdates(true); break;
+            case 10: updates.setAutomaticChecks(!updates.automaticChecks()); break;
             default: break;
         }
     });
@@ -583,6 +592,37 @@ void MainComponent::exportAudio()
     o.useNativeTitleBar = true;
     o.resizable = false;
     o.launchAsync();
+}
+
+void MainComponent::checkForUpdates(bool manual)
+{
+    using Result = UpdateChecker::Result;
+    updates.check(manual, [safe = juce::Component::SafePointer<MainComponent>(this)](Result r, const ohm::ReleaseInfo& info) {
+        if (!safe) return;
+        const juce::String current = JUCE_APPLICATION_VERSION_STRING;
+        if (r != Result::Newer) {
+            const juce::String message = r == Result::UpToDate ? "You have the latest version (" + current + ")."
+                                       : r == Result::NoRelease ? juce::String("No OHMPACKS release has been published yet. You have version ") + current + "."
+                                       : juce::String("Could not reach GitHub. Check the internet connection and try again.");
+            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                                             .withTitle("Check for Updates").withMessage(message).withButton("OK"), nullptr);
+            return;
+        }
+        const juce::String version = theme::utf8(info.version);
+        juce::String message = "You have " + current + ".";
+        if (!info.notes.empty()) message << "\n\n" << theme::utf8(info.notes);
+        // iPhone/iPad builds are sideloaded, so they open the release page instead of a file.
+        const juce::URL target(theme::utf8(info.downloadUrl.empty() || juce::String(UpdateChecker::platformName()) == "ios"
+                                               ? info.pageUrl : info.downloadUrl));
+        juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                                         .withTitle("OHMPACKS " + version + " is available")
+                                         .withMessage(message)
+                                         .withButton("Download").withButton("Skip This Version").withButton("Later"),
+                                     [safe, target, version](int choice) {
+            if (choice == 1) target.launchInDefaultBrowser();
+            else if (choice == 2 && safe) safe->updates.skipVersion(version); // Later and Escape return 0
+        });
+    });
 }
 
 void MainComponent::importAudio()

@@ -22,13 +22,17 @@ publishes the same files on the Releases page:
   developer account yet, so install it with a sideloading tool (AltStore or Sideloadly), which signs it
   with your own Apple ID.
 
+The app checks for a newer release once a day and offers the right installer (File > Check for
+Updates...). Signed and notarized builds are set up with repository secrets: see
+[docs/signing.md](docs/signing.md).
+
 On phones and tablets the app fills the screen (phones get the Sketch layout, tablets the full one).
 Saving and exporting write to the app's own Documents (on iPhone and iPad: Files > On My iPhone/iPad >
 OHMPACKS) and then open the share sheet, so a song or mixdown can go to Files, Google Drive, AirDrop
 or email. Open and Import read from Files, iCloud Drive or Google Drive. Unsaved work is autosaved when
 the app goes to the background.
 
-## Status: Phase 6b (iPhone, iPad and Android apps)
+## Status: Phase 7c (update check, signing)
 
 What the desktop app does now:
 
