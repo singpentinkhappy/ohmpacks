@@ -1,6 +1,7 @@
 add_library(ohm_core STATIC
     src/Tuning.cpp
     src/Json.cpp
+    src/Update.cpp
     src/Project.cpp
     src/Instruments.cpp
     src/Synth.cpp

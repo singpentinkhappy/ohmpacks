@@ -22,6 +22,7 @@
 #include "ohm/Touch.h"
 #include "ohm/Tuner.h"
 #include "ohm/Tuning.h"
+#include "ohm/Update.h"
 #include "ohm/Vocal.h"
 
 #include <algorithm>
@@ -2189,6 +2190,31 @@ static void testInterop()
     CHECK(musicXml(none).empty());
 }
 
+static void testUpdate()
+{
+    using namespace ohm;
+    CHECK(compareVersions("v0.8.0", "0.7.0") > 0);
+    CHECK(compareVersions("0.7.0", "0.7") == 0);
+    CHECK(compareVersions("0.7.9", "0.7.10") < 0);
+    CHECK(compareVersions("1.0.0-beta", "1.0.0") == 0);
+    CHECK(compareVersions("OHMPACKS 2.1", "2.0.9") > 0);
+
+    const std::string json = R"({"tag_name":"v0.8.0","draft":false,"prerelease":false,
+        "html_url":"https://github.com/singpentinkhappy/ohmpacks/releases/tag/v0.8.0","body":"MP3 export",
+        "assets":[{"name":"OHMPACKS-macos.dmg","browser_download_url":"https://example.com/mac.dmg"},
+                  {"name":"OHMPACKS-windows-setup.exe","browser_download_url":"https://example.com/setup.exe"}]})";
+    ReleaseInfo r;
+    CHECK(parseLatestRelease(json, "windows", r));
+    CHECK(r.version == "0.8.0");
+    CHECK(r.downloadUrl == "https://example.com/setup.exe");
+    CHECK(r.pageUrl.find("/releases/tag/v0.8.0") != std::string::npos);
+    CHECK(r.notes == "MP3 export");
+    CHECK(parseLatestRelease(json, "linux", r) && r.downloadUrl.empty()); // no AppImage in this release
+    CHECK(!parseLatestRelease(R"({"tag_name":"v0.9.0","draft":false,"prerelease":true})", "macos", r));
+    CHECK(!parseLatestRelease(R"({"message":"Not Found"})", "macos", r));
+    CHECK(!parseLatestRelease("not json", "macos", r));
+}
+
 int main()
 {
     testTunings();
@@ -2219,6 +2245,7 @@ int main()
     testInterop();
     testEnsemble();
     testEngine();
+    testUpdate();
     if (failures == 0) std::printf("All ohm_core tests passed\n");
     return failures == 0 ? 0 : 1;
 }

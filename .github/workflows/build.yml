@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libfreetype-dev libx11-dev libxrandr-dev \
-            libxinerama-dev libxcursor-dev libxext-dev libfontconfig1-dev
+            libxinerama-dev libxcursor-dev libxext-dev libfontconfig1-dev libcurl4-openssl-dev
 
       - name: Cache JUCE download
         uses: actions/cache@v4
@@ -68,14 +68,54 @@ jobs:
           fi
           echo "OK: C++ runtime is linked statically"
 
+      - name: Signing certificates (used only when the repository secrets exist)
+        if: matrix.name != 'linux'
+        shell: bash
+        env:
+          MACOS_CERT_P12_B64: ${{ secrets.MACOS_CERT_P12_B64 }}
+          MACOS_CERT_PASS: ${{ secrets.MACOS_CERT_PASS }}
+          WINDOWS_CERT_PFX_B64: ${{ secrets.WINDOWS_CERT_PFX_B64 }}
+          WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
+        run: |
+          if [ "${{ matrix.name }}" = macos ] && [ -n "$MACOS_CERT_P12_B64" ]; then
+            kc="$RUNNER_TEMP/signing.keychain-db"; kcpass=$(openssl rand -hex 16)
+            echo "$MACOS_CERT_P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p "$kcpass" "$kc"
+            security set-keychain-settings -lut 21600 "$kc"
+            security unlock-keychain -p "$kcpass" "$kc"
+            security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASS" -A -t cert -f pkcs12 -k "$kc"
+            security set-key-partition-list -S apple-tool:,apple: -k "$kcpass" "$kc" > /dev/null
+            security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+            identity=$(security find-identity -v -p codesigning "$kc" | grep -o '"Developer ID Application[^"]*"' | head -1 | tr -d '"')
+            echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+            echo "macOS signing identity: $identity"
+          elif [ "${{ matrix.name }}" = windows ] && [ -n "$WINDOWS_CERT_PFX_B64" ]; then
+            echo "$WINDOWS_CERT_PFX_B64" | base64 --decode > "$RUNNER_TEMP/cert.pfx"
+            echo "WINDOWS_CERT_FILE=$RUNNER_TEMP/cert.pfx" >> "$GITHUB_ENV"
+            echo "Windows code signing certificate loaded"
+          else
+            echo "No signing certificate configured: unsigned build"
+          fi
+
+      - name: Sign the Windows app
+        if: matrix.name == 'windows'
+        shell: bash
+        env:
+          WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
+        run: installer/windows/sign.sh build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe
+
       - name: Package app (keeps the executable bit and the macOS bundle)
         shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           cd build/app/OHMPACKS_artefacts/Release
           mkdir -p "$GITHUB_WORKSPACE/dist"
           case "${{ matrix.name }}" in
             macos)
-              codesign --force --deep -s - OHMPACKS.app
+              "$GITHUB_WORKSPACE/installer/macos/sign.sh" OHMPACKS.app
               ditto -c -k --keepParent OHMPACKS.app "$GITHUB_WORKSPACE/dist/OHMPACKS-macos.zip" ;;
             linux)
               tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS ;;
@@ -87,11 +127,16 @@ jobs:
       - name: Installer (macOS disk image)
         if: matrix.name == 'macos'
         shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           mkdir -p dmg
           ditto build/app/OHMPACKS_artefacts/Release/OHMPACKS.app dmg/OHMPACKS.app
           ln -s /Applications dmg/Applications
           hdiutil create -volname OHMPACKS -srcfolder dmg -ov -format UDZO dist/OHMPACKS-macos.dmg
+          installer/macos/sign.sh dist/OHMPACKS-macos.dmg
           # Check it: mount it and run the app from the image.
           # hdiutil can answer "Resource temporarily unavailable" right after create.
           for i in 1 2 3 4 5; do
@@ -104,11 +149,14 @@ jobs:
       - name: Installer (Windows setup)
         if: matrix.name == 'windows'
         shell: bash
+        env:
+          WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
         run: |
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           if [ ! -f "$iscc" ]; then choco install innosetup -y --no-progress; fi
           version=$(grep -oE 'project\(OHMPACKS VERSION [0-9.]+' CMakeLists.txt | grep -oE '[0-9.]+$')
           MSYS_NO_PATHCONV=1 "$iscc" "/DAppVersion=$version" installer/windows/OHMPACKS.iss
+          installer/windows/sign.sh dist/OHMPACKS-windows-setup.exe
           # Check it: a silent install into a fresh folder, then run the installed app.
           MSYS_NO_PATHCONV=1 ./dist/OHMPACKS-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/DIR=$RUNNER_TEMP\\ohm-install"
           "$RUNNER_TEMP/ohm-install/OHMPACKS.exe" --self-test

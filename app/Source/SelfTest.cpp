@@ -11,6 +11,7 @@
 #include "Session.h"
 #include "ExportView.h"
 #include "VocalEditors.h"
+#include "UpdateChecker.h"
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
 #include "ohm/Instruments.h"
@@ -763,6 +764,18 @@ int runSelfTest()
     }
 
     dir.deleteRecursively();
+    {
+        check(std::string(ohm::installerAssetName(UpdateChecker::platformName())).size() > 4, "update check knows this platform's installer");
+        // The network part runs only when asked (CI runners share GitHub's rate limit).
+        if (juce::SystemStats::getEnvironmentVariable("OHM_SELFTEST_NETWORK", {}) == "1") {
+            int status = 0;
+            auto in = juce::URL(UpdateChecker::latestReleaseApi).createInputStream(
+                juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
+                    .withExtraHeaders("User-Agent: OHMPACKS-update-check").withConnectionTimeoutMs(10000).withStatusCode(&status));
+            check(in != nullptr && (status == 200 || status == 404), "GitHub latest-release request answers");
+        }
+    }
+
     std::cout << (failures == 0 ? "All self-tests passed" : "Self-test FAILED") << std::endl;
     return failures == 0 ? 0 : 1;
 }

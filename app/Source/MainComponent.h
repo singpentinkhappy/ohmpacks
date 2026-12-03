@@ -14,6 +14,7 @@
 #include "MixerView.h"
 #include "PianoRoll.h"
 #include "Session.h"
+#include "UpdateChecker.h"
 #include "Theme.h"
 #include "TimelineView.h"
 #include "TypingPanel.h"
@@ -63,6 +64,7 @@ private:
     void openProject();
     void saveProject(bool saveAs, std::function<void(bool)> then = {});
     void exportAudio();
+    void checkForUpdates(bool manual);
     void importMidi();
     void importStems();
     void importAudio();
@@ -73,6 +75,7 @@ private:
 
     theme::LookAndFeel lnf;
     Session session;
+    UpdateChecker updates;
     juce::TooltipWindow tooltips{this, 600};
 
     // Transport bar.
