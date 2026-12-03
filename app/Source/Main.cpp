@@ -35,6 +35,11 @@ public:
         }
     }
     void shutdown() override                      { mainWindow = nullptr; }
+    void suspended() override
+    {
+        if (auto* mc = mainWindow ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
+            mc->appSuspended();
+    }
     void systemRequestedQuit() override
     {
         // Offer to save unsaved work before quitting.
@@ -52,9 +57,13 @@ public:
         {
             setUsingNativeTitleBar(true);
             setContentOwned(new MainComponent(), true);
+           #if JUCE_IOS || JUCE_ANDROID
+            setFullScreen(true); // the whole screen; phones get the phone layout, tablets the full one
+           #else
             setResizable(true, true);
             setResizeLimits(360, 560, 8192, 8192); // narrow windows get the phone layout
             centreWithSize(getWidth(), getHeight());
+           #endif
             setVisible(true);
         }
         void closeButtonPressed() override { JUCEApplication::getInstance()->systemRequestedQuit(); }

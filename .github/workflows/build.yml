@@ -93,7 +93,11 @@ jobs:
           ln -s /Applications dmg/Applications
           hdiutil create -volname OHMPACKS -srcfolder dmg -ov -format UDZO dist/OHMPACKS-macos.dmg
           # Check it: mount it and run the app from the image.
-          mnt=$(hdiutil attach -nobrowse -readonly dist/OHMPACKS-macos.dmg | grep -o '/Volumes/.*' | head -1)
+          # hdiutil can answer "Resource temporarily unavailable" right after create.
+          for i in 1 2 3 4 5; do
+            mnt=$(hdiutil attach -nobrowse -readonly dist/OHMPACKS-macos.dmg | grep -o '/Volumes/.*' | head -1) && break
+            sleep 5
+          done
           "$mnt/OHMPACKS.app/Contents/MacOS/OHMPACKS" --self-test
           hdiutil detach "$mnt"
 
@@ -139,3 +143,168 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  # iPhone and iPad: JUCE's CMake API with the Xcode generator.
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache JUCE download
+        uses: actions/cache@v4
+        with:
+          path: build-ios/_deps
+          key: juce-8.0.4-ios
+
+      - name: Configure
+        run: |
+          cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DOHM_BUILD_TESTS=OFF -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+
+      - name: Build for the iOS Simulator
+        run: |
+          cmake --build build-ios --config Release -- -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -quiet
+          mkdir -p sim && app=$(find build-ios/app -maxdepth 4 -name OHMPACKS.app -type d | head -1); echo "$app"
+          ditto "$app" sim/OHMPACKS.app
+
+      - name: App self-test on an iPhone simulator
+        shell: bash
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
+          print(devs[-1]["udid"])')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" sim/OHMPACKS.app
+          # A freshly booted simulator can take several minutes before the app
+          # starts, so wait for the launch to finish (up to 25 minutes).
+          xcrun simctl launch --console "$udid" com.ohmpacks.studio --self-test > ios-self-test.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 300); do
+            kill -0 "$pid" 2>/dev/null || break
+            grep -qE "All self-tests passed|Self-test FAILED" ios-self-test.log && break
+            sleep 5
+          done
+          cat ios-self-test.log
+          if ! grep -q "All self-tests passed" ios-self-test.log; then
+            # Show where the app is stuck, if it still runs.
+            app=$(pgrep -f 'OHMPACKS.app/OHMPACKS' | head -1)
+            [ -n "$app" ] && sample "$app" 3 -mayDie 2>/dev/null | grep -E "Thread_|Session|ohm::|juce::" | head -80
+            exit 1
+          fi
+
+      - name: Build for iPhone and iPad (unsigned)
+        run: |
+          cmake --build build-ios --config Release -- -sdk iphoneos -destination 'generic/platform=iOS' -quiet
+          mkdir -p Payload dist
+          app=$(find build-ios/app -maxdepth 4 -name OHMPACKS.app -type d | head -1); echo "$app"
+          ditto "$app" Payload/OHMPACKS.app
+          lipo -info Payload/OHMPACKS.app/OHMPACKS
+          plutil -p Payload/OHMPACKS.app/Info.plist | grep -E "CFBundleIdentifier|UIFileSharingEnabled|NSMicrophoneUsageDescription|UIDeviceFamily" -A2
+          zip -qry dist/OHMPACKS-ios-unsigned.ipa Payload
+          ls -la dist
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: OHMPACKS-ios
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish (v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+
+  # Android: JUCE's CMake API does not build Android apps, so the Projucer writes
+  # an Android Studio (Gradle) project from mobile/android/make_jucer.py.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache JUCE and the Projucer
+        id: projucer
+        uses: actions/cache@v4
+        with:
+          path: ~/juce
+          key: projucer-8.0.4-linux
+
+      - name: Build the Projucer
+        if: steps.projucer.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxext-dev libfontconfig1-dev libcurl4-openssl-dev
+          git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git ~/juce/JUCE
+          cmake -S ~/juce/JUCE -B ~/juce/build -DJUCE_BUILD_EXTRAS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build ~/juce/build --target Projucer --parallel 4
+          cp ~/juce/build/extras/Projucer/Projucer_artefacts/Release/Projucer ~/juce/Projucer
+          rm -rf ~/juce/build
+
+      - name: Signing key
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          # A key kept in the repository secrets signs every build the same way, so
+          # updates install over the old app. Without it a one-off key is made.
+          ks="$RUNNER_TEMP/ohmpacks.keystore"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"; pass="$KEYSTORE_PASS"
+          else
+            pass=android
+            keytool -genkeypair -keystore "$ks" -storepass "$pass" -keypass "$pass" -alias ohmpacks \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OHMPACKS"
+          fi
+          echo "::add-mask::$pass"
+          echo "OHM_KS=$ks" >> "$GITHUB_ENV"
+          echo "OHM_KS_PASS=$pass" >> "$GITHUB_ENV"
+
+      - name: Generate the Android Studio project
+        run: |
+          sudo apt-get install -y xvfb libfreetype6 libfontconfig1 libcurl4 > /dev/null
+          python3 mobile/android/make_jucer.py --juce ~/juce/JUCE --out build-android \
+            --keystore "$OHM_KS" --storepass "$OHM_KS_PASS" --alias ohmpacks --keypass "$OHM_KS_PASS"
+          xvfb-run -a ~/juce/Projucer --resave build-android/OHMPACKS.jucer
+          # The NDK version this JUCE release was tested with (newer NDKs turn
+          # availability warnings in JUCE's font code into errors).
+          ndk=$(grep -oE 'ndkVersionString = "[0-9.]+"' build-android/Builds/Android/app/build.gradle | grep -oE '[0-9.]+')
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
+          grep -n ndkVersionString build-android/Builds/Android/app/build.gradle | head -1
+
+      - name: Build the APK
+        working-directory: build-android/Builds/Android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease_Release
+
+      - name: Check and package the APK
+        run: |
+          apk=$(find build-android/Builds/Android/app/build/outputs/apk -name '*.apk' | head -1)
+          mkdir -p dist && cp "$apk" dist/OHMPACKS-android.apk
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs dist/OHMPACKS-android.apk | head -3
+          unzip -l dist/OHMPACKS-android.apk | grep -E "lib/.*/libjuce_jni.so"
+          ls -la dist
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: OHMPACKS-android
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish (v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

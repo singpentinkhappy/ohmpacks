@@ -1,4 +1,5 @@
 #include "ExportView.h"
+#include "Platform.h"
 
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
@@ -162,6 +163,14 @@ void ExportView::chooseAndExport()
     const juce::String base = session.displayName().upToFirstOccurrenceOf(" *", false, false);
     const juce::String name = o.kind == Session::ExportKind::Stems ? base + " Stems"
                               : o.kind == Session::ExportKind::GarageBand ? base + " GarageBand" : base + ext;
+    if constexpr (platform::isMobile) {
+        // No save dialog on phones and tablets: write into the app's Documents and
+        // hand the result to the share sheet (folders travel as one .zip).
+        const juce::File target = ext.isEmpty() ? platform::documentsFolder().getNonexistentChildFile(name, {}, false)
+                                                : platform::freshDocument(name);
+        exportTo(target, o);
+        return;
+    }
     const juce::File start = juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile(name);
     chooser = std::make_unique<juce::FileChooser>("Export", start, ext.isEmpty() ? juce::String() : "*" + ext);
     juce::Component::SafePointer<ExportView> safe(this);
@@ -170,22 +179,36 @@ void ExportView::chooseAndExport()
         auto f = fc.getResult();
         if (f == juce::File()) return;
         if (ext.isNotEmpty()) f = f.withFileExtension(ext);
-        juce::String err;
-        juce::Array<juce::File> files;
-        juce::MouseCursor::showWaitCursor();
-        const bool ok = safe->session.exportSong(f, o, err, &files);
-        juce::MouseCursor::hideWaitCursor();
-        if (!ok) {
-            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
-                                             .withTitle("Export failed").withMessage(err).withButton("OK"), nullptr);
-            return;
-        }
-        if (auto* w = safe->findParentComponentOfClass<juce::DialogWindow>()) w->exitModalState(0);
-        juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
-                                         .withTitle("Exported")
-                                         .withMessage(juce::String(files.size()) + (files.size() == 1 ? " file" : " files") + " written to\n" +
-                                                      f.getFullPathName())
-                                         .withButton("OK"), nullptr);
-        f.revealToUser();
+        safe->exportTo(f, o);
     });
+}
+
+void ExportView::exportTo(const juce::File& f, const Session::ExportOptions& o)
+{
+    juce::String err;
+    juce::Array<juce::File> files;
+    juce::MouseCursor::showWaitCursor();
+    const bool ok = session.exportSong(f, o, err, &files);
+    juce::MouseCursor::hideWaitCursor();
+    if (!ok) {
+        juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                         .withTitle("Export failed").withMessage(err).withButton("OK"), nullptr);
+        return;
+    }
+    if constexpr (platform::isMobile) {
+        auto* top = getTopLevelComponent();
+        juce::Array<juce::File> toShare;
+        if (f.isDirectory()) { if (auto zip = platform::zipFolder(f); zip.existsAsFile()) toShare.add(zip); }
+        else toShare = files;
+        if (auto* w = findParentComponentOfClass<juce::DialogWindow>()) w->exitModalState(0);
+        platform::share(toShare, top);
+        return;
+    }
+    if (auto* w = findParentComponentOfClass<juce::DialogWindow>()) w->exitModalState(0);
+    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                                     .withTitle("Exported")
+                                     .withMessage(juce::String(files.size()) + (files.size() == 1 ? " file" : " files") + " written to\n" +
+                                                  f.getFullPathName())
+                                     .withButton("OK"), nullptr);
+    f.revealToUser();
 }

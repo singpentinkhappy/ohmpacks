@@ -1,4 +1,5 @@
 #include "EffectsView.h"
+#include "Platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -688,9 +689,9 @@ void EffectsView::showTuner(bool on)
 void EffectsView::chooseImpulse(int slot)
 {
     const std::string t = target();
-    chooser = std::make_unique<juce::FileChooser>("Load an impulse response", juce::File(), "*.wav;*.aif;*.aiff;*.flac");
+    chooser = std::make_unique<juce::FileChooser>("Load an impulse response", juce::File(), platform::patterns("*.wav;*.aif;*.aiff;*.flac"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this, t, slot](const juce::FileChooser& fc) {
-        const juce::File f = fc.getResult();
+        const juce::File f = platform::pickedFile(fc);
         if (f == juce::File()) return;
         juce::String error;
         if (!session.importImpulse(f, t, slot, error))

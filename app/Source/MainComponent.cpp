@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "Platform.h"
 #include "ExportView.h"
 
 #include "ComposeView.h"
@@ -221,9 +222,9 @@ void MainComponent::fillScaleBox()
 void MainComponent::importScala()
 {
     refreshControls(); // put the box back on the current tuning while the chooser is open
-    chooser = std::make_unique<juce::FileChooser>("Import a tuning (Scala .scl)", juce::File(), "*.scl");
+    chooser = std::make_unique<juce::FileChooser>("Import a tuning (Scala .scl)", juce::File(), platform::patterns("*.scl"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
-        const auto f = fc.getResult();
+        const auto f = platform::pickedFile(fc);
         if (f == juce::File()) return;
         ohm::Tuning t;
         if (f.getSize() > 1 << 20 || !ohm::parseScala(f.loadFileAsString().toStdString(), t) || t.notesPerOctave() < 1 || t.notesPerOctave() > 64) {
@@ -314,10 +315,19 @@ void MainComponent::timerCallback()
     if (isShowing() && juce::Component::getCurrentlyFocusedComponent() == nullptr) grabKeyboardFocus();
 }
 
+juce::Rectangle<int> MainComponent::contentArea() const
+{
+    auto r = getLocalBounds();
+    if constexpr (platform::isMobile) // keep clear of the notch, camera hole and home bar
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            r = d->safeAreaInsets.subtractedFrom(r);
+    return r;
+}
+
 void MainComponent::paint(juce::Graphics& g)
 {
     g.fillAll(theme::bg);
-    auto top = getLocalBounds().removeFromTop(kBar);
+    auto top = contentArea().removeFromTop(kBar);
     g.setColour(theme::panel);
     g.fillRect(top);
     g.setColour(theme::line);
@@ -360,7 +370,7 @@ bool MainComponent::showTab(juce::Component& page)
 
 void MainComponent::resized()
 {
-    auto r = getLocalBounds();
+    auto r = contentArea();
     // Phone (narrow) layout: the Sketch set (transport, tempo, AI Compose) and the tabs
     // full height, opening on Touch; tablets and desktops get the whole toolbar and the timeline.
     const bool phone = getWidth() < 760;
@@ -518,9 +528,9 @@ void MainComponent::openProject()
 {
     confirmDiscard([this](bool ok) {
         if (!ok) return;
-        chooser = std::make_unique<juce::FileChooser>("Open project", juce::File(), "*.ohm;*.json");
+        chooser = std::make_unique<juce::FileChooser>("Open project", juce::File(), platform::patterns("*.ohm;*.json"));
         chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
-            const auto f = fc.getResult();
+            const auto f = platform::pickedFile(fc);
             if (f == juce::File()) return;
             juce::String err;
             if (!session.load(f, err)) showError("Could not open " + f.getFileName(), err);
@@ -537,11 +547,23 @@ void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
         if (then) then(ok);
         return;
     }
+    if constexpr (platform::isMobile) {
+        // Phones and tablets: save into the app's Documents (Files app on iPad and
+        // iPhone), then offer the share sheet to copy it to Drive, iCloud or AirDrop.
+        const auto f = session.file.existsAsFile() && session.file.isAChildOf(platform::documentsFolder())
+                           ? session.file : platform::freshDocument(session.project.title + ".ohm");
+        juce::String err;
+        const bool ok = session.save(f, err);
+        if (!ok) showError("Could not save", err);
+        else if (saveAs) platform::share({ f }, this);
+        if (then) then(ok);
+        return;
+    }
     chooser = std::make_unique<juce::FileChooser>("Save project", juce::File::getSpecialLocation(juce::File::userMusicDirectory)
-                                                      .getChildFile(session.project.title + ".ohm"), "*.ohm");
+                                                      .getChildFile(session.project.title + ".ohm"), platform::patterns("*.ohm"));
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                          [this, then](const juce::FileChooser& fc) {
-        auto f = fc.getResult();
+        auto f = platform::pickedFile(fc);
         if (f == juce::File()) { if (then) then(false); return; }
         f = f.withFileExtension("ohm");
         juce::String err;
@@ -565,9 +587,9 @@ void MainComponent::exportAudio()
 
 void MainComponent::importAudio()
 {
-    chooser = std::make_unique<juce::FileChooser>("Import audio", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
+    chooser = std::make_unique<juce::FileChooser>("Import audio", juce::File(), platform::patterns("*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
-        const auto f = fc.getResult();
+        const auto f = platform::pickedFile(fc);
         if (f == juce::File()) return;
         juce::String err;
         if (!session.importAudio(f, err)) showError("Could not import " + f.getFileName(), err);
@@ -576,9 +598,9 @@ void MainComponent::importAudio()
 
 void MainComponent::importMidi()
 {
-    chooser = std::make_unique<juce::FileChooser>("Import MIDI", juce::File(), "*.mid;*.midi;*.smf");
+    chooser = std::make_unique<juce::FileChooser>("Import MIDI", juce::File(), platform::patterns("*.mid;*.midi;*.smf"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
-        const auto f = fc.getResult();
+        const auto f = platform::pickedFile(fc);
         if (f == juce::File()) return;
         juce::String err, report;
         if (!session.importMidi(f, err, &report)) showError("Could not import " + f.getFileName(), err);
@@ -617,11 +639,11 @@ void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
 
 void MainComponent::importStems()
 {
-    chooser = std::make_unique<juce::FileChooser>("Import audio as new tracks", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+    chooser = std::make_unique<juce::FileChooser>("Import audio as new tracks", juce::File(), platform::patterns("*.wav;*.aif;*.aiff;*.flac;*.ogg"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles |
                              juce::FileBrowserComponent::canSelectMultipleItems,
                          [this](const juce::FileChooser& fc) {
-                             const auto files = fc.getResults();
+                             const auto files = platform::pickedFiles(fc);
                              if (files.isEmpty()) return;
                              juce::String err;
                              if (!session.importAudioTracks(files, err)) showError("Could not import", err);
