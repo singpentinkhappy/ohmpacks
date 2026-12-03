@@ -569,9 +569,9 @@ private:
             if (std::fabs(e.vibrato - 1.0) > 0.01) s << theme::dot << "vibrato x" << juce::String(e.vibrato, 1);
             if (std::fabs(e.gainDb) > 0.01) s << theme::dot << (e.gainDb > 0 ? "+" : "") << juce::String(juce::roundToInt(e.gainDb)) << " dB";
         } else if (selected.size() > 1) {
-            s << selected.size() << " notes selected. Drag to move them together; the buttons change all of them.";
+            s << static_cast<int>(selected.size()) << " notes selected. Drag to move them together; the buttons change all of them.";
         } else {
-            s << pe.notes.size() << " notes. Drag a note to move it (snaps to the scale, Alt = free), double-click to flatten its drift, "
+            s << static_cast<int>(pe.notes.size()) << " notes. Drag a note to move it (snaps to the scale, Alt = free), double-click to flatten its drift, "
               << "Up/Down = one scale step. The buttons work on the selected notes, or on all when none is selected.";
         }
         status.setText(s, juce::dontSendNotification);

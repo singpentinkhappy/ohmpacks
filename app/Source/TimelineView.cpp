@@ -313,7 +313,7 @@ public:
                 }
                 if (clip.isComped() || !clip.unedited.empty()) {
                     juce::String tag;
-                    if (clip.isComped()) tag << clip.takes.size() << " takes";
+                    if (clip.isComped()) tag << static_cast<int>(clip.takes.size()) << " takes";
                     if (!clip.unedited.empty()) tag << (tag.isEmpty() ? "" : theme::dot) << "pitch edited";
                     g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
                     g.setColour(c.brighter(0.4f));
