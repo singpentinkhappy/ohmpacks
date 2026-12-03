@@ -177,8 +177,12 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" sim/OHMPACKS.app
+          # A freshly booted simulator can take several minutes before the app
+          # starts, so wait for the launch to finish (up to 25 minutes).
           xcrun simctl launch --console "$udid" com.ohmpacks.studio --self-test > ios-self-test.log 2>&1 &
-          for i in $(seq 1 120); do
+          pid=$!
+          for i in $(seq 1 300); do
+            kill -0 "$pid" 2>/dev/null || break
             grep -qE "All self-tests passed|Self-test FAILED" ios-self-test.log && break
             sleep 5
           done
