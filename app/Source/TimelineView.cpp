@@ -1,4 +1,5 @@
 #include "TimelineView.h"
+#include "Platform.h"
 
 #include "VocalEditors.h"
 
@@ -618,10 +619,10 @@ void TimelineView::updatePlayhead()
 void TimelineView::captureFile()
 {
     chooser = std::make_unique<juce::FileChooser>("Choose a recording of any object: a few hits with a little silence between them",
-                                                  juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+                                                  juce::File(), platform::patterns("*.wav;*.aif;*.aiff;*.flac;*.ogg"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                          [this](const juce::FileChooser& fc) {
-        const auto file = fc.getResult();
+        const auto file = platform::pickedFile(fc);
         if (file == juce::File()) return;
         juce::String err;
         if (!session.captureFromFile(file, err)) captureFailed(err);
@@ -631,11 +632,11 @@ void TimelineView::captureFile()
 void TimelineView::newSampler()
 {
     chooser = std::make_unique<juce::FileChooser>("Choose the samples (name them with notes like C3 or F#4, and pp/mf/ff for layers)",
-                                                  juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg");
+                                                  juce::File(), platform::patterns("*.wav;*.aif;*.aiff;*.flac;*.ogg"));
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                              | juce::FileBrowserComponent::canSelectMultipleItems,
                          [this](const juce::FileChooser& fc) {
-        const auto files = fc.getResults();
+        const auto files = platform::pickedFiles(fc);
         if (files.isEmpty()) return;
         juce::String err;
         if (!session.createSampler(files, err))

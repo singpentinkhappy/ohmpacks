@@ -6,7 +6,16 @@ juce_add_gui_app(OHMPACKS
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Resources/icon.png"
     DOCUMENT_EXTENSIONS ohm
     MICROPHONE_PERMISSION_ENABLED TRUE
-    MICROPHONE_PERMISSION_TEXT "OHMPACKS uses the microphone to record vocals and instruments.")
+    MICROPHONE_PERMISSION_TEXT "OHMPACKS uses the microphone to record vocals and instruments."
+    # iPhone and iPad (ignored on desktop)
+    TARGETED_DEVICE_FAMILY "1,2"
+    FILE_SHARING_ENABLED TRUE           # projects and exports show up in the Files app
+    DOCUMENT_BROWSER_ENABLED TRUE
+    BACKGROUND_AUDIO_ENABLED TRUE       # keep playing when the screen locks
+    STATUS_BAR_HIDDEN TRUE
+    REQUIRES_FULL_SCREEN FALSE          # iPad Split View and Slide Over
+    IPHONE_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+    IPAD_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight)
 
 target_sources(OHMPACKS PRIVATE
     Source/Main.cpp
@@ -25,6 +34,7 @@ target_sources(OHMPACKS PRIVATE
     Source/RigView.cpp
     Source/TunerView.cpp
     Source/ExportView.cpp
+    Source/Platform.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
@@ -35,7 +45,8 @@ target_compile_definitions(OHMPACKS PRIVATE
     JUCE_USE_MP3AUDIOFORMAT=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_VERSION>"
-    JUCE_ASIO=0)   # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)
+    JUCE_ASIO=0    # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)
+    JUCE_CONTENT_SHARING=$<BOOL:${IOS}>)  # share sheet for saves and exports on iPhone and iPad
 
 target_link_libraries(OHMPACKS
     PRIVATE

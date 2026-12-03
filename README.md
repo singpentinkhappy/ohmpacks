@@ -16,8 +16,19 @@ publishes the same files on the Releases page:
 - macOS: `OHMPACKS-macos.dmg` (drag to Applications) or `OHMPACKS-macos.zip`. The app is not notarized
   yet, so right-click OHMPACKS.app > Open the first time.
 - Linux: `OHMPACKS-linux-x86_64.AppImage` (chmod +x, then run) or `OHMPACKS-linux.tar.gz`.
+- Android phones and tablets (Android 7 or newer): `OHMPACKS-android.apk`. Open it on the device and allow
+  "Install unknown apps" for your browser or file manager when Android asks.
+- iPhone and iPad (iOS 15 or newer): `OHMPACKS-ios-unsigned.ipa`. It is not signed with an Apple
+  developer account yet, so install it with a sideloading tool (AltStore or Sideloadly), which signs it
+  with your own Apple ID.
 
-## Status: Phase 7b (Import, score, installers)
+On phones and tablets the app fills the screen (phones get the Sketch layout, tablets the full one).
+Saving and exporting write to the app's own Documents (on iPhone and iPad: Files > On My iPhone/iPad >
+OHMPACKS) and then open the share sheet, so a song or mixdown can go to Files, Google Drive, AirDrop
+or email. Open and Import read from Files, iCloud Drive or Google Drive. Unsaved work is autosaved when
+the app goes to the background.
+
+## Status: Phase 6b (iPhone, iPad and Android apps)
 
 What the desktop app does now:
 

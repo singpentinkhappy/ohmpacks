@@ -17,6 +17,7 @@ public:
 private:
     void refresh();
     void chooseAndExport();
+    void exportTo(const juce::File& target, const Session::ExportOptions& o);
     juce::String describe() const;
 
     Session& session;

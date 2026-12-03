@@ -44,8 +44,11 @@ public:
 
     // Asks to save unsaved work, then calls done(true) when it is fine to quit.
     void confirmDiscard(std::function<void(bool)> done);
+    // Phones and tablets may close a backgrounded app without asking: keep the work.
+    void appSuspended() { session.autosave(); }
 
 private:
+    juce::Rectangle<int> contentArea() const;
     void timerCallback() override;
     void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage&) override; // MIDI thread
     void enableMidiInputs();

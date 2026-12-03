@@ -5,3 +5,5 @@ cmake-build-*/
 .idea/
 *.user
 .DS_Store
+build-ios/
+build-android/
