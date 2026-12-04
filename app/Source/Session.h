@@ -14,6 +14,8 @@
 #include "ohm/Tuning.h"
 #include "ohm/Vocal.h"
 
+#include "SoundPacks.h"
+
 #include <functional>
 #include <map>
 #include <vector>
@@ -24,6 +26,7 @@ public:
     ~Session() override { *alive = false; }
 
     ohm::Project project;
+    SoundPackManager soundPacks; // recorded instruments (decoded in the background, then the song is rebuilt)
     ohm::Engine engine;
     ohm::AudioPool pool;
     juce::File file;     // current .ohm file (empty = never saved)
@@ -43,6 +46,8 @@ public:
     bool canRedo() const { return history.canRedo(); }
     void select(int index);
     void refreshEngine() { publish(); } // e.g. after the audio device changes its sample rate
+    // Decodes the recorded instruments the song uses now (before an export or a test render).
+    void loadRecordedInstruments();
 
     const ohm::Tuning& tuning() const;
     // The instrument a track plays (library instrument or one of the song's samplers).

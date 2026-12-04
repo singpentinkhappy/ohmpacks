@@ -1,0 +1,581 @@
+{
+ "format": 1,
+ "id": "world",
+ "name": "World and Mallets",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "kalimba",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "kalimba-000.ogg",
+     "root": 53.0,
+     "lo": 48,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-001.ogg",
+     "root": 59.75,
+     "lo": 57,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-002.ogg",
+     "root": 62.95,
+     "lo": 62,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-003.ogg",
+     "root": 64.4,
+     "lo": 64,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-004.ogg",
+     "root": 66.93,
+     "lo": 66,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-005.ogg",
+     "root": 67.83,
+     "lo": 68,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-006.ogg",
+     "root": 71.78,
+     "lo": 71,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kalimba-007.ogg",
+     "root": 73.15,
+     "lo": 73,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.5,
+   "velTrack": 0.6
+  },
+  {
+   "id": "ocarina",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "ocarina-000.ogg",
+     "root": 54.0,
+     "lo": 51,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44930,
+     "loopEnd": 220579
+    },
+    {
+     "file": "ocarina-001.ogg",
+     "root": 60.0,
+     "lo": 57,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 49928,
+     "loopEnd": 220641
+    },
+    {
+     "file": "ocarina-002.ogg",
+     "root": 66.0,
+     "lo": 63,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 7898,
+     "loopEnd": 41259
+    },
+    {
+     "file": "ocarina-003.ogg",
+     "root": 73.0,
+     "lo": 71,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 38229,
+     "loopEnd": 138452
+    },
+    {
+     "file": "ocarina-004.ogg",
+     "root": 74.0,
+     "lo": 74,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 23126,
+     "loopEnd": 64431
+    },
+    {
+     "file": "ocarina-005.ogg",
+     "root": 76.0,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 36803,
+     "loopEnd": 194310
+    },
+    {
+     "file": "ocarina-006.ogg",
+     "root": 77.0,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 84593,
+     "loopEnd": 196295
+    },
+    {
+     "file": "ocarina-007.ogg",
+     "root": 78.0,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 19376,
+     "loopEnd": 137903
+    },
+    {
+     "file": "ocarina-008.ogg",
+     "root": 79.0,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 35791,
+     "loopEnd": 144750
+    },
+    {
+     "file": "ocarina-009.ogg",
+     "root": 80.0,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 14441,
+     "loopEnd": 170545
+    },
+    {
+     "file": "ocarina-010.ogg",
+     "root": 81.0,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 67780,
+     "loopEnd": 205498
+    },
+    {
+     "file": "ocarina-011.ogg",
+     "root": 82.0,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 35717,
+     "loopEnd": 193345
+    },
+    {
+     "file": "ocarina-012.ogg",
+     "root": 83.0,
+     "lo": 83,
+     "hi": 85,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 33792,
+     "loopEnd": 246302
+    },
+    {
+     "file": "ocarina-013.ogg",
+     "root": 88.0,
+     "lo": 86,
+     "hi": 90,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 31839,
+     "loopEnd": 243709
+    },
+    {
+     "file": "ocarina-014.ogg",
+     "root": 93.0,
+     "lo": 91,
+     "hi": 96,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 21396,
+     "loopEnd": 245803
+    }
+   ],
+   "release": 0.2,
+   "velTrack": 0.6
+  },
+  {
+   "id": "bagpipe",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "bagpipe-000.ogg",
+     "root": 43.0,
+     "lo": 36,
+     "hi": 47,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 1858,
+     "loopEnd": 106496
+    },
+    {
+     "file": "bagpipe-001.ogg",
+     "root": 55.0,
+     "lo": 48,
+     "hi": 59,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 43243,
+     "loopEnd": 378220
+    },
+    {
+     "file": "bagpipe-002.ogg",
+     "root": 66.64,
+     "lo": 64,
+     "hi": 68,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 73798,
+     "loopEnd": 230772
+    },
+    {
+     "file": "bagpipe-003.ogg",
+     "root": 68.7,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 80156,
+     "loopEnd": 253696
+    },
+    {
+     "file": "bagpipe-004.ogg",
+     "root": 69.6,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 42107,
+     "loopEnd": 298649
+    },
+    {
+     "file": "bagpipe-005.ogg",
+     "root": 70.57,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 76520,
+     "loopEnd": 278784
+    },
+    {
+     "file": "bagpipe-006.ogg",
+     "root": 71.65,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48640,
+     "loopEnd": 232448
+    },
+    {
+     "file": "bagpipe-007.ogg",
+     "root": 72.5,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 89153,
+     "loopEnd": 257856
+    },
+    {
+     "file": "bagpipe-008.ogg",
+     "root": 73.76,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48126,
+     "loopEnd": 328192
+    },
+    {
+     "file": "bagpipe-009.ogg",
+     "root": 74.39,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 25856,
+     "loopEnd": 231936
+    },
+    {
+     "file": "bagpipe-010.ogg",
+     "root": 75.35,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 25198,
+     "loopEnd": 195328
+    },
+    {
+     "file": "bagpipe-011.ogg",
+     "root": 76.49,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 27824,
+     "loopEnd": 240880
+    },
+    {
+     "file": "bagpipe-012.ogg",
+     "root": 77.46,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 135168,
+     "loopEnd": 263424
+    },
+    {
+     "file": "bagpipe-013.ogg",
+     "root": 78.69,
+     "lo": 79,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48896,
+     "loopEnd": 268288
+    }
+   ],
+   "release": 0.2,
+   "velTrack": 0.6
+  },
+  {
+   "id": "xylophone",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "xylophone-000.ogg",
+     "root": 48.0,
+     "lo": 46,
+     "hi": 51,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-001.ogg",
+     "root": 55.0,
+     "lo": 52,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-002.ogg",
+     "root": 60.0,
+     "lo": 58,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-003.ogg",
+     "root": 67.0,
+     "lo": 64,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-004.ogg",
+     "root": 72.0,
+     "lo": 70,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-005.ogg",
+     "root": 79.0,
+     "lo": 76,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-006.ogg",
+     "root": 84.0,
+     "lo": 82,
+     "hi": 87,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-007.ogg",
+     "root": 91.0,
+     "lo": 88,
+     "hi": 93,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "xylophone-008.ogg",
+     "root": 96.0,
+     "lo": 94,
+     "hi": 99,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.6
+  },
+  {
+   "id": "tubular-bells",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "tubular-bells-000.ogg",
+     "root": 54.0,
+     "lo": 52,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-001.ogg",
+     "root": 60.0,
+     "lo": 58,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-002.ogg",
+     "root": 62.0,
+     "lo": 62,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-003.ogg",
+     "root": 64.0,
+     "lo": 64,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-004.ogg",
+     "root": 66.0,
+     "lo": 66,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-005.ogg",
+     "root": 68.0,
+     "lo": 68,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-006.ogg",
+     "root": 70.0,
+     "lo": 70,
+     "hi": 71,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-007.ogg",
+     "root": 72.0,
+     "lo": 72,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-008.ogg",
+     "root": 74.0,
+     "lo": 74,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-009.ogg",
+     "root": 76.0,
+     "lo": 76,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-010.ogg",
+     "root": 82.0,
+     "lo": 80,
+     "hi": 85,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "tubular-bells-011.ogg",
+     "root": 88.0,
+     "lo": 86,
+     "hi": 89,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 2.0,
+   "velTrack": 0.6
+  }
+ ],
+ "impulses": []
+}

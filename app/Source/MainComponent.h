@@ -64,6 +64,7 @@ private:
     void openProject();
     void saveProject(bool saveAs, std::function<void(bool)> then = {});
     void exportAudio();
+    void showSoundPacks();
     void checkForUpdates(bool manual);
     void importMidi();
     void importStems();

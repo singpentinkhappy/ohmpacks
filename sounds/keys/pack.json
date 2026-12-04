@@ -1,0 +1,1563 @@
+{
+ "format": 1,
+ "id": "keys",
+ "name": "Keys",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "piano",
+   "license": "CC-BY 3.0",
+   "credit": "Salamander Grand Piano V3 by Alexander Holm",
+   "source": "https://archive.org/details/SalamanderGrandPianoV3",
+   "zones": [
+    {
+     "file": "piano-000.ogg",
+     "root": 21,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-001.ogg",
+     "root": 21,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-002.ogg",
+     "root": 21,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-003.ogg",
+     "root": 21,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-004.ogg",
+     "root": 24,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-005.ogg",
+     "root": 24,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-006.ogg",
+     "root": 24,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-007.ogg",
+     "root": 24,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-008.ogg",
+     "root": 27,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-009.ogg",
+     "root": 27,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-010.ogg",
+     "root": 27,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-011.ogg",
+     "root": 27,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-012.ogg",
+     "root": 30,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-013.ogg",
+     "root": 30,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-014.ogg",
+     "root": 30,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-015.ogg",
+     "root": 30,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-016.ogg",
+     "root": 33,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-017.ogg",
+     "root": 33,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-018.ogg",
+     "root": 33,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-019.ogg",
+     "root": 33,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-020.ogg",
+     "root": 36,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-021.ogg",
+     "root": 36,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-022.ogg",
+     "root": 36,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-023.ogg",
+     "root": 36,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-024.ogg",
+     "root": 39,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-025.ogg",
+     "root": 39,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-026.ogg",
+     "root": 39,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-027.ogg",
+     "root": 39,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-028.ogg",
+     "root": 42,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-029.ogg",
+     "root": 42,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-030.ogg",
+     "root": 42,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-031.ogg",
+     "root": 42,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-032.ogg",
+     "root": 45,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-033.ogg",
+     "root": 45,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-034.ogg",
+     "root": 45,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-035.ogg",
+     "root": 45,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-036.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-037.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-038.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-039.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-040.ogg",
+     "root": 51,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-041.ogg",
+     "root": 51,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-042.ogg",
+     "root": 51,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-043.ogg",
+     "root": 51,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-044.ogg",
+     "root": 54,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-045.ogg",
+     "root": 54,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-046.ogg",
+     "root": 54,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-047.ogg",
+     "root": 54,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-048.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-049.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-050.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-051.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-052.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-053.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-054.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-055.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-056.ogg",
+     "root": 63,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-057.ogg",
+     "root": 63,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-058.ogg",
+     "root": 63,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-059.ogg",
+     "root": 63,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-060.ogg",
+     "root": 66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-061.ogg",
+     "root": 66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-062.ogg",
+     "root": 66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-063.ogg",
+     "root": 66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-064.ogg",
+     "root": 69,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-065.ogg",
+     "root": 69,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-066.ogg",
+     "root": 69,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-067.ogg",
+     "root": 69,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-068.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-069.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-070.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-071.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-072.ogg",
+     "root": 75,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-073.ogg",
+     "root": 75,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-074.ogg",
+     "root": 75,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-075.ogg",
+     "root": 75,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-076.ogg",
+     "root": 78,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-077.ogg",
+     "root": 78,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-078.ogg",
+     "root": 78,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-079.ogg",
+     "root": 78,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-080.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-081.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-082.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-083.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-084.ogg",
+     "root": 84,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-085.ogg",
+     "root": 84,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-086.ogg",
+     "root": 84,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-087.ogg",
+     "root": 84,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-088.ogg",
+     "root": 87,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-089.ogg",
+     "root": 87,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-090.ogg",
+     "root": 87,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-091.ogg",
+     "root": 87,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-092.ogg",
+     "root": 90,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-093.ogg",
+     "root": 90,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-094.ogg",
+     "root": 90,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-095.ogg",
+     "root": 90,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-096.ogg",
+     "root": 93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-097.ogg",
+     "root": 93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-098.ogg",
+     "root": 93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-099.ogg",
+     "root": 93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-100.ogg",
+     "root": 96,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-101.ogg",
+     "root": 96,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-102.ogg",
+     "root": 96,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-103.ogg",
+     "root": 96,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-104.ogg",
+     "root": 99,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-105.ogg",
+     "root": 99,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-106.ogg",
+     "root": 99,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-107.ogg",
+     "root": 99,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-108.ogg",
+     "root": 102,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-109.ogg",
+     "root": 102,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-110.ogg",
+     "root": 102,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-111.ogg",
+     "root": 102,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-112.ogg",
+     "root": 105,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-113.ogg",
+     "root": 105,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-114.ogg",
+     "root": 105,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-115.ogg",
+     "root": 105,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "piano-116.ogg",
+     "root": 108,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42
+    },
+    {
+     "file": "piano-117.ogg",
+     "root": 108,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72
+    },
+    {
+     "file": "piano-118.ogg",
+     "root": 108,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100
+    },
+    {
+     "file": "piano-119.ogg",
+     "root": 108,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.45,
+   "velTrack": 0.35
+  },
+  {
+   "id": "upright-piano",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "upright-piano-000.ogg",
+     "root": 21,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-001.ogg",
+     "root": 25,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-002.ogg",
+     "root": 29,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-003.ogg",
+     "root": 33,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-004.ogg",
+     "root": 37,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-005.ogg",
+     "root": 41,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-006.ogg",
+     "root": 45,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-007.ogg",
+     "root": 49,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-008.ogg",
+     "root": 53,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-009.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-010.ogg",
+     "root": 61,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-011.ogg",
+     "root": 65,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-012.ogg",
+     "root": 69,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-013.ogg",
+     "root": 73,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-014.ogg",
+     "root": 77,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-015.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-016.ogg",
+     "root": 85,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-017.ogg",
+     "root": 89,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-018.ogg",
+     "root": 93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-019.ogg",
+     "root": 97,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-020.ogg",
+     "root": 101,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-021.ogg",
+     "root": 105,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "upright-piano-022.ogg",
+     "root": 109,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.4,
+   "velTrack": 0.6
+  },
+  {
+   "id": "harmonium",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "harmonium-000.ogg",
+     "root": 45.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152971
+    },
+    {
+     "file": "harmonium-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152538
+    },
+    {
+     "file": "harmonium-002.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152487
+    },
+    {
+     "file": "harmonium-003.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153764
+    },
+    {
+     "file": "harmonium-004.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152413
+    },
+    {
+     "file": "harmonium-005.ogg",
+     "root": 70.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154148
+    },
+    {
+     "file": "harmonium-006.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152624
+    },
+    {
+     "file": "harmonium-007.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153051
+    },
+    {
+     "file": "harmonium-008.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154288
+    },
+    {
+     "file": "harmonium-009.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152591
+    },
+    {
+     "file": "harmonium-010.ogg",
+     "root": 48.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152485
+    },
+    {
+     "file": "harmonium-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152420
+    },
+    {
+     "file": "harmonium-012.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153969
+    },
+    {
+     "file": "harmonium-013.ogg",
+     "root": 37.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154051
+    },
+    {
+     "file": "harmonium-014.ogg",
+     "root": 49.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152812
+    },
+    {
+     "file": "harmonium-015.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152438
+    },
+    {
+     "file": "harmonium-016.ogg",
+     "root": 73.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152413
+    },
+    {
+     "file": "harmonium-017.ogg",
+     "root": 38.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154234
+    },
+    {
+     "file": "harmonium-018.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152492
+    },
+    {
+     "file": "harmonium-019.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152619
+    },
+    {
+     "file": "harmonium-020.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154262
+    },
+    {
+     "file": "harmonium-021.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152847
+    },
+    {
+     "file": "harmonium-022.ogg",
+     "root": 51.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154122
+    },
+    {
+     "file": "harmonium-023.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153727
+    },
+    {
+     "file": "harmonium-024.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153944
+    },
+    {
+     "file": "harmonium-025.ogg",
+     "root": 52.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154122
+    },
+    {
+     "file": "harmonium-026.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154348
+    },
+    {
+     "file": "harmonium-027.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152707
+    },
+    {
+     "file": "harmonium-028.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154197
+    },
+    {
+     "file": "harmonium-029.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153631
+    },
+    {
+     "file": "harmonium-030.ogg",
+     "root": 42.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153134
+    },
+    {
+     "file": "harmonium-031.ogg",
+     "root": 54.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153726
+    },
+    {
+     "file": "harmonium-032.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152380
+    },
+    {
+     "file": "harmonium-033.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154228
+    },
+    {
+     "file": "harmonium-034.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154278
+    },
+    {
+     "file": "harmonium-035.ogg",
+     "root": 44.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152511
+    },
+    {
+     "file": "harmonium-036.ogg",
+     "root": 56.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152369
+    },
+    {
+     "file": "harmonium-037.ogg",
+     "root": 68.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152450
+    }
+   ],
+   "release": 0.2,
+   "velTrack": 0.7
+  }
+ ],
+ "impulses": []
+}

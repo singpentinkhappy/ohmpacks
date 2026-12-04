@@ -118,9 +118,9 @@ jobs:
               "$GITHUB_WORKSPACE/installer/macos/sign.sh" OHMPACKS.app
               ditto -c -k --keepParent OHMPACKS.app "$GITHUB_WORKSPACE/dist/OHMPACKS-macos.zip" ;;
             linux)
-              tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS ;;
+              tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS Sounds ;;
             windows)
-              cp OHMPACKS.exe "$GITHUB_WORKSPACE/dist/" ;;
+              7z a -tzip "$GITHUB_WORKSPACE/dist/OHMPACKS-windows.zip" OHMPACKS.exe Sounds ;;
           esac
           ls -la "$GITHUB_WORKSPACE/dist"
 
@@ -172,6 +172,8 @@ jobs:
           chmod +x linuxdeploy
           mkdir -p AppDir
           cp app/Resources/icon-256.png ohmpacks.png
+          mkdir -p AppDir/usr/share/ohmpacks
+          cp -r build/app/OHMPACKS_artefacts/Release/Sounds AppDir/usr/share/ohmpacks/Sounds
           ./linuxdeploy --appdir AppDir -e build/app/OHMPACKS_artefacts/Release/OHMPACKS \
             -d installer/linux/ohmpacks.desktop -i ohmpacks.png --output appimage
           chmod +x dist/OHMPACKS-linux-x86_64.AppImage

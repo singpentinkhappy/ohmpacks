@@ -1,0 +1,3503 @@
+{
+ "format": 1,
+ "id": "orchestra",
+ "name": "Orchestra",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "strings",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "strings-000.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196474
+    },
+    {
+     "file": "strings-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198396
+    },
+    {
+     "file": "strings-002.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196534
+    },
+    {
+     "file": "strings-003.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 197110
+    },
+    {
+     "file": "strings-004.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 197394
+    },
+    {
+     "file": "strings-005.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 197887
+    },
+    {
+     "file": "strings-006.ogg",
+     "root": 83.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198447
+    },
+    {
+     "file": "strings-007.ogg",
+     "root": 83.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198414
+    },
+    {
+     "file": "strings-008.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 197037
+    },
+    {
+     "file": "strings-009.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198397
+    },
+    {
+     "file": "strings-010.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198220
+    },
+    {
+     "file": "strings-011.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198303
+    },
+    {
+     "file": "strings-012.ogg",
+     "root": 86.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198396
+    },
+    {
+     "file": "strings-013.ogg",
+     "root": 86.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 197742
+    },
+    {
+     "file": "strings-014.ogg",
+     "root": 76.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 197071
+    },
+    {
+     "file": "strings-015.ogg",
+     "root": 76.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196621
+    },
+    {
+     "file": "strings-016.ogg",
+     "root": 66.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198143
+    },
+    {
+     "file": "strings-017.ogg",
+     "root": 66.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198415
+    },
+    {
+     "file": "strings-018.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198449
+    },
+    {
+     "file": "strings-019.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198339
+    },
+    {
+     "file": "strings-020.ogg",
+     "root": 79.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196501
+    },
+    {
+     "file": "strings-021.ogg",
+     "root": 79.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 197067
+    },
+    {
+     "file": "strings-022.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196471
+    },
+    {
+     "file": "strings-023.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196492
+    },
+    {
+     "file": "strings-024.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198345
+    },
+    {
+     "file": "strings-025.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198128
+    },
+    {
+     "file": "strings-026.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198388
+    },
+    {
+     "file": "strings-027.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196680
+    },
+    {
+     "file": "strings-028.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196890
+    },
+    {
+     "file": "strings-029.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196615
+    },
+    {
+     "file": "strings-030.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196552
+    },
+    {
+     "file": "strings-031.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196805
+    },
+    {
+     "file": "strings-032.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196771
+    },
+    {
+     "file": "strings-033.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198073
+    }
+   ],
+   "release": 0.5,
+   "velTrack": 0.4
+  },
+  {
+   "id": "cello-section",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "cello-section-000.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196551
+    },
+    {
+     "file": "cello-section-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196636
+    },
+    {
+     "file": "cello-section-002.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196471
+    },
+    {
+     "file": "cello-section-003.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196492
+    },
+    {
+     "file": "cello-section-004.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196520
+    },
+    {
+     "file": "cello-section-005.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196521
+    },
+    {
+     "file": "cello-section-006.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198345
+    },
+    {
+     "file": "cello-section-007.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198128
+    },
+    {
+     "file": "cello-section-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198308
+    },
+    {
+     "file": "cello-section-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196605
+    },
+    {
+     "file": "cello-section-010.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198388
+    },
+    {
+     "file": "cello-section-011.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196680
+    },
+    {
+     "file": "cello-section-012.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196787
+    },
+    {
+     "file": "cello-section-013.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 197573
+    },
+    {
+     "file": "cello-section-014.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196890
+    },
+    {
+     "file": "cello-section-015.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196615
+    },
+    {
+     "file": "cello-section-016.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 197570
+    },
+    {
+     "file": "cello-section-017.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198281
+    },
+    {
+     "file": "cello-section-018.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196552
+    },
+    {
+     "file": "cello-section-019.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196805
+    },
+    {
+     "file": "cello-section-020.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 198200
+    },
+    {
+     "file": "cello-section-021.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198413
+    },
+    {
+     "file": "cello-section-022.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196771
+    },
+    {
+     "file": "cello-section-023.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 198073
+    },
+    {
+     "file": "cello-section-024.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 196919
+    },
+    {
+     "file": "cello-section-025.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 196600
+    }
+   ],
+   "release": 0.5,
+   "velTrack": 0.4
+  },
+  {
+   "id": "staccato-strings",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "staccato-strings-000.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-002.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-003.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-004.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-005.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-006.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-007.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-010.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-011.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-012.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-013.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-014.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-015.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-016.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-017.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-018.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-019.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-020.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-021.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-022.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-023.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-024.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-025.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72
+    },
+    {
+     "file": "staccato-strings-026.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-027.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-028.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-029.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-030.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-031.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-032.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-033.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-034.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-035.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-036.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-037.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-038.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-039.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-040.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-041.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-042.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-043.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-044.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-045.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-046.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-047.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-048.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-049.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-050.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    },
+    {
+     "file": "staccato-strings-051.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.15,
+   "velTrack": 0.5
+  },
+  {
+   "id": "french-horn",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "french-horn-000.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174450
+    },
+    {
+     "file": "french-horn-001.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 175149
+    },
+    {
+     "file": "french-horn-002.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 176268
+    },
+    {
+     "file": "french-horn-003.ogg",
+     "root": 33.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174724
+    },
+    {
+     "file": "french-horn-004.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 175511
+    },
+    {
+     "file": "french-horn-005.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 174488
+    },
+    {
+     "file": "french-horn-006.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 174541
+    },
+    {
+     "file": "french-horn-007.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174942
+    },
+    {
+     "file": "french-horn-008.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 174884
+    },
+    {
+     "file": "french-horn-009.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 160981
+    },
+    {
+     "file": "french-horn-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 176323
+    },
+    {
+     "file": "french-horn-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 176353
+    },
+    {
+     "file": "french-horn-012.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 174494
+    },
+    {
+     "file": "french-horn-013.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174466
+    },
+    {
+     "file": "french-horn-014.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 175876
+    },
+    {
+     "file": "french-horn-015.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 174733
+    },
+    {
+     "file": "french-horn-016.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 175937
+    },
+    {
+     "file": "french-horn-017.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174642
+    },
+    {
+     "file": "french-horn-018.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 176169
+    },
+    {
+     "file": "french-horn-019.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 175257
+    },
+    {
+     "file": "french-horn-020.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174516
+    },
+    {
+     "file": "french-horn-021.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 176397
+    },
+    {
+     "file": "french-horn-022.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174643
+    },
+    {
+     "file": "french-horn-023.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 175226
+    },
+    {
+     "file": "french-horn-024.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 175831
+    },
+    {
+     "file": "french-horn-025.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 174427
+    },
+    {
+     "file": "french-horn-026.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "loopStart": 52920,
+     "loopEnd": 176058
+    },
+    {
+     "file": "french-horn-027.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "loopStart": 52920,
+     "loopEnd": 175940
+    },
+    {
+     "file": "french-horn-028.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "loopStart": 52920,
+     "loopEnd": 176185
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.4
+  },
+  {
+   "id": "trombone",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "trombone-000.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175352
+    },
+    {
+     "file": "trombone-001.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 169375
+    },
+    {
+     "file": "trombone-002.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174778
+    },
+    {
+     "file": "trombone-003.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176281
+    },
+    {
+     "file": "trombone-004.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174753
+    },
+    {
+     "file": "trombone-005.ogg",
+     "root": 37.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 176384
+    },
+    {
+     "file": "trombone-006.ogg",
+     "root": 37.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174766
+    },
+    {
+     "file": "trombone-007.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174479
+    },
+    {
+     "file": "trombone-008.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174479
+    },
+    {
+     "file": "trombone-009.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 176383
+    },
+    {
+     "file": "trombone-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175968
+    },
+    {
+     "file": "trombone-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174619
+    },
+    {
+     "file": "trombone-012.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174456
+    },
+    {
+     "file": "trombone-013.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175968
+    },
+    {
+     "file": "trombone-014.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 175405
+    },
+    {
+     "file": "trombone-015.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174447
+    },
+    {
+     "file": "trombone-016.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174957
+    },
+    {
+     "file": "trombone-017.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176243
+    },
+    {
+     "file": "trombone-018.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 176095
+    },
+    {
+     "file": "trombone-019.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 176368
+    },
+    {
+     "file": "trombone-020.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 175761
+    },
+    {
+     "file": "trombone-021.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 176359
+    },
+    {
+     "file": "trombone-022.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174652
+    },
+    {
+     "file": "trombone-023.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174676
+    },
+    {
+     "file": "trombone-024.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174653
+    },
+    {
+     "file": "trombone-025.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175662
+    },
+    {
+     "file": "trombone-026.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 175661
+    },
+    {
+     "file": "trombone-027.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 175412
+    },
+    {
+     "file": "trombone-028.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 176299
+    },
+    {
+     "file": "trombone-029.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176296
+    },
+    {
+     "file": "trombone-030.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 176298
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.4
+  },
+  {
+   "id": "tuba",
+   "license": "CC0",
+   "credit": "VSCO 2 Community Edition by Versilian Studios (Sam Gossner)",
+   "source": "https://github.com/sgossner/VSCO-2-CE",
+   "zones": [
+    {
+     "file": "tuba-000.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 176254
+    },
+    {
+     "file": "tuba-001.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176311
+    },
+    {
+     "file": "tuba-002.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 163249
+    },
+    {
+     "file": "tuba-003.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174732
+    },
+    {
+     "file": "tuba-004.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174769
+    },
+    {
+     "file": "tuba-005.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174442
+    },
+    {
+     "file": "tuba-006.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174485
+    },
+    {
+     "file": "tuba-007.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 175731
+    },
+    {
+     "file": "tuba-008.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 175877
+    },
+    {
+     "file": "tuba-009.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174749
+    },
+    {
+     "file": "tuba-010.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174804
+    },
+    {
+     "file": "tuba-011.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 138537
+    },
+    {
+     "file": "tuba-012.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175257
+    },
+    {
+     "file": "tuba-013.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176312
+    },
+    {
+     "file": "tuba-014.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 174453
+    },
+    {
+     "file": "tuba-015.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174458
+    },
+    {
+     "file": "tuba-016.ogg",
+     "root": 29.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 161916
+    },
+    {
+     "file": "tuba-017.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 174826
+    },
+    {
+     "file": "tuba-018.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 176016
+    },
+    {
+     "file": "tuba-019.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 127054
+    },
+    {
+     "file": "tuba-020.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "loopStart": 52920,
+     "loopEnd": 175143
+    },
+    {
+     "file": "tuba-021.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "loopStart": 52920,
+     "loopEnd": 174493
+    },
+    {
+     "file": "tuba-022.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "loopStart": 52920,
+     "loopEnd": 145742
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.4
+  },
+  {
+   "id": "violin",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "violin-000.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154132
+    },
+    {
+     "file": "violin-001.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152419
+    },
+    {
+     "file": "violin-002.ogg",
+     "root": 81.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152364
+    },
+    {
+     "file": "violin-003.ogg",
+     "root": 93.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154333
+    },
+    {
+     "file": "violin-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152997
+    },
+    {
+     "file": "violin-005.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152422
+    },
+    {
+     "file": "violin-006.ogg",
+     "root": 84.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152894
+    },
+    {
+     "file": "violin-007.ogg",
+     "root": 96.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152940
+    },
+    {
+     "file": "violin-008.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152862
+    },
+    {
+     "file": "violin-009.ogg",
+     "root": 76.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154336
+    },
+    {
+     "file": "violin-010.ogg",
+     "root": 88.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152370
+    },
+    {
+     "file": "violin-011.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152406
+    },
+    {
+     "file": "violin-012.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154280
+    },
+    {
+     "file": "violin-013.ogg",
+     "root": 79.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153234
+    },
+    {
+     "file": "violin-014.ogg",
+     "root": 91.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154346
+    }
+   ],
+   "release": 0.35,
+   "velTrack": 0.7
+  },
+  {
+   "id": "cello",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "cello-000.ogg",
+     "root": 45.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152358
+    },
+    {
+     "file": "cello-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 124103
+    },
+    {
+     "file": "cello-002.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 101442
+    },
+    {
+     "file": "cello-003.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152350
+    },
+    {
+     "file": "cello-004.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 112544
+    },
+    {
+     "file": "cello-005.ogg",
+     "root": 70.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 101627
+    },
+    {
+     "file": "cello-006.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 143759
+    },
+    {
+     "file": "cello-007.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 142508
+    },
+    {
+     "file": "cello-008.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 106696
+    },
+    {
+     "file": "cello-009.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152666
+    },
+    {
+     "file": "cello-010.ogg",
+     "root": 48.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 128711
+    },
+    {
+     "file": "cello-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 138594
+    },
+    {
+     "file": "cello-012.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 138995
+    },
+    {
+     "file": "cello-013.ogg",
+     "root": 49.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 130974
+    },
+    {
+     "file": "cello-014.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 111384
+    },
+    {
+     "file": "cello-015.ogg",
+     "root": 38.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152685
+    },
+    {
+     "file": "cello-016.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 139103
+    },
+    {
+     "file": "cello-017.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 111654
+    },
+    {
+     "file": "cello-018.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 141630
+    },
+    {
+     "file": "cello-019.ogg",
+     "root": 51.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 109070
+    },
+    {
+     "file": "cello-020.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 122479
+    },
+    {
+     "file": "cello-021.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 142531
+    },
+    {
+     "file": "cello-022.ogg",
+     "root": 52.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 120754
+    },
+    {
+     "file": "cello-023.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 113698
+    },
+    {
+     "file": "cello-024.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152458
+    },
+    {
+     "file": "cello-025.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 120670
+    },
+    {
+     "file": "cello-026.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 120540
+    },
+    {
+     "file": "cello-027.ogg",
+     "root": 54.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 106791
+    },
+    {
+     "file": "cello-028.ogg",
+     "root": 66.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 102827
+    },
+    {
+     "file": "cello-029.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152674
+    },
+    {
+     "file": "cello-030.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 119580
+    },
+    {
+     "file": "cello-031.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 103295
+    },
+    {
+     "file": "cello-032.ogg",
+     "root": 44.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 149551
+    },
+    {
+     "file": "cello-033.ogg",
+     "root": 56.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 94208
+    },
+    {
+     "file": "cello-034.ogg",
+     "root": 68.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 103266
+    }
+   ],
+   "release": 0.35,
+   "velTrack": 0.7
+  },
+  {
+   "id": "contrabass",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "contrabass-000.ogg",
+     "root": 45.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152601
+    },
+    {
+     "file": "contrabass-001.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153082
+    },
+    {
+     "file": "contrabass-002.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154270
+    },
+    {
+     "file": "contrabass-003.ogg",
+     "root": 36.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152657
+    },
+    {
+     "file": "contrabass-004.ogg",
+     "root": 49.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152636
+    },
+    {
+     "file": "contrabass-005.ogg",
+     "root": 38.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152808
+    },
+    {
+     "file": "contrabass-006.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153847
+    },
+    {
+     "file": "contrabass-007.ogg",
+     "root": 52.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152463
+    },
+    {
+     "file": "contrabass-008.ogg",
+     "root": 30.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153753
+    },
+    {
+     "file": "contrabass-009.ogg",
+     "root": 42.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153305
+    },
+    {
+     "file": "contrabass-010.ogg",
+     "root": 31.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152994
+    },
+    {
+     "file": "contrabass-011.ogg",
+     "root": 44.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154098
+    },
+    {
+     "file": "contrabass-012.ogg",
+     "root": 56.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154312
+    }
+   ],
+   "release": 0.35,
+   "velTrack": 0.7
+  },
+  {
+   "id": "trumpet",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "trumpet-000.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152473
+    },
+    {
+     "file": "trumpet-001.ogg",
+     "root": 81.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154317
+    },
+    {
+     "file": "trumpet-002.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154262
+    },
+    {
+     "file": "trumpet-003.ogg",
+     "root": 48.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154326
+    },
+    {
+     "file": "trumpet-004.ogg",
+     "root": 84.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154218
+    },
+    {
+     "file": "trumpet-005.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154055
+    },
+    {
+     "file": "trumpet-006.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152459
+    },
+    {
+     "file": "trumpet-007.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154117
+    },
+    {
+     "file": "trumpet-008.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153731
+    },
+    {
+     "file": "trumpet-009.ogg",
+     "root": 77.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154182
+    },
+    {
+     "file": "trumpet-010.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152437
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.7
+  },
+  {
+   "id": "flute",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "flute-000.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154259
+    },
+    {
+     "file": "flute-001.ogg",
+     "root": 81.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154342
+    },
+    {
+     "file": "flute-002.ogg",
+     "root": 93.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154347
+    },
+    {
+     "file": "flute-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154324
+    },
+    {
+     "file": "flute-004.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 154273
+    },
+    {
+     "file": "flute-005.ogg",
+     "root": 84.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152390
+    },
+    {
+     "file": "flute-006.ogg",
+     "root": 96.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 153344
+    },
+    {
+     "file": "flute-007.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152454
+    },
+    {
+     "file": "flute-008.ogg",
+     "root": 76.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152386
+    },
+    {
+     "file": "flute-009.ogg",
+     "root": 88.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 152363
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.7
+  },
+  {
+   "id": "tenor-sax",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "tenor-sax-000.ogg",
+     "root": 40.0,
+     "lo": 38,
+     "hi": 42,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 43062,
+     "loopEnd": 220732
+    },
+    {
+     "file": "tenor-sax-001.ogg",
+     "root": 44.0,
+     "lo": 43,
+     "hi": 46,
+     "loVel": 1,
+     "hiVel": 89,
+     "loopStart": 63387,
+     "loopEnd": 203131
+    },
+    {
+     "file": "tenor-sax-002.ogg",
+     "root": 44.0,
+     "lo": 43,
+     "hi": 46,
+     "loVel": 90,
+     "hiVel": 127,
+     "loopStart": 35339,
+     "loopEnd": 207356
+    },
+    {
+     "file": "tenor-sax-003.ogg",
+     "root": 48.0,
+     "lo": 47,
+     "hi": 50,
+     "loVel": 1,
+     "hiVel": 89,
+     "loopStart": 85331,
+     "loopEnd": 212085
+    },
+    {
+     "file": "tenor-sax-004.ogg",
+     "root": 48.0,
+     "lo": 47,
+     "hi": 50,
+     "loVel": 90,
+     "hiVel": 127,
+     "loopStart": 65050,
+     "loopEnd": 203600
+    },
+    {
+     "file": "tenor-sax-005.ogg",
+     "root": 52.0,
+     "lo": 51,
+     "hi": 54,
+     "loVel": 1,
+     "hiVel": 89,
+     "loopStart": 34118,
+     "loopEnd": 198682
+    },
+    {
+     "file": "tenor-sax-006.ogg",
+     "root": 52.0,
+     "lo": 51,
+     "hi": 54,
+     "loVel": 90,
+     "hiVel": 127,
+     "loopStart": 25992,
+     "loopEnd": 202606
+    },
+    {
+     "file": "tenor-sax-007.ogg",
+     "root": 56.0,
+     "lo": 55,
+     "hi": 58,
+     "loVel": 1,
+     "hiVel": 89,
+     "loopStart": 52764,
+     "loopEnd": 216096
+    },
+    {
+     "file": "tenor-sax-008.ogg",
+     "root": 56.0,
+     "lo": 55,
+     "hi": 58,
+     "loVel": 90,
+     "hiVel": 127,
+     "loopStart": 63999,
+     "loopEnd": 198437
+    },
+    {
+     "file": "tenor-sax-009.ogg",
+     "root": 60.0,
+     "lo": 59,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 89,
+     "loopStart": 79342,
+     "loopEnd": 220748
+    },
+    {
+     "file": "tenor-sax-010.ogg",
+     "root": 60.0,
+     "lo": 59,
+     "hi": 62,
+     "loVel": 90,
+     "hiVel": 127,
+     "loopStart": 103096,
+     "loopEnd": 226815
+    },
+    {
+     "file": "tenor-sax-011.ogg",
+     "root": 64.0,
+     "lo": 63,
+     "hi": 66,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 90880,
+     "loopEnd": 198987
+    },
+    {
+     "file": "tenor-sax-012.ogg",
+     "root": 68.0,
+     "lo": 67,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 46497,
+     "loopEnd": 200995
+    },
+    {
+     "file": "tenor-sax-013.ogg",
+     "root": 72.0,
+     "lo": 71,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 29378,
+     "loopEnd": 202751
+    },
+    {
+     "file": "tenor-sax-014.ogg",
+     "root": 76.0,
+     "lo": 75,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 28162,
+     "loopEnd": 201899
+    },
+    {
+     "file": "tenor-sax-015.ogg",
+     "root": 80.0,
+     "lo": 79,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 67694,
+     "loopEnd": 194232
+    },
+    {
+     "file": "tenor-sax-016.ogg",
+     "root": 84.0,
+     "lo": 83,
+     "hi": 86,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 57645,
+     "loopEnd": 199921
+    },
+    {
+     "file": "tenor-sax-017.ogg",
+     "root": 88.0,
+     "lo": 87,
+     "hi": 90,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48416,
+     "loopEnd": 178669
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.6
+  },
+  {
+   "id": "clarinet",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "clarinet-000.ogg",
+     "root": 50.0,
+     "lo": 45,
+     "hi": 51,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 75375,
+     "loopEnd": 402642
+    },
+    {
+     "file": "clarinet-001.ogg",
+     "root": 53.0,
+     "lo": 52,
+     "hi": 55,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 123632,
+     "loopEnd": 477817
+    },
+    {
+     "file": "clarinet-002.ogg",
+     "root": 58.0,
+     "lo": 56,
+     "hi": 59,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 111768,
+     "loopEnd": 421955
+    },
+    {
+     "file": "clarinet-003.ogg",
+     "root": 62.0,
+     "lo": 60,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 119759,
+     "loopEnd": 453195
+    },
+    {
+     "file": "clarinet-004.ogg",
+     "root": 65.0,
+     "lo": 64,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 113645,
+     "loopEnd": 451955
+    },
+    {
+     "file": "clarinet-005.ogg",
+     "root": 70.0,
+     "lo": 68,
+     "hi": 71,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 75720,
+     "loopEnd": 318682
+    },
+    {
+     "file": "clarinet-006.ogg",
+     "root": 74.0,
+     "lo": 72,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 115194,
+     "loopEnd": 404183
+    },
+    {
+     "file": "clarinet-007.ogg",
+     "root": 77.0,
+     "lo": 76,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 145648,
+     "loopEnd": 452124
+    },
+    {
+     "file": "clarinet-008.ogg",
+     "root": 82.0,
+     "lo": 80,
+     "hi": 91,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 123649,
+     "loopEnd": 313389
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.6
+  },
+  {
+   "id": "recorder",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "recorder-000.ogg",
+     "root": 65.0,
+     "lo": 60,
+     "hi": 68,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 29227,
+     "loopEnd": 84611
+    },
+    {
+     "file": "recorder-001.ogg",
+     "root": 72.0,
+     "lo": 69,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 34795,
+     "loopEnd": 104051
+    },
+    {
+     "file": "recorder-002.ogg",
+     "root": 74.0,
+     "lo": 73,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 22107,
+     "loopEnd": 85859
+    },
+    {
+     "file": "recorder-003.ogg",
+     "root": 76.0,
+     "lo": 75,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 16759,
+     "loopEnd": 127137
+    },
+    {
+     "file": "recorder-004.ogg",
+     "root": 78.0,
+     "lo": 77,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 28532,
+     "loopEnd": 120967
+    },
+    {
+     "file": "recorder-005.ogg",
+     "root": 80.0,
+     "lo": 79,
+     "hi": 80,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 10100,
+     "loopEnd": 129610
+    },
+    {
+     "file": "recorder-006.ogg",
+     "root": 82.0,
+     "lo": 81,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 13626,
+     "loopEnd": 152495
+    },
+    {
+     "file": "recorder-007.ogg",
+     "root": 83.0,
+     "lo": 83,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 20457,
+     "loopEnd": 117157
+    },
+    {
+     "file": "recorder-008.ogg",
+     "root": 86.0,
+     "lo": 85,
+     "hi": 86,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 10780,
+     "loopEnd": 86505
+    },
+    {
+     "file": "recorder-009.ogg",
+     "root": 88.0,
+     "lo": 87,
+     "hi": 88,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 20628,
+     "loopEnd": 120520
+    },
+    {
+     "file": "recorder-010.ogg",
+     "root": 89.0,
+     "lo": 89,
+     "hi": 89,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 21686,
+     "loopEnd": 136315
+    },
+    {
+     "file": "recorder-011.ogg",
+     "root": 91.0,
+     "lo": 90,
+     "hi": 91,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 15640,
+     "loopEnd": 128476
+    },
+    {
+     "file": "recorder-012.ogg",
+     "root": 93.0,
+     "lo": 92,
+     "hi": 100,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 17245,
+     "loopEnd": 107521
+    }
+   ],
+   "release": 0.2,
+   "velTrack": 0.6
+  },
+  {
+   "id": "harp",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "harp-000.ogg",
+     "root": 27.78,
+     "lo": 28,
+     "hi": 29,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-001.ogg",
+     "root": 30.8,
+     "lo": 30,
+     "hi": 33,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-002.ogg",
+     "root": 34.86,
+     "lo": 34,
+     "hi": 36,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-003.ogg",
+     "root": 37.98,
+     "lo": 37,
+     "hi": 39,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-004.ogg",
+     "root": 40.96,
+     "lo": 40,
+     "hi": 43,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-005.ogg",
+     "root": 44.98,
+     "lo": 44,
+     "hi": 46,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-006.ogg",
+     "root": 47.99,
+     "lo": 47,
+     "hi": 50,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-007.ogg",
+     "root": 51.98,
+     "lo": 51,
+     "hi": 53,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-008.ogg",
+     "root": 54.99,
+     "lo": 54,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-009.ogg",
+     "root": 58.92,
+     "lo": 58,
+     "hi": 60,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-010.ogg",
+     "root": 61.93,
+     "lo": 61,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-011.ogg",
+     "root": 64.99,
+     "lo": 64,
+     "hi": 68,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-012.ogg",
+     "root": 71.97,
+     "lo": 69,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-013.ogg",
+     "root": 75.89,
+     "lo": 75,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-014.ogg",
+     "root": 78.9,
+     "lo": 78,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-015.ogg",
+     "root": 82.95,
+     "lo": 82,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-016.ogg",
+     "root": 85.95,
+     "lo": 85,
+     "hi": 87,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-017.ogg",
+     "root": 88.89,
+     "lo": 88,
+     "hi": 91,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-018.ogg",
+     "root": 92.83,
+     "lo": 92,
+     "hi": 94,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-019.ogg",
+     "root": 95.0,
+     "lo": 95,
+     "hi": 96,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-020.ogg",
+     "root": 97.91,
+     "lo": 97,
+     "hi": 99,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "harp-021.ogg",
+     "root": 100.78,
+     "lo": 100,
+     "hi": 102,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.6,
+   "velTrack": 0.6
+  },
+  {
+   "id": "timpani",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "timpani-000.ogg",
+     "root": 39.6,
+     "lo": 36,
+     "hi": 40,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-001.ogg",
+     "root": 42.0,
+     "lo": 41,
+     "hi": 42,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-002.ogg",
+     "root": 42.5,
+     "lo": 43,
+     "hi": 43,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-003.ogg",
+     "root": 45.1,
+     "lo": 44,
+     "hi": 45,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-004.ogg",
+     "root": 45.5,
+     "lo": 46,
+     "hi": 47,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-005.ogg",
+     "root": 47.7,
+     "lo": 48,
+     "hi": 48,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-006.ogg",
+     "root": 49.3,
+     "lo": 49,
+     "hi": 50,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-007.ogg",
+     "root": 52.8,
+     "lo": 51,
+     "hi": 54,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "timpani-008.ogg",
+     "root": 56.8,
+     "lo": 55,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 1.2,
+   "velTrack": 0.6
+  }
+ ],
+ "impulses": []
+}

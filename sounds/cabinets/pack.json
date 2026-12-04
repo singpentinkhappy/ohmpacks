@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "id": "cabinets",
+ "name": "Recorded Cabinets",
+ "version": 1,
+ "instruments": [],
+ "impulses": [
+  {
+   "id": "cab-a",
+   "name": "Recorded Cab A",
+   "file": "ir-cab-a.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  },
+  {
+   "id": "cab-b",
+   "name": "Recorded Cab B",
+   "file": "ir-cab-b.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  },
+  {
+   "id": "cab-c",
+   "name": "Recorded Cab C",
+   "file": "ir-cab-c.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  },
+  {
+   "id": "cab-d",
+   "name": "Recorded Cab D",
+   "file": "ir-cab-d.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  },
+  {
+   "id": "cab-e",
+   "name": "Recorded Cab E",
+   "file": "ir-cab-e.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  },
+  {
+   "id": "cab-f",
+   "name": "Recorded Cab F",
+   "file": "ir-cab-f.ogg",
+   "license": "CC-BY 3.0",
+   "credit": "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
+   "source": "https://archive.org/details/ImpulseResponses"
+  }
+ ]
+}

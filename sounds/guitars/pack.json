@@ -1,0 +1,805 @@
+{
+ "format": 1,
+ "id": "guitars",
+ "name": "Guitars and Bass",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "aguitar",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "aguitar-000.ogg",
+     "root": 45.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-001.ogg",
+     "root": 57.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-002.ogg",
+     "root": 69.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-003.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-004.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-005.ogg",
+     "root": 70.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-006.ogg",
+     "root": 47.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-007.ogg",
+     "root": 59.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-008.ogg",
+     "root": 71.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-009.ogg",
+     "root": 48.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-011.ogg",
+     "root": 72.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-012.ogg",
+     "root": 49.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-013.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-014.ogg",
+     "root": 73.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-015.ogg",
+     "root": 38.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-016.ogg",
+     "root": 50.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-017.ogg",
+     "root": 62.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-018.ogg",
+     "root": 74.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-019.ogg",
+     "root": 39.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-020.ogg",
+     "root": 51.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-021.ogg",
+     "root": 63.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-022.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-023.ogg",
+     "root": 52.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-024.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-025.ogg",
+     "root": 41.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-026.ogg",
+     "root": 53.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-027.ogg",
+     "root": 65.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-028.ogg",
+     "root": 42.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-029.ogg",
+     "root": 54.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-030.ogg",
+     "root": 66.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-031.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-032.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-033.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-034.ogg",
+     "root": 44.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-035.ogg",
+     "root": 56.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "aguitar-036.ogg",
+     "root": 68.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.35,
+   "velTrack": 0.7
+  },
+  {
+   "id": "eguitar",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "eguitar-000.ogg",
+     "root": 36.0,
+     "lo": 35,
+     "hi": 38,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 657845,
+     "loopEnd": 883503
+    },
+    {
+     "file": "eguitar-001.ogg",
+     "root": 41.0,
+     "lo": 39,
+     "hi": 42,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 701254,
+     "loopEnd": 879471
+    },
+    {
+     "file": "eguitar-002.ogg",
+     "root": 45.0,
+     "lo": 43,
+     "hi": 46,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 566379,
+     "loopEnd": 677450
+    },
+    {
+     "file": "eguitar-003.ogg",
+     "root": 48.0,
+     "lo": 47,
+     "hi": 49,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 488769,
+     "loopEnd": 551879
+    },
+    {
+     "file": "eguitar-004.ogg",
+     "root": 52.0,
+     "lo": 50,
+     "hi": 53,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 205029,
+     "loopEnd": 314605
+    },
+    {
+     "file": "eguitar-005.ogg",
+     "root": 55.0,
+     "lo": 54,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 329236,
+     "loopEnd": 388720
+    },
+    {
+     "file": "eguitar-006.ogg",
+     "root": 59.0,
+     "lo": 57,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 262912,
+     "loopEnd": 370979
+    },
+    {
+     "file": "eguitar-007.ogg",
+     "root": 64.0,
+     "lo": 62,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 216555,
+     "loopEnd": 310777
+    },
+    {
+     "file": "eguitar-008.ogg",
+     "root": 67.0,
+     "lo": 66,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 208236,
+     "loopEnd": 265522
+    },
+    {
+     "file": "eguitar-009.ogg",
+     "root": 71.0,
+     "lo": 70,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 201253,
+     "loopEnd": 255851
+    },
+    {
+     "file": "eguitar-010.ogg",
+     "root": 74.0,
+     "lo": 73,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "eguitar-011.ogg",
+     "root": 80.0,
+     "lo": 77,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "eguitar-012.ogg",
+     "root": 85.0,
+     "lo": 83,
+     "hi": 86,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.6
+  },
+  {
+   "id": "nylon-guitar",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "nylon-guitar-000.ogg",
+     "root": 31.0,
+     "lo": 28,
+     "hi": 31,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-001.ogg",
+     "root": 33.0,
+     "lo": 32,
+     "hi": 33,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-002.ogg",
+     "root": 35.0,
+     "lo": 34,
+     "hi": 36,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-003.ogg",
+     "root": 38.0,
+     "lo": 37,
+     "hi": 39,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-004.ogg",
+     "root": 41.0,
+     "lo": 40,
+     "hi": 41,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-005.ogg",
+     "root": 43.0,
+     "lo": 42,
+     "hi": 44,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-006.ogg",
+     "root": 47.0,
+     "lo": 45,
+     "hi": 48,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-007.ogg",
+     "root": 50.0,
+     "lo": 49,
+     "hi": 50,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-008.ogg",
+     "root": 52.0,
+     "lo": 51,
+     "hi": 53,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-009.ogg",
+     "root": 55.0,
+     "lo": 54,
+     "hi": 55,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-010.ogg",
+     "root": 57.0,
+     "lo": 56,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-011.ogg",
+     "root": 59.0,
+     "lo": 58,
+     "hi": 60,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-012.ogg",
+     "root": 62.0,
+     "lo": 61,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-013.ogg",
+     "root": 64.0,
+     "lo": 63,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-014.ogg",
+     "root": 65.0,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-015.ogg",
+     "root": 67.0,
+     "lo": 66,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-016.ogg",
+     "root": 69.0,
+     "lo": 68,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-017.ogg",
+     "root": 71.0,
+     "lo": 70,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-018.ogg",
+     "root": 74.0,
+     "lo": 73,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-019.ogg",
+     "root": 76.0,
+     "lo": 75,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-020.ogg",
+     "root": 77.0,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-021.ogg",
+     "root": 79.0,
+     "lo": 78,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-022.ogg",
+     "root": 81.0,
+     "lo": 80,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-023.ogg",
+     "root": 83.0,
+     "lo": 82,
+     "hi": 83,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "nylon-guitar-024.ogg",
+     "root": 84.0,
+     "lo": 84,
+     "hi": 88,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.35,
+   "velTrack": 0.6
+  },
+  {
+   "id": "electric-bass",
+   "license": "CC-BY 3.0",
+   "credit": "tonejs-instruments samples by Nicholaus Brosowsky",
+   "source": "https://github.com/nbrosowsky/tonejs-instruments",
+   "zones": [
+    {
+     "file": "electric-bass-000.ogg",
+     "root": 34.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-001.ogg",
+     "root": 46.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-002.ogg",
+     "root": 58.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-003.ogg",
+     "root": 70.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-004.ogg",
+     "root": 25.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-005.ogg",
+     "root": 37.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-006.ogg",
+     "root": 49.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-007.ogg",
+     "root": 61.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-008.ogg",
+     "root": 73.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-009.ogg",
+     "root": 28.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-010.ogg",
+     "root": 40.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-011.ogg",
+     "root": 52.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-012.ogg",
+     "root": 64.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-013.ogg",
+     "root": 31.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-014.ogg",
+     "root": 43.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-015.ogg",
+     "root": 55.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "electric-bass-016.ogg",
+     "root": 67.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.15,
+   "velTrack": 0.7
+  }
+ ],
+ "impulses": []
+}

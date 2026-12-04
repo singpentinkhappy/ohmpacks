@@ -14,7 +14,9 @@
 #include "UpdateChecker.h"
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
+#include "ohm/Effects.h"
 #include "ohm/Instruments.h"
+#include "ohm/SoundPacks.h"
 #include "ohm/Loudness.h"
 #include "ohm/Takes.h"
 #include "ohm/Vocal.h"
@@ -431,7 +433,7 @@ int runSelfTest()
         }
         check(s.importImpulse(irFile, s.project.tracks[g].id, slot, err), ("import an impulse response " + err).toRawUTF8());
         const auto& irSlot = s.project.tracks[g].effects[static_cast<size_t>(slot)];
-        check(irSlot.file.rfind("ir/", 0) == 0 && std::fabs(ohm::fxParam(irSlot, "model") - static_cast<double>(ohm::irCabinetModels().size() - 1)) < 0.5,
+        check(irSlot.file.rfind("ir/", 0) == 0 && std::fabs(ohm::fxParam(irSlot, "model") - static_cast<double>(ohm::kIrCabUser)) < 0.5,
               "the IR Cabinet switches to User IR");
         s.edit([&](ohm::Project& p) { for (int i = 0; i < 8; ++i) p.tracks[g].notes.push_back({i * 0.5, 0.45, i % 5, 0.9, ""}); });
         const juce::File f = dir.getChildFile("rig.ohm");
@@ -761,6 +763,46 @@ int runSelfTest()
         check(c.load(j, err), ("open prototype .ohm.json " + err).toRawUTF8());
         check(c.project.scale == "slendro" && c.project.tracks.size() == 1 && c.project.extra.has("rig"), "prototype fields kept");
         check(c.file == juce::File(), "prototype JSON opens as a new unsaved song");
+    }
+
+    {
+        // Recorded instruments: the sound packs that come with the app are found,
+        // decode, and play in an export (desktop installs always carry them).
+        auto sOwned = std::make_unique<Session>();
+        Session& s = *sOwned;
+        auto& lib = ohm::SoundLibrary::get();
+        const bool any = !lib.packs().empty();
+       #if JUCE_WINDOWS || JUCE_MAC || JUCE_LINUX
+        check(any, "the sound packs installed with the app are found");
+       #endif
+        if (any) {
+            const bool was = s.soundPacks.useRecorded();
+            lib.setEnabled(true);
+            s.soundPacks.loadNow({"piano", "drums"});
+            const auto* piano = ohm::findInstrument("piano");
+            check(piano && piano->sampled && piano->zones.size() > 50, "the piano plays recorded samples");
+            const auto* drums = ohm::findInstrument("drums");
+            check(drums && drums->sampled && drums->rows.size() >= 14, "the drum kit plays recorded samples");
+            check(!ohm::recordedCabinetImpulse(0, 48000.0).empty(), "a recorded speaker cabinet loads");
+            s.edit([](ohm::Project& p) {
+                p.tracks.resize(2);
+                p.tracks[0].instrument = "piano";
+                p.tracks[1].instrument = "drums";
+            });
+            const juce::File wav = dir.getChildFile("recorded.wav");
+            check(s.exportWav(wav, err), ("export with recorded instruments " + err).toRawUTF8());
+            juce::AudioFormatManager fm;
+            fm.registerBasicFormats();
+            std::unique_ptr<juce::AudioFormatReader> r(fm.createReaderFor(wav));
+            float peak = 0;
+            if (r) {
+                juce::AudioBuffer<float> b(static_cast<int>(r->numChannels), static_cast<int>(r->lengthInSamples));
+                r->read(&b, 0, b.getNumSamples(), 0, true, true);
+                peak = b.getMagnitude(0, b.getNumSamples());
+            }
+            check(peak > 0.02f && peak < 1.0f, "recorded instruments sound in the export and do not clip");
+            lib.setEnabled(was);
+        }
     }
 
     dir.deleteRecursively();

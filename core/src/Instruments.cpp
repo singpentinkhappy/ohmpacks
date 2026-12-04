@@ -1,6 +1,7 @@
 #include "ohm/Instruments.h"
 
 #include "ohm/Engine.h" // AudioData
+#include "ohm/SoundPacks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -208,6 +209,60 @@ void addSynths(std::vector<Instrument>& v)
       v.push_back(granular("gran-voices", "Granular Voices", "Granular \xc2\xb7 drifting sung vowels", 1, p, -1)); }
 }
 
+// Instruments that mostly come from sound packs (recorded); what is here is the
+// synthesized stand-in used until the pack is installed.
+void addMore(std::vector<Instrument>& v)
+{
+    using E = SoundEngine;
+    auto in = [&](Instrument i, const char* cat) { i.category = cat; v.push_back(std::move(i)); };
+    in(make("General", "upright-piano", "Upright Piano", "Home upright piano", E::Keys), "General");
+    in(withBody(pluck("General", "nylon-guitar", "Nylon Guitar", "Classical guitar", 0.5f, 0.996f, -1), 0.15f, 100, 230, 0.4f), "General");
+    in(withBody(pluck("General", "electric-bass", "Electric Bass", "Fingered electric bass", 0.45f, 0.998f, -2), 0.12f, 60, 140, 0.2f), "General");
+    v.push_back(drums("General", "percussion", "Percussion", "Hand percussion: congas, bongos, shakers, bells",
+        {noise("Tambourine", 0.7f, 0.25f, 7000, 1.5f), tone("Cowbell", 560, 1.0f, 0.35f, 0.1f, 0.05f, 2000, 3),
+         noise("Vibraslap", 0.6f, 0.8f, 3000, 4.0f), skin(tone("Bongo High", 420, 1.05f, 0.12f)), skin(tone("Bongo Low", 300, 1.05f, 0.15f)),
+         noise("Conga Mute", 0.6f, 0.04f, 1500, 2.0f, 330, 0.05f), skin(tone("Conga Open", 330, 1.05f, 0.3f)),
+         skin(tone("Conga Low", 220, 1.05f, 0.35f)), tone("Agogo High", 900, 1.0f, 0.4f), tone("Agogo Low", 600, 1.0f, 0.45f),
+         noise("Cabasa", 0.6f, 0.08f, 8000, 1.0f), noise("Maracas", 0.6f, 0.05f, 9000, 1.2f), noise("Guiro Short", 0.6f, 0.08f, 3500, 3.0f),
+         noise("Guiro Long", 0.6f, 0.3f, 3500, 3.0f), tone("Claves", 2500, 1.0f, 0.06f), tone("Wood Block High", 1800, 1.0f, 0.05f),
+         tone("Wood Block Low", 1200, 1.0f, 0.06f), tone("Triangle Mute", 4200, 1.0f, 0.1f), tone("Triangle Open", 4200, 1.0f, 1.5f)}));
+    // Orchestra
+    auto patch = [](float a, float r, float cutoff, float saw, float square, int unison, float detune) {
+        SynthPatch p; p.a = a; p.d = 0.6f; p.s = 0.85f; p.r = r; p.cutoff = cutoff; p.resonance = 0.6f; p.envAmount = 0.6f;
+        p.saw = saw; p.square = square; p.unison = unison; p.detune = detune; p.fa = a; p.fd = 0.8f; p.fs = 0.7f; p.fr = r;
+        return p;
+    };
+    auto orch = [&](const char* id, const char* name, const char* desc, SynthPatch p, int oct) {
+        auto i = synth(id, name, desc, E::Analog, std::move(p), oct);
+        i.category = "Orchestra";
+        v.push_back(std::move(i));
+    };
+    orch("strings", "String Section", "Violins and cellos together", patch(0.35f, 0.6f, 1800, 1, 0, 3, 14), 0);
+    orch("cello-section", "Cello Section", "Cellos together", patch(0.3f, 0.5f, 1200, 1, 0, 3, 12), -1);
+    orch("staccato-strings", "Staccato Strings", "Short bowed notes", patch(0.01f, 0.12f, 1600, 1, 0, 3, 12), -1);
+    orch("violin", "Violin", "Solo violin", patch(0.12f, 0.3f, 2400, 1, 0, 1, 0), 0);
+    orch("cello", "Cello", "Solo cello", patch(0.12f, 0.35f, 1500, 1, 0, 1, 0), -1);
+    orch("contrabass", "Contrabass", "Orchestral double bass", patch(0.12f, 0.35f, 700, 1, 0, 1, 0), -2);
+    orch("french-horn", "French Horn", "Warm orchestral horn", patch(0.08f, 0.3f, 700, 0.6f, 0.5f, 1, 0), -1);
+    orch("trombone", "Trombone", "Tenor trombone", patch(0.05f, 0.25f, 1000, 1, 0.2f, 1, 0), -1);
+    orch("tuba", "Tuba", "Low brass", patch(0.06f, 0.25f, 450, 0.6f, 0.6f, 1, 0), -2);
+    orch("trumpet", "Trumpet", "Bright brass", patch(0.03f, 0.2f, 2200, 1, 0.1f, 1, 0), 0);
+    orch("tenor-sax", "Tenor Saxophone", "Breathy jazz saxophone", patch(0.04f, 0.2f, 1600, 0.8f, 0.4f, 1, 0), -1);
+    { auto i = pipe("Orchestra", "flute", "Flute", "Concert flute", 0.3f, 0.33f, 1); v.push_back(i); }
+    { auto i = pipe("Orchestra", "clarinet", "Clarinet", "Woody reed", 0.15f, 0.4f, 0); v.push_back(i); }
+    { auto i = pipe("Orchestra", "recorder", "Recorder", "Wooden recorder", 0.25f, 0.34f, 1); v.push_back(i); }
+    in(withBody(pluck("Orchestra", "harp", "Harp", "Concert harp", 0.55f, 0.999f), 0.3f, 110, 250, 0.3f), "Orchestra");
+    in(bar("Orchestra", "timpani", "Timpani", "Kettle drums", {1, 1.5f, 1.99f, 2.44f}, {1, .5f, .3f, .15f}, 2.5f, 0.0f, 3.0f, 0.4f, -2, 0.6f), "Orchestra");
+    in(bar("Orchestra", "xylophone", "Xylophone", "Rosewood bars", {1, 3.0f, 6.0f}, {1, .3f, .1f}, 0.6f, 0.0f, 0.4f, 0.08f, 1, 1.0f), "Orchestra");
+    in(bar("Orchestra", "tubular-bells", "Tubular Bells", "Orchestral chimes", {1, 2.76f, 5.4f, 8.9f}, {1, .5f, .3f, .15f}, 6.0f, 0.0f, 0.6f, 1.0f, 0, 0.3f), "Orchestra");
+    // World
+    { SynthPatch p; p.harmonics = {1, 0.8f, 0.7f, 0.5f, 0.45f, 0.3f, 0.25f, 0.2f, 0.15f, 0.1f}; p.a = 0.05f; p.d = 0.2f; p.s = 1.0f; p.r = 0.15f;
+      auto i = synth("harmonium", "Harmonium", "Hand-pumped reed organ \xc2\xb7 India", E::Additive, p); i.category = "World"; v.push_back(i); }
+    { auto i = pipe("World", "ocarina", "Ocarina", "Clay vessel flute \xc2\xb7 South America", 0.2f, 0.36f, 1); v.push_back(i); }
+    orch("bagpipe", "Bagpipe", "Chanter with drones \xc2\xb7 Europe", patch(0.03f, 0.15f, 2600, 0.5f, 0.6f, 1, 0), 0);
+    v.back().category = "World";
+}
+
 std::vector<Instrument> build()
 {
     std::vector<Instrument> v;
@@ -222,8 +277,14 @@ std::vector<Instrument> build()
     v.push_back(drums("General", "drums", "Drum Kit", "Kick, snare, hats, clap, tom",
         {tone("Kick", 55, 3.0f, 0.35f, 0.15f, 0.01f, 4000), tone("Snare", 185, 1.3f, 0.12f, 0.8f, 0.17f, 3200, 0.8f),
          noise("Hat", 0.6f, 0.045f, 8500, 1.2f), noise("Open Hat", 0.55f, 0.32f, 8000, 1.0f),
-         noise("Clap", 0.9f, 0.14f, 1500, 1.5f), tone("Tom", 110, 1.5f, 0.3f, 0.1f, 0.02f, 2000)}));
+         noise("Clap", 0.9f, 0.14f, 1500, 1.5f), tone("Tom", 110, 1.5f, 0.3f, 0.1f, 0.02f, 2000),
+         // more rows (the recorded kit plays them; these are the synthesized fallbacks)
+         tone("Low Tom", 75, 1.5f, 0.4f, 0.1f, 0.02f, 1500), noise("Crash", 0.7f, 1.6f, 6000, 0.6f),
+         noise("Ride", 0.4f, 1.2f, 7000, 2.5f, 480, 0.6f), tone("Ride Bell", 620, 1.0f, 0.8f, 0.2f, 0.4f, 6000, 2),
+         noise("Rim Click", 0.6f, 0.025f, 2200, 3.0f, 900, 0.03f), noise("Pedal Hat", 0.4f, 0.06f, 7500, 1.5f),
+         tone("Cowbell", 560, 1.0f, 0.35f, 0.1f, 0.05f, 2000, 3), noise("Splash", 0.6f, 0.7f, 7000, 0.8f)}));
     addSynths(v);
+    addMore(v);
     // Indonesia
     // Gamelan: physical models. Bars use measured-style free-bar mode ratios; kettles
     // (bonang, kenong, talempong) and gongs have their own, denser mode sets.
@@ -243,7 +304,18 @@ std::vector<Instrument> build()
         {1, 1.5f, 2.04f, 2.9f, 3.48f, 4.12f, 5.2f}, {1, .3f, .4f, .15f, .08f, .05f, .03f}, 16.0f, 0.9f, 4.0f, 0.012f, 0.6f, -2));
     v.push_back(drums("Indonesia", "kendang", "Kendang", "Hand drums \xc2\xb7 Java and Sunda",
         {skin(tone("Dhah", 92, 1.6f, 0.45f, 0.1f, 0.02f, 1500)), noise("Tak", 0.8f, 0.035f, 2600, 2.0f, 420, 0.04f),
-         skin(tone("Tung", 210, 1.15f, 0.3f)), noise("Ket", 0.5f, 0.03f, 3500, 2.0f, 520, 0.05f)}));
+         skin(tone("Tung", 210, 1.15f, 0.3f)), noise("Ket", 0.5f, 0.03f, 3500, 2.0f, 520, 0.05f),
+         skin(tone("Dlang", 150, 1.3f, 0.35f)), skin(tone("Lung", 120, 1.4f, 0.4f)), skin(tone("Tong", 180, 1.2f, 0.3f)),
+         skin(tone("Dhung", 240, 1.1f, 0.25f))}));
+    v.push_back(bar("Indonesia", "demung", "Demung", "Low saron \xc2\xb7 Javanese gamelan",
+        {1, 2.71f, 2.76f, 5.4f}, {1, .22f, .25f, .15f}, 3.2f, 2.0f, 0.9f, 0.15f, -1));
+    v.push_back(bar("Indonesia", "slenthem", "Slenthem", "Low bronze keys over tubes \xc2\xb7 Javanese gamelan",
+        {1, 2.76f, 5.1f}, {1, .12f, .03f}, 6.0f, 0.9f, 3.0f, 0.4f, -1, 0.8f));
+    v.push_back(bar("Indonesia", "gambang", "Gambang", "Wooden xylophone \xc2\xb7 Javanese gamelan",
+        {1, 3.9f, 9.1f}, {1, .3f, .08f}, 0.45f, 0.0f, 0.6f, 0.08f, 0, 1.0f));
+    v.push_back(drums("Indonesia", "kethuk", "Kethuk and Kempyang", "Small kettle gongs that mark the beat \xc2\xb7 Javanese gamelan",
+        {tone("Kethuk", 290, 1.0f, 0.9f), tone("Kempyang", 1050, 1.0f, 0.7f), tone("Kethuk Damped", 290, 1.0f, 0.12f),
+         tone("Kempyang Damped", 1050, 1.0f, 0.1f)}));
     v.push_back(pipe("Indonesia", "suling", "Suling", "Bamboo flute \xc2\xb7 Sunda and Java", 0.35f, 0.32f, 1));
     v.push_back(withBody(pluck("Indonesia", "kacapi", "Kacapi", "Zither \xc2\xb7 Sunda", 0.6f, 0.9965f), 0.18f, 180, 420, 0.35f));
     v.push_back(withBody(pluck("Indonesia", "sasando", "Sasando", "Palm-leaf tube harp \xc2\xb7 Rote, NTT", 0.5f, 0.9985f), 0.3f, 140, 300, 0.45f));
@@ -306,17 +378,25 @@ const std::vector<Instrument>& instrumentLibrary()
     return lib;
 }
 
-const Instrument* findInstrument(std::string_view id)
+const Instrument* synthesizedInstrument(std::string_view id)
 {
     for (const auto& i : instrumentLibrary())
         if (i.id == id) return &i;
     return nullptr;
 }
 
+const Instrument* findInstrument(std::string_view id)
+{
+    const Instrument* synth = synthesizedInstrument(id);
+    if (!synth) return nullptr;
+    if (const Instrument* rec = SoundLibrary::get().instrument(id)) return rec;
+    return synth;
+}
+
 const Instrument& instrumentOrDefault(std::string_view id)
 {
     const Instrument* i = findInstrument(id);
-    return i ? *i : instrumentLibrary().front();
+    return i ? *i : *findInstrument(instrumentLibrary().front().id);
 }
 
 std::vector<std::string> instrumentCategories()
