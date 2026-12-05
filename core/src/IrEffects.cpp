@@ -5,6 +5,7 @@
 #include "ohm/Convolver.h"
 #include "ohm/Effects.h"
 #include "ohm/Engine.h"
+#include "ohm/SoundPacks.h"
 
 #include "FxDsp.h"
 
@@ -16,8 +17,37 @@ using namespace fxdsp;
 
 const std::vector<std::string>& irCabinetModels()
 {
-    static const std::vector<std::string> m{"1x12 Open Back", "2x12 Open Back", "4x12 Closed Back", "Bass 4x10", "Bass 1x15", "Acoustic Body", "User IR"};
+    static const std::vector<std::string> m{"1x12 Open Back", "2x12 Open Back", "4x12 Closed Back", "Bass 4x10", "Bass 1x15", "Acoustic Body", "User IR",
+                                            "Recorded Cab A", "Recorded Cab B", "Recorded Cab C", "Recorded Cab D", "Recorded Cab E", "Recorded Cab F"};
     return m;
+}
+
+namespace {
+std::vector<float> resampledMono(const AudioData& d, double sampleRate, double maxSeconds)
+{
+    const bool stereo = d.right.size() == d.frames();
+    const double ratio = d.sampleRate / sampleRate;
+    const size_t len = std::min(static_cast<size_t>(maxSeconds * sampleRate), static_cast<size_t>(static_cast<double>(d.frames()) / ratio));
+    std::vector<float> h(len);
+    auto at = [&](size_t i) { return stereo ? 0.5f * (d.left[i] + d.right[i]) : d.left[i]; };
+    for (size_t i = 0; i < len; ++i) {
+        const double pos = static_cast<double>(i) * ratio;
+        const size_t a = static_cast<size_t>(pos);
+        const float f = static_cast<float>(pos - static_cast<double>(a));
+        const float x0 = at(a), x1 = a + 1 < d.frames() ? at(a + 1) : 0.0f;
+        h[i] = x0 + (x1 - x0) * f;
+    }
+    return h;
+}
+} // namespace
+
+std::vector<float> recordedCabinetImpulse(int k, double sampleRate)
+{
+    static const char* ids[] = {"cab-a", "cab-b", "cab-c", "cab-d", "cab-e", "cab-f"};
+    if (k < 0 || k >= 6) return {};
+    auto d = SoundLibrary::get().impulse(ids[k]);
+    if (!d || d->frames() == 0) return {};
+    return resampledMono(*d, sampleRate, 0.5);
 }
 
 const std::vector<std::string>& reverbSpaces()
@@ -152,15 +182,18 @@ public:
     void prepare(double s) override { sr = s; watch.first = true; }
     void load(const FxSlot& slot, const AudioPool* pool) override
     {
-        const int model = std::clamp(static_cast<int>(fxParam(slot, "model")), 0, 6);
+        const int model = std::clamp(static_cast<int>(fxParam(slot, "model")), 0, static_cast<int>(irCabinetModels().size()) - 1);
         const int mic = std::clamp(static_cast<int>(fxParam(slot, "mic")), 0, 2);
         std::vector<float> ir;
-        if (model == 6) {
+        usingUser = false;
+        if (model == kIrCabUser) {
             ir = poolImpulse(pool, slot.file, sr);
-            if (!ir.empty()) scaleEnergy(ir, cabinetEnergy());
             usingUser = !ir.empty();
+        } else if (model >= kIrCabRecorded) {
+            ir = recordedCabinetImpulse(model - kIrCabRecorded, sr);
         }
-        if (ir.empty()) ir = cabinetImpulse(model == 6 ? 2 : model, mic, sr); // a missing file falls back to the 4x12
+        if (!ir.empty()) scaleEnergy(ir, cabinetEnergy());
+        if (ir.empty()) ir = cabinetImpulse(model < kIrCabUser ? model : 2, mic, sr); // a missing file falls back to the 4x12
         for (auto& c : conv) c.prepare(ir);
     }
     void reset() noexcept override { for (auto& c : conv) c.reset(); for (auto& f : lo) f.reset(); for (auto& f : hi) f.reset(); }

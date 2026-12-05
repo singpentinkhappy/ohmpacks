@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "SoundPacksView.h"
 #include "Platform.h"
 #include "ExportView.h"
 
@@ -262,6 +263,8 @@ void MainComponent::showFileMenu()
     m.addSeparator();
     m.addItem(6, "Export...");
     m.addSeparator();
+    m.addItem(11, "Sound Packs...");
+    m.addSeparator();
     m.addItem(9, "Check for Updates...");
     m.addItem(10, "Check for Updates Automatically", true, updates.automaticChecks());
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
@@ -276,6 +279,7 @@ void MainComponent::showFileMenu()
             case 8: importMidi(); break;
             case 9: checkForUpdates(true); break;
             case 10: updates.setAutomaticChecks(!updates.automaticChecks()); break;
+            case 11: showSoundPacks(); break;
             default: break;
         }
     });
@@ -587,6 +591,18 @@ void MainComponent::exportAudio()
     juce::DialogWindow::LaunchOptions o;
     o.content.setOwned(new ExportView(session));
     o.dialogTitle = "Export";
+    o.dialogBackgroundColour = theme::panel;
+    o.escapeKeyTriggersCloseButton = true;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    o.launchAsync();
+}
+
+void MainComponent::showSoundPacks()
+{
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned(new SoundPacksView(session));
+    o.dialogTitle = "Sound Packs";
     o.dialogBackgroundColour = theme::panel;
     o.escapeKeyTriggersCloseButton = true;
     o.useNativeTitleBar = true;

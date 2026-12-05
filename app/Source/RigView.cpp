@@ -345,7 +345,7 @@ void RigView::drawCab(juce::Graphics& g, const ohm::FxSlot& slot, int index, juc
     auto grille = r.reduced(16);
     const auto& models = info->params[0].choices;
     const int model = std::clamp(static_cast<int>(ohm::fxParam(slot, "model")), 0, static_cast<int>(models.size()) - 1);
-    const bool user = slot.type == "ircab" && model == static_cast<int>(models.size()) - 1;
+    const bool user = slot.type == "ircab" && model == ohm::kIrCabUser;
     // Grille cloth: a woven weave.
     g.setColour(juce::Colour(0xff3b3a36));
     g.fillRect(grille);

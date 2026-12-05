@@ -114,7 +114,11 @@ std::unique_ptr<FxUnit> makeSendReverb(double sampleRate);
 
 // Impulse responses. Built-in cabinets are the Cabinet effect's models
 // captured as IRs; spaces are synthesized rooms with generic names.
-const std::vector<std::string>& irCabinetModels(); // the cabinets, then "User IR"
+const std::vector<std::string>& irCabinetModels(); // the cabinets, "User IR", then the recorded cabinets
+constexpr int kIrCabUser = 6;          // IR Cabinet model: the song's own IR file
+constexpr int kIrCabRecorded = 7;      // first recorded cabinet (sound pack "cabinets"); 6 of them
+// Recorded cabinet k (0-based) as an impulse at this rate; empty when its sound pack is missing.
+std::vector<float> recordedCabinetImpulse(int k, double sampleRate);
 const std::vector<std::string>& reverbSpaces();    // Small Room ... then "User IR"
 std::vector<float> cabinetImpulse(int model, int mic, double sampleRate);
 void spaceImpulse(int space, double sampleRate, std::vector<float>& left, std::vector<float>& right);

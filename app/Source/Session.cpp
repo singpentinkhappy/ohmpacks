@@ -49,8 +49,18 @@ Session::Session()
 {
     formats.registerBasicFormats();
     (void)ohm::wavetables(); // build the synth wavetables before any audio starts
+    soundPacks.scan();       // recorded instruments and cabinets, found before the first song is built
+    soundPacks.onInstrumentsLoaded = [this] { publish(); sendChangeMessage(); };
     project = demoProject();
     publish();
+}
+
+void Session::loadRecordedInstruments()
+{
+    std::vector<std::string> ids;
+    for (const auto& t : project.tracks)
+        if (t.kind == ohm::Track::Kind::Instrument && std::find(ids.begin(), ids.end(), t.instrument) == ids.end()) ids.push_back(t.instrument);
+    soundPacks.loadNow(ids);
 }
 
 void Session::publish()
@@ -594,6 +604,7 @@ bool Session::hasKepatihan() const
 
 bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce::String& error, juce::Array<juce::File>* written)
 {
+    loadRecordedInstruments(); // an export never falls back to the synthesized sound
     refreshCustomInstruments();
     const juce::String ext = o.format == "aiff" ? ".aif" : "." + o.format;
     const bool fixedPoint = o.format != "ogg" && o.bits < 32;
@@ -710,6 +721,7 @@ bool Session::exportWav(const juce::File& target, juce::String& error)
     const double sr = 48000.0;
     const double seconds = project.lengthInBeats() * 60.0 / project.bpm + 3.0; // + reverb/decay tail
     std::vector<float> l, r;
+    loadRecordedInstruments();
     refreshCustomInstruments();
     auto song = ohm::compileSong(project, pool, &custom, nullptr, sr); // fresh effects at the export rate
     song->loop = false;
@@ -744,7 +756,7 @@ bool Session::importImpulse(const juce::File& source, const std::string& target,
         auto& s = (*chain)[static_cast<size_t>(slot)];
         s.file = name;
         const char* choice = s.type == "ircab" ? "model" : "space";
-        const double user = static_cast<double>((s.type == "ircab" ? ohm::irCabinetModels() : ohm::reverbSpaces()).size() - 1);
+        const double user = s.type == "ircab" ? static_cast<double>(ohm::kIrCabUser) : static_cast<double>(ohm::reverbSpaces().size() - 1);
         bool found = false;
         for (auto& [k, v] : s.params) if (k == choice) { v = user; found = true; }
         if (!found) s.params.emplace_back(choice, user);

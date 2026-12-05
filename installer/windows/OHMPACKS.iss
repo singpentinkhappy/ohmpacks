@@ -31,6 +31,7 @@ Name: "assoc"; Description: "Open .ohm songs with OHMPACKS"; GroupDescription: "
 
 [Files]
 Source: "{#SourceDir}\OHMPACKS.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\Sounds\*"; DestDir: "{app}\Sounds"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\OHMPACKS"; Filename: "{app}\OHMPACKS.exe"

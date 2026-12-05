@@ -1,0 +1,894 @@
+{
+ "format": 1,
+ "id": "drums",
+ "name": "Drums and Percussion",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "drums",
+   "license": "CC-BY-SA 3.0",
+   "credit": "Salamander Drumkit by Alexander Holm",
+   "source": "https://archive.org/details/SalamanderDrumkit",
+   "zones": [
+    {
+     "file": "drums-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "drums-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "drums-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "drums-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "drums-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "drums-005.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "drums-006.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "drums-007.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "drums-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "drums-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "drums-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "drums-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "drums-012.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "row": 1
+    },
+    {
+     "file": "drums-013.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "row": 1
+    },
+    {
+     "file": "drums-014.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 42,
+     "row": 1
+    },
+    {
+     "file": "drums-015.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "row": 1
+    },
+    {
+     "file": "drums-016.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "row": 1
+    },
+    {
+     "file": "drums-017.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 43,
+     "hiVel": 72,
+     "row": 1
+    },
+    {
+     "file": "drums-018.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "row": 1
+    },
+    {
+     "file": "drums-019.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "row": 1
+    },
+    {
+     "file": "drums-020.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 100,
+     "row": 1
+    },
+    {
+     "file": "drums-021.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "drums-022.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "drums-023.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 101,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "drums-024.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 2
+    },
+    {
+     "file": "drums-025.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 2
+    },
+    {
+     "file": "drums-026.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 2
+    },
+    {
+     "file": "drums-027.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 2
+    },
+    {
+     "file": "drums-028.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "drums-029.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "drums-030.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "drums-031.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "drums-032.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 3
+    },
+    {
+     "file": "drums-033.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 3
+    },
+    {
+     "file": "drums-034.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 3
+    },
+    {
+     "file": "drums-035.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 3
+    },
+    {
+     "file": "drums-036.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "drums-037.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "drums-038.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 5
+    },
+    {
+     "file": "drums-039.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 5
+    },
+    {
+     "file": "drums-040.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 5
+    },
+    {
+     "file": "drums-041.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 5
+    },
+    {
+     "file": "drums-042.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "drums-043.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "drums-044.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 6
+    },
+    {
+     "file": "drums-045.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 6
+    },
+    {
+     "file": "drums-046.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 6
+    },
+    {
+     "file": "drums-047.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 6
+    },
+    {
+     "file": "drums-048.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 6
+    },
+    {
+     "file": "drums-049.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 6
+    },
+    {
+     "file": "drums-050.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 7
+    },
+    {
+     "file": "drums-051.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 7
+    },
+    {
+     "file": "drums-052.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 7
+    },
+    {
+     "file": "drums-053.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 7
+    },
+    {
+     "file": "drums-054.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 8
+    },
+    {
+     "file": "drums-055.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 8
+    },
+    {
+     "file": "drums-056.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 8
+    },
+    {
+     "file": "drums-057.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 8
+    },
+    {
+     "file": "drums-058.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 8
+    },
+    {
+     "file": "drums-059.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 9
+    },
+    {
+     "file": "drums-060.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 9
+    },
+    {
+     "file": "drums-061.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 10
+    },
+    {
+     "file": "drums-062.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 10
+    },
+    {
+     "file": "drums-063.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 10
+    },
+    {
+     "file": "drums-064.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 11
+    },
+    {
+     "file": "drums-065.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 11
+    },
+    {
+     "file": "drums-066.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 12
+    },
+    {
+     "file": "drums-067.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 12
+    },
+    {
+     "file": "drums-068.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 12
+    },
+    {
+     "file": "drums-069.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 12
+    },
+    {
+     "file": "drums-070.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 72,
+     "row": 13
+    },
+    {
+     "file": "drums-071.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 13
+    },
+    {
+     "file": "drums-072.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 73,
+     "hiVel": 127,
+     "row": 13
+    }
+   ],
+   "oneShot": true,
+   "velTrack": 0.4,
+   "rows": [
+    "Kick",
+    "Snare",
+    "Hat",
+    "Open Hat",
+    "Clap",
+    "Tom",
+    "Low Tom",
+    "Crash",
+    "Ride",
+    "Ride Bell",
+    "Rim Click",
+    "Pedal Hat",
+    "Cowbell",
+    "Splash"
+   ]
+  },
+  {
+   "id": "percussion",
+   "license": "CC0",
+   "credit": "FreePats project (freepats.zenvoid.org), CC0 instruments only",
+   "source": "https://freepats.zenvoid.org/",
+   "zones": [
+    {
+     "file": "percussion-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "percussion-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "percussion-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "percussion-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "percussion-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 4
+    },
+    {
+     "file": "percussion-005.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "percussion-006.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 6
+    },
+    {
+     "file": "percussion-007.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 7
+    },
+    {
+     "file": "percussion-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 8
+    },
+    {
+     "file": "percussion-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 9
+    },
+    {
+     "file": "percussion-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 10
+    },
+    {
+     "file": "percussion-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 11
+    },
+    {
+     "file": "percussion-012.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 12
+    },
+    {
+     "file": "percussion-013.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 13
+    },
+    {
+     "file": "percussion-014.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 14
+    },
+    {
+     "file": "percussion-015.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 15
+    },
+    {
+     "file": "percussion-016.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 16
+    },
+    {
+     "file": "percussion-017.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 17
+    },
+    {
+     "file": "percussion-018.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 18
+    }
+   ],
+   "oneShot": true,
+   "velTrack": 0.5,
+   "rows": [
+    "Tambourine",
+    "Cowbell",
+    "Vibraslap",
+    "Bongo High",
+    "Bongo Low",
+    "Conga Mute",
+    "Conga Open",
+    "Conga Low",
+    "Agogo High",
+    "Agogo Low",
+    "Cabasa",
+    "Maracas",
+    "Guiro Short",
+    "Guiro Long",
+    "Claves",
+    "Wood Block High",
+    "Wood Block Low",
+    "Triangle Mute",
+    "Triangle Open"
+   ]
+  }
+ ],
+ "impulses": []
+}

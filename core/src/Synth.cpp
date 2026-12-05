@@ -187,6 +187,10 @@ void Voice::start(const VoiceStart& s)
     releaseCoeff_ = t60(0.25, sr_);
     const float v = 0.25f * (0.25f + 0.75f * vel_); // output level per voice
 
+    zone_ = nullptr;
+    sampling_ = false;
+    if (in.sampled && startSample(s)) return; // rows and notes without a sample fall through to synthesis
+
     auto attack = [&](double sec) { attackInc_ = 1.0f / static_cast<float>(std::max(1.0, sec * sr_)); };
     auto adsr = [&](double a, double d, float sus, double r) {
         attack(a);
@@ -241,35 +245,9 @@ void Voice::start(const VoiceStart& s)
             attack(0.0002);
             releaseCoeff_ = t60(std::max(0.5, in.damp * 2.0), sr_);
             break;
-        case SoundEngine::Sampler: {
-            // Pick the zone: key and velocity in range, nearest root; several equal
-            // candidates take turns (round robin) so repeated notes are not identical.
-            zone_ = nullptr;
-            const float key = static_cast<float>(69.0 + 12.0 * std::log2(freq_ / 440.0));
-            const int v127 = std::clamp(static_cast<int>(std::lround(vel_ * 127.0f)), 1, 127);
-            const SamplerZone* cand[16];
-            int count = 0;
-            double bestDist = 1e9;
-            for (int pass = 0; pass < 2 && count == 0; ++pass)  // pass 1 ignores the ranges
-                for (const auto& z : in.zones) {
-                    if (pass == 0 && (key < z.loKey || key > z.hiKey || v127 < z.loVel || v127 > z.hiVel)) continue;
-                    const double d = std::fabs(12.0 * std::log2(freq_ / z.rootHz));
-                    if (d < bestDist - 1e-6) { bestDist = d; count = 0; }
-                    if (std::fabs(d - bestDist) <= 1e-6 && count < 16) cand[count++] = &z;
-                }
-            const SamplerZone* best = count == 0 ? nullptr : cand[0];
-            if (count > 1 && in.roundRobin)
-                best = cand[in.roundRobin->fetch_add(1, std::memory_order_relaxed) % static_cast<uint32_t>(count)];
-            if (!best || !best->data || best->data->frames() < 2) { active_ = false; break; }
-            zone_ = best;
-            samplePos_ = 0;
-            sampleInc_ = (freq_ / best->rootHz) * (best->data->sampleRate / sr_);
-            sampleGain_ = best->gain * (0.3f + 0.7f * vel_) * 0.8f;
-            attack(in.attack);
-            releaseCoeff_ = t60(in.release, sr_);
-            if (in.oneShot) gate_ = -1;
+        case SoundEngine::Sampler:
+            if (!startSample(s)) active_ = false;
             break;
-        }
         case SoundEngine::Pipe: {
             // Bore = feedback delay line tuned to the note (its loss filter's phase delay is
             // subtracted so the pitch stays exact in any tuning), driven by the air jet:
@@ -424,7 +402,7 @@ void Voice::start(const VoiceStart& s)
 void Voice::release() noexcept
 {
     if (!active_ || stage_ == Stage::Release) return;
-    if (inst_ && (inst_->engine == SoundEngine::Drums || (inst_->engine == SoundEngine::Sampler && inst_->oneShot))) return; // one-shots ring out
+    if (inst_ && (inst_->engine == SoundEngine::Drums || ((inst_->engine == SoundEngine::Sampler || sampling_) && inst_->oneShot))) return; // one-shots ring out
     stage_ = Stage::Release;
     if (inst_ && inst_->engine == SoundEngine::Pluck) feedback_ *= 0.97f; // fingers damp the string
     if (inst_ && (inst_->engine == SoundEngine::Bar || inst_->engine == SoundEngine::Gong)) setModeDecays(inst_->damp); // hand on the bar
@@ -452,9 +430,88 @@ float Voice::envNext() noexcept
     return env_;
 }
 
+bool Voice::startSample(const VoiceStart& s) noexcept
+{
+    // Pick the zone: drums by row, pitched notes by key range and nearest root; the
+    // velocity picks the layer. Several equal candidates take turns (round robin) so
+    // repeated notes are not identical.
+    const Instrument& in = *inst_;
+    const bool drum = in.isDrum();
+    const float key = static_cast<float>(69.0 + 12.0 * std::log2(freq_ / 440.0));
+    const int v127 = std::clamp(static_cast<int>(std::lround(vel_ * 127.0f)), 1, 127);
+    const SamplerZone* cand[16];
+    int count = 0;
+    double bestDist = 1e9;
+    for (int pass = 0; pass < 2 && count == 0; ++pass) { // pass 1 ignores the ranges (drums: the velocity)
+        bestDist = 1e9;
+        for (const auto& z : in.zones) {
+            if (!z.data || z.data->frames() < 2) continue;
+            double d = 0;
+            if (drum) {
+                if (z.row != s.row) continue;
+                if (pass == 0 && (v127 < z.loVel || v127 > z.hiVel)) continue;
+                if (pass == 1) d = v127 < z.loVel ? z.loVel - v127 : (v127 > z.hiVel ? v127 - z.hiVel : 0);
+            } else {
+                if (z.row >= 0) continue;
+                if (pass == 0 && (key < z.loKey || key > z.hiKey || v127 < z.loVel || v127 > z.hiVel)) continue;
+                d = std::fabs(12.0 * std::log2(freq_ / z.rootHz));
+            }
+            if (d < bestDist - 1e-6) { bestDist = d; count = 0; }
+            if (std::fabs(d - bestDist) <= 1e-6 && count < 16) cand[count++] = &z;
+        }
+    }
+    if (count == 0) return false;
+    const SamplerZone* best = cand[0];
+    if (count > 1 && in.roundRobin)
+        best = cand[in.roundRobin->fetch_add(1, std::memory_order_relaxed) % static_cast<uint32_t>(count)];
+    zone_ = best;
+    sampling_ = true;
+    samplePos_ = 0;
+    const double rate = best->data->sampleRate / sr_;
+    sampleInc_ = drum ? rate : (freq_ / best->rootHz) * rate;
+    if (in.sampled) // recorded instruments: normalized packs, about the level of the synthesized voices
+        sampleGain_ = best->gain * 0.32f * ((1.0f - in.velTrack) + in.velTrack * vel_);
+    else
+        sampleGain_ = best->gain * (0.3f + 0.7f * vel_) * 0.8f;
+    attackInc_ = 1.0f / static_cast<float>(std::max(1.0, static_cast<double>(in.attack) * sr_));
+    releaseCoeff_ = t60(in.release, sr_);
+    if (in.oneShot || drum) gate_ = -1;
+    return true;
+}
+
+void Voice::renderSample(float* out, int n) noexcept
+{
+    if (!zone_) { active_ = false; return; }
+    const AudioData& d = *zone_->data;
+    const size_t frames = d.frames();
+    const bool stereo = d.right.size() == frames;
+    const bool loops = zone_->loopEnd > zone_->loopStart && zone_->loopStart >= 0;
+    const double loopEnd = loops ? static_cast<double>(zone_->loopEnd) : 0.0;
+    const double loopLen = loops ? static_cast<double>(zone_->loopEnd - zone_->loopStart) : 0.0;
+    const size_t loopEndI = loops ? static_cast<size_t>(zone_->loopEnd) : 0, loopLenI = loops ? static_cast<size_t>(loopLen) : 0;
+    auto at = [&](size_t k) {
+        if (loops) while (k >= loopEndI) k -= loopLenI; // read across the loop seam
+        const size_t j = std::min(k, frames - 1);
+        return stereo ? 0.5f * (d.left[j] + d.right[j]) : d.left[j];
+    };
+    for (int i = 0; i < n && active_; ++i) {
+        if (loops) while (samplePos_ >= loopEnd) samplePos_ -= loopLen;
+        const size_t i0 = static_cast<size_t>(samplePos_);
+        if (!loops && i0 + 1 >= frames) { active_ = false; break; }
+        const float fr = static_cast<float>(samplePos_ - static_cast<double>(i0));
+        // 4-point Hermite interpolation.
+        const float xm = at(i0 == 0 ? 0 : i0 - 1), x0 = at(i0), x1 = at(i0 + 1), x2 = at(i0 + 2);
+        const float c1 = 0.5f * (x1 - xm), c2 = xm - 2.5f * x0 + 2.0f * x1 - 0.5f * x2, c3 = 0.5f * (x2 - xm) + 1.5f * (x0 - x1);
+        const float y = ((c3 * fr + c2) * fr + c1) * fr + x0;
+        samplePos_ += sampleInc_;
+        out[i] += y * sampleGain_ * envNext();
+    }
+}
+
 void Voice::render(float* out, int n) noexcept
 {
     if (!active_ || !inst_) return;
+    if (sampling_) { renderSample(out, n); return; }
     const Instrument& in = *inst_;
     const double inc = freq_ / sr_;
 
@@ -516,28 +573,9 @@ void Voice::render(float* out, int n) noexcept
             }
             break;
         }
-        case SoundEngine::Sampler: {
-            if (!zone_) { active_ = false; break; }
-            const AudioData& d = *zone_->data;
-            const size_t frames = d.frames();
-            const bool stereo = d.right.size() == frames;
-            for (int i = 0; i < n && active_; ++i) {
-                const size_t i0 = static_cast<size_t>(samplePos_);
-                if (i0 + 1 >= frames) { active_ = false; break; }
-                const float fr = static_cast<float>(samplePos_ - static_cast<double>(i0));
-                // 4-point Hermite interpolation.
-                auto at = [&](size_t k) {
-                    const size_t j = std::min(k, frames - 1);
-                    return stereo ? 0.5f * (d.left[j] + d.right[j]) : d.left[j];
-                };
-                const float xm = at(i0 == 0 ? 0 : i0 - 1), x0 = at(i0), x1 = at(i0 + 1), x2 = at(i0 + 2);
-                const float c1 = 0.5f * (x1 - xm), c2 = xm - 2.5f * x0 + 2.0f * x1 - 0.5f * x2, c3 = 0.5f * (x2 - xm) + 1.5f * (x0 - x1);
-                const float y = ((c3 * fr + c2) * fr + c1) * fr + x0;
-                samplePos_ += sampleInc_;
-                out[i] += y * sampleGain_ * envNext();
-            }
+        case SoundEngine::Sampler:
+            renderSample(out, n);
             break;
-        }
         case SoundEngine::Pipe: {
             const int mask = kDelaySize - 1;
             const double vr = in.vibratoRate / sr_;

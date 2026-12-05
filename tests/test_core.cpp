@@ -14,6 +14,7 @@
 #include "ohm/Ensemble.h"
 #include "ohm/Instruments.h"
 #include "ohm/Singing.h"
+#include "ohm/SoundPacks.h"
 #include "ohm/Synth.h"
 #include "ohm/Takes.h"
 #include "ohm/Json.h"
@@ -296,9 +297,10 @@ static void testInstruments()
     for (const auto& i : lib) ids.insert(i.id);
     CHECK(ids.size() == lib.size());
     CHECK(ohm::findInstrument("gong") && ohm::findInstrument("gong")->octave == -2);
-    CHECK(ohm::findInstrument("kendang")->rows.size() == 4 && ohm::findInstrument("kendang")->rows[1].name == "Tak");
+    CHECK(ohm::findInstrument("kendang")->rows.size() == 8 && ohm::findInstrument("kendang")->rows[1].name == "Tak");
     CHECK(ohm::instrumentOrDefault("nope").id == "piano");
-    CHECK(ohm::instrumentCategories().size() == 6);
+    CHECK(ohm::instrumentCategories().size() == 7); // + Orchestra
+    CHECK(ohm::findInstrument("drums")->rows.size() == 14 && ohm::findInstrument("drums")->rows[4].name == "Clap");
 }
 
 // Estimated fundamental by autocorrelation with parabolic interpolation.
@@ -1417,13 +1419,13 @@ static void testEngine()
     // Every drum row of every drum instrument makes sound.
     for (const auto& inst : ohm::instrumentLibrary()) {
         ohm::Project d;
-        d.bars = 1;
         ohm::Track dt;
         dt.id = "d"; dt.instrument = inst.id;
         const int rows = inst.isDrum() ? static_cast<int>(inst.rows.size()) : 1;
+        d.bars = rows / 8 + 1;
         for (int r = 0; r < rows; ++r) dt.notes.push_back({r * 0.5, 0.5, r, 0.9, ""});
         d.tracks.push_back(dt);
-        ohm::Engine::renderOffline(ohm::compileSong(d), sr, 2.5, L, R);
+        ohm::Engine::renderOffline(ohm::compileSong(d), sr, d.bars * 2.0 + 0.5, L, R);
         bool ok = true;
         for (int r = 0; r < rows; ++r) {
             const size_t a = static_cast<size_t>(r * 0.25 * sr);
@@ -1533,7 +1535,8 @@ static void testRig()
     }
     // The catalog has the IR effects; the built-in IRs.
     CHECK(findFx("ircab") && findFx("convreverb"));
-    CHECK(irCabinetModels().back() == "User IR" && reverbSpaces().back() == "User IR");
+    CHECK(irCabinetModels()[kIrCabUser] == "User IR" && irCabinetModels().size() == kIrCabRecorded + 6 && reverbSpaces().back() == "User IR");
+    CHECK(recordedCabinetImpulse(0, sr).empty()); // no cabinets pack installed in the tests
     CHECK(cabinetImpulse(2, 0, sr).size() > 2000);
     std::vector<float> sl, sr2;
     spaceImpulse(3, sr, sl, sr2); // Cathedral: long, decorrelated channels
@@ -2215,6 +2218,123 @@ static void testUpdate()
     CHECK(!parseLatestRelease("not json", "macos", r));
 }
 
+// Sound packs: recorded instruments replace the synthesized ones by id.
+static void testSoundPacks()
+{
+    const double sr = 48000.0;
+    auto tone = [](double hz, double seconds, double fileSr, float amp) {
+        auto d = std::make_shared<ohm::AudioData>();
+        d->sampleRate = fileSr;
+        d->left.resize(static_cast<size_t>(fileSr * seconds));
+        for (size_t i = 0; i < d->left.size(); ++i)
+            d->left[i] = amp * static_cast<float>(std::sin(6.283185307179586 * hz * static_cast<double>(i) / fileSr));
+        return d;
+    };
+    // Files the fake loader "decodes": a pitched note at A3 and at A4, and drum hits.
+    std::map<std::string, std::shared_ptr<const ohm::AudioData>> files{
+        {"/packs/test/a3.ogg", tone(220.0, 1.0, 44100.0, 0.5f)},
+        {"/packs/test/a4.ogg", tone(440.0, 1.0, 48000.0, 0.5f)},
+        // a sustained note: half a second, looped over its second half
+        {"/packs/test/pad.ogg", tone(330.0, 0.5, 48000.0, 0.5f)},
+        {"/packs/test/kick1.ogg", tone(60.0, 0.3, 48000.0, 0.9f)},
+        {"/packs/test/kick2.ogg", tone(62.0, 0.3, 48000.0, 0.9f)},
+        {"/packs/test/kicksoft.ogg", tone(58.0, 0.3, 48000.0, 0.3f)},
+        {"/packs/test/ir.ogg", tone(1000.0, 0.05, 48000.0, 0.5f)}};
+    int loads = 0;
+    auto& lib = ohm::SoundLibrary::get();
+    lib.setLoader([&](const std::string& path) -> std::shared_ptr<const ohm::AudioData> {
+        ++loads;
+        auto it = files.find(path);
+        return it == files.end() ? nullptr : it->second;
+    });
+    const char* json = R"({"format": 1, "id": "test", "name": "Test", "version": 2,
+      "instruments": [
+        {"id": "upright-piano", "license": "CC0", "release": 0.2, "velTrack": 0.5,
+         "zones": [{"file": "a3.ogg", "root": 57}, {"file": "a4.ogg", "root": 69}]},
+        {"id": "strings", "zones": [{"file": "pad.ogg", "root": 64.0, "loopStart": 12000, "loopEnd": 24000}]},
+        {"id": "drums", "oneShot": true, "rows": ["Kick", "Snare"],
+         "zones": [{"file": "kick1.ogg", "row": 0, "loVel": 64}, {"file": "kick2.ogg", "row": 0, "loVel": 64},
+                   {"file": "kicksoft.ogg", "row": 0, "hiVel": 63}, {"file": "../escape.ogg", "row": 1}]},
+        {"id": "no-such-instrument", "zones": [{"file": "a3.ogg"}]}],
+      "impulses": [{"id": "cab-a", "name": "Recorded Cab A", "file": "ir.ogg"}]})";
+    ohm::SoundPack pack;
+    std::string err;
+    CHECK(ohm::parseSoundPack(json, "/packs/test", pack, &err));
+    CHECK(pack.id == "test" && pack.version == 2 && pack.instruments.size() == 4 && pack.impulses.size() == 1);
+    CHECK(pack.instruments[2].zones.size() == 3); // the path leaving the pack folder is refused
+    CHECK(pack.instruments[1].zones[0].loopEnd == 24000);
+    CHECK(!ohm::parseSoundPack(R"({"format": 9, "id": "x"})", "", pack, &err));
+
+    CHECK(!ohm::findInstrument("upright-piano")->sampled);
+    ohm::parseSoundPack(json, "/packs/test", pack);
+    lib.addPack(pack);
+    CHECK(lib.hasSamples("upright-piano") && !lib.hasSamples("piano"));
+    CHECK(loads == 0); // nothing decoded until an instrument is used
+    const ohm::Instrument* up = ohm::findInstrument("upright-piano");
+    CHECK(up && up->sampled && up->zones.size() == 2 && up->name == "Upright Piano" && loads == 2);
+    CHECK(ohm::findInstrument("upright-piano") == up && loads == 2); // decoded once
+    CHECK(!ohm::findInstrument("no-such-instrument"));
+    CHECK(ohm::synthesizedInstrument("upright-piano") && !ohm::synthesizedInstrument("upright-piano")->sampled);
+
+    // A pitched note plays the nearest sample, repitched to the note (C4 from the A3/A4 samples).
+    auto render = [&](const std::string& inst, std::vector<ohm::Note> notes, double seconds, std::vector<float>& L) {
+        ohm::Project p;
+        p.bpm = 120; p.bars = 4;
+        ohm::Track t; t.id = "t"; t.instrument = inst; t.notes = std::move(notes); t.reverbSend = 0;
+        p.tracks.push_back(t);
+        std::vector<float> R;
+        ohm::Engine::renderOffline(ohm::compileSong(p), sr, seconds, L, R);
+        return ohm::noteFrequency(p, p.tracks[0], 0);
+    };
+    std::vector<float> L;
+    const double c4 = render("upright-piano", {{0.0, 1.0, 0, 0.8, ""}}, 0.6, L);
+    const double got = estimatePitch(L, 4800, 9600, sr, c4);
+    CHECK(std::fabs(1200.0 * std::log2(got / c4)) < 5.0);
+    CHECK(rms(L, 2400, 12000) > 0.01);
+
+    // A looped sample keeps sounding past its end while the note is held.
+    render("strings", {{0.0, 6.0, 0, 0.8, ""}}, 2.5, L);
+    CHECK(rms(L, static_cast<size_t>(1.8 * sr), static_cast<size_t>(2.0 * sr)) > 0.01);
+    render("upright-piano", {{0.0, 6.0, 0, 0.8, ""}}, 2.5, L); // not looped: ends with the recording
+    CHECK(rms(L, static_cast<size_t>(1.8 * sr), static_cast<size_t>(2.0 * sr)) < 1e-4);
+
+    // Drums: rows by velocity layer, round robin between the two loud kicks, rows without
+    // samples still synthesized, the kit keeps its other rows.
+    const ohm::Instrument* kit = ohm::findInstrument("drums");
+    CHECK(kit && kit->sampled && kit->rows.size() == 14 && kit->rows[0].name == "Kick" && kit->rows[4].name == "Clap");
+    render("drums", {{0.0, 0.5, 0, 1.0, ""}, {1.0, 0.5, 0, 1.0, ""}, {2.0, 0.5, 0, 0.2, ""}, {3.0, 0.5, 1, 0.9, ""}}, 2.0, L);
+    const double k1 = estimatePitch(L, 1000, 9000, sr, 60.0), k2 = estimatePitch(L, 24000 + 1000, 9000, sr, 60.0);
+    CHECK(std::fabs(k1 - k2) > 1.0); // alternating takes
+    const double loud = rms(L, 0, 9000), soft = rms(L, 48000, 48000 + 9000);
+    CHECK(soft > 1e-3 && soft < loud * 0.5);   // the soft layer
+    CHECK(rms(L, 72000, 72000 + 4800) > 1e-3);  // snare: no sample, synthesized
+    float pk = 0;
+    for (float s : L) pk = std::max(pk, std::fabs(s));
+    CHECK(pk < 1.0f);
+
+    // The recorded cabinet impulse.
+    CHECK(ohm::recordedCabinetImpulse(0, sr).size() > 2000 && ohm::recordedCabinetImpulse(1, sr).empty());
+
+    // Deferred loading (the app): nothing is decoded on the asking thread; it asks for a load.
+    std::vector<std::string> asked;
+    lib.setDeferredLoading([&](const std::string& id) { asked.push_back(id); });
+    CHECK(ohm::findInstrument("strings")->sampled);  // already decoded above
+    CHECK(ohm::findInstrument("drums")->sampled);
+    lib.addPack(pack);                              // re-adding retires the decoded ones
+    CHECK(!ohm::findInstrument("upright-piano")->sampled && asked.size() == 1 && asked[0] == "upright-piano");
+    lib.preload({"upright-piano"});
+    CHECK(lib.isLoaded("upright-piano") && ohm::findInstrument("upright-piano")->sampled);
+    lib.setDeferredLoading(nullptr);
+
+    // Switched off: synthesized again; removing the pack keeps old pointers valid.
+    lib.setEnabled(false);
+    CHECK(!ohm::findInstrument("upright-piano")->sampled);
+    lib.setEnabled(true);
+    lib.removePack("test");
+    CHECK(!ohm::findInstrument("upright-piano")->sampled && up->zones.size() == 2);
+    lib.setLoader(nullptr);
+}
+
 int main()
 {
     testTunings();
@@ -2229,6 +2349,7 @@ int main()
     testPhysicalModels();
     testSynthEngines();
     testSampler();
+    testSoundPacks();
     testCapture();
     testVocalFix();
     testSinging();

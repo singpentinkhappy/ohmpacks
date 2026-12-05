@@ -12,7 +12,7 @@ The browser prototype (v0.2) that shows the full product idea lives in `prototyp
 Every build on GitHub Actions has the app under **Artifacts** (sign in to GitHub), and a `v*` tag
 publishes the same files on the Releases page:
 
-- Windows: `OHMPACKS-windows-setup.exe` (installer, opens `.ohm` songs) or the plain `OHMPACKS.exe`.
+- Windows: `OHMPACKS-windows-setup.exe` (installer, opens `.ohm` songs) or `OHMPACKS-windows.zip` (the app with its `Sounds` folder, no install).
 - macOS: `OHMPACKS-macos.dmg` (drag to Applications) or `OHMPACKS-macos.zip`. The app is not notarized
   yet, so right-click OHMPACKS.app > Open the first time.
 - Linux: `OHMPACKS-linux-x86_64.AppImage` (chmod +x, then run) or `OHMPACKS-linux.tar.gz`.
@@ -97,6 +97,13 @@ What the desktop app does now:
 - **Tunings**: Pelog and Slendro of Surakarta and Yogyakarta, Degung (Sunda), Selisir (Bali), Maqam,
   Makam Rast in 53 commas, Raga, Japanese scales. Import any Scala `.scl` file; the tuning is saved in
   the song (non-octave scales work too).
+- **Recorded instruments** (File > Sound Packs...): piano, upright piano, harmonium, a full drum kit
+  and percussion, acoustic, electric and nylon guitars, electric bass, an orchestra (strings, violin,
+  cello, contrabass, horn, trumpet, trombone, tuba, flute, clarinet, recorder, sax, harp, timpani),
+  kalimba, ocarina, bagpipe, xylophone, tubular bells and six recorded speaker cabinets for the IR
+  Cabinet. Real samples with velocity layers and round robin, from free libraries (credits in
+  `sounds/CREDITS.md`). They come with the app; turn them off to hear the synthesized versions. See
+  `docs/sound-packs.md`.
 - **Samplers from your own sounds**: + Instrument > New Sampler from Audio Files. Notes and dynamics
   come from the file names ("Gong C3 ff.wav"), files on the same note alternate (round robin), and
   the samples are stored inside the `.ohm`.

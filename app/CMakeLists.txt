@@ -42,6 +42,8 @@ target_sources(OHMPACKS PRIVATE
     Source/ExportView.cpp
     Source/Platform.cpp
     Source/UpdateChecker.cpp
+    Source/SoundPacks.cpp
+    Source/SoundPacksView.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
@@ -69,3 +71,19 @@ target_link_libraries(OHMPACKS
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# Recorded instruments (sounds/, see docs/sound-packs.md) go next to the app:
+# a "Sounds" folder beside the executable, or inside the macOS/iOS bundle.
+set(OHM_SOUNDS_DIR "${CMAKE_SOURCE_DIR}/sounds")
+if(EXISTS "${OHM_SOUNDS_DIR}/index.json")
+    if(APPLE AND NOT IOS)
+        set(ohm_sounds_dest "$<TARGET_BUNDLE_CONTENT_DIR:OHMPACKS>/Resources/Sounds")
+    elseif(IOS)
+        set(ohm_sounds_dest "$<TARGET_BUNDLE_DIR:OHMPACKS>/Sounds")
+    else()
+        set(ohm_sounds_dest "$<TARGET_FILE_DIR:OHMPACKS>/Sounds")
+    endif()
+    add_custom_command(TARGET OHMPACKS POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${OHM_SOUNDS_DIR}" "${ohm_sounds_dest}"
+        COMMENT "Copying sound packs into the app")
+endif()

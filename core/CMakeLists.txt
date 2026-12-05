@@ -4,6 +4,7 @@ add_library(ohm_core STATIC
     src/Update.cpp
     src/Project.cpp
     src/Instruments.cpp
+    src/SoundPacks.cpp
     src/Synth.cpp
     src/Wavetables.cpp
     src/Engine.cpp

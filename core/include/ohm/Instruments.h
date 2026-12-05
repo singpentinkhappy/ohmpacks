@@ -3,6 +3,7 @@
 // between them. Traditional instruments keep their original names.
 
 #include <array>
+#include <cstdint>
 #include <atomic>
 #include <memory>
 #include <string>
@@ -46,6 +47,8 @@ struct SamplerZone {
     float loKey = 0, hiKey = 127;   // MIDI note range (fractional for microtonal tunings)
     int loVel = 1, hiVel = 127;
     float gain = 1;
+    int row = -1;                          // drums: the row this sample plays (-1 = pitched)
+    int64_t loopStart = -1, loopEnd = -1;  // sustain loop in source frames (end exclusive), -1 = none
 };
 
 // One percussion sound (a "row" of a drum instrument).
@@ -117,15 +120,22 @@ struct Instrument {
     std::shared_ptr<std::atomic<uint32_t>> roundRobin; // shared counter for alternating zones
     bool oneShot = false;
     float release = 0.25f;
+    // Recorded samples from a sound pack (SoundPacks.h) replace the synthesis. Rows or
+    // notes the samples do not cover still play the instrument's own engine.
+    bool sampled = false;
+    float velTrack = 0.7f;     // how much velocity changes the level (0 = layers only)
     // Synth engines
     SynthPatch synth;
 
     bool isDrum() const noexcept { return engine == SoundEngine::Drums; }
 };
 
+// The built-in instruments as synthesized. findInstrument/instrumentOrDefault return
+// the recorded version instead when an installed sound pack has samples for it.
 const std::vector<Instrument>& instrumentLibrary();
 const Instrument* findInstrument(std::string_view id);
 const Instrument& instrumentOrDefault(std::string_view id); // falls back to piano
+const Instrument* synthesizedInstrument(std::string_view id); // always the synthesized one
 std::vector<std::string> instrumentCategories();
 
 } // namespace ohm
