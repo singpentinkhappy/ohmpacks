@@ -100,8 +100,10 @@ What the desktop app does now:
 - **Recorded instruments** (File > Sound Packs...): piano, upright piano, harmonium, a full drum kit
   and percussion, acoustic, electric and nylon guitars, electric bass, an orchestra (strings, violin,
   cello, contrabass, horn, trumpet, trombone, tuba, flute, clarinet, recorder, sax, harp, timpani),
-  kalimba, ocarina, bagpipe, xylophone, tubular bells and six recorded speaker cabinets for the IR
-  Cabinet. Real samples with velocity layers and round robin, from free libraries (credits in
+  kalimba, ocarina, bagpipe, xylophone, tubular bells, a Javanese gamelan recorded at Casa da Música
+  (saron, demung, peking, bonang, gender, slenthem, gambang, kenong, kempul, gong, kendang, kethuk),
+  erhu, guzheng, kora, bansuri, daegeum, steel drum, banjo, ukulele, harmonica and six recorded
+  speaker cabinets for the IR Cabinet. Real samples with velocity layers and round robin, from free libraries (credits in
   `sounds/CREDITS.md`). They come with the app; turn them off to hear the synthesized versions. See
   `docs/sound-packs.md`.
 - **Samplers from your own sounds**: + Instrument > New Sampler from Audio Files. Notes and dynamics

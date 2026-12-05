@@ -17,7 +17,18 @@ python3 tools/soundpacks/build_packs.py --src <sources> --out sounds [--only key
 | `tonejs/<name>/` | nbrosowsky tonejs-instruments | CC-BY 3.0, Nicholaus Brosowsky | npm `tonejs-instrument-<name>-mp3` |
 | `freepats/freepats-general-midi.sf2` | FreePats General MIDI (only its CC0 presets are used) | CC0 | freepats.zenvoid.org |
 | `ir/` | Guitar cabinet impulse responses | CC-BY 3.0, David Fau Casquel | freesound / IR collection |
-| `casa/` | Javanese gamelan of Casa da Musica (single notes) | Artistic License 2.0 | Wikimedia Commons |
+| `casa/` | Javanese gamelan of Casa da Musica (single notes, files named `<Group>_<code>.wav`, e.g. `Saron_SBPL1.wav`) | Artistic License 2.0 | GitHub `Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY` |
+| `gh/aliexpress-erhu` | Erhu | CC0 | GitHub `sfzinstruments/aliexpress-erhu` |
+| `gh/XSXB-Band-Samples` | Guzheng (only `guzheng.sfz` is used) | CC0 | GitHub `sparklecatta-lang/XSXB-Band-Samples` |
+| `gh/SP-Kora`, `gh/SP-Bamboo-Flute`, `gh/SimonePiervergili-Ukulele`, `gh/SimonePiervergili-HohnerSilverstar` | Kora, bamboo flute (bansuri), ukulele, harmonica | CC0 | GitHub `NeoSoundFonts/...` |
+| `gh/jlearman.SteelDrum` | Steel drum | Unlicense | GitHub `sfzinstruments/jlearman.SteelDrum` |
+| `gh/ganjo` | Banjo | CC0 | GitHub `sfzinstruments/ganjo` |
+| `gh/Daegeum-Sanjo-Sampler` | Daegeum | MIT | GitHub `jonijonii/Daegeum-Sanjo-Sampler` |
+
+`sfz.py` reads SFZ maps (regions, inherited opcodes, `#include`). Roots come from the
+maps and are fine-tuned to the measured pitch (within 80 cents); the gamelan is tuned by
+measurement because its tuning is not 12-TET. Full license texts the libraries ask to
+ship are copied to `sounds/licenses/`, and `sounds/CREDITS.md` is written by the builder.
 
 `sf2.py` is a small SoundFont 2 reader (sample data, zones, loops, root keys).
 

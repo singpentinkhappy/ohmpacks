@@ -261,6 +261,14 @@ void addMore(std::vector<Instrument>& v)
     { auto i = pipe("World", "ocarina", "Ocarina", "Clay vessel flute \xc2\xb7 South America", 0.2f, 0.36f, 1); v.push_back(i); }
     orch("bagpipe", "Bagpipe", "Chanter with drones \xc2\xb7 Europe", patch(0.03f, 0.15f, 2600, 0.5f, 0.6f, 1, 0), 0);
     v.back().category = "World";
+    orch("erhu", "Erhu", "Two-string bowed fiddle \xc2\xb7 China", patch(0.1f, 0.3f, 2800, 1, 0, 1, 0), 0);
+    v.back().category = "World";
+    { auto i = pipe("World", "daegeum", "Daegeum", "Large bamboo flute \xc2\xb7 Korea", 0.45f, 0.3f, 0); v.push_back(i); }
+    in(bar("World", "steel-drum", "Steel Drum", "Tuned oil drum \xc2\xb7 Trinidad and Tobago", {1, 2.0f, 3.0f, 4.1f}, {1, .6f, .3f, .1f}, 1.2f, 0.0f, 0.5f, 0.15f, 0, 0.7f), "World");
+    in(withBody(pluck("World", "banjo", "Banjo", "Bright drum-headed lute \xc2\xb7 North America", 0.9f, 0.993f, -1), 0.2f, 300, 700, 0.5f), "World");
+    in(withBody(pluck("World", "ukulele", "Ukulele", "Small four-string guitar \xc2\xb7 Hawaii", 0.6f, 0.994f), 0.15f, 220, 450, 0.4f), "World");
+    orch("harmonica", "Harmonica", "Diatonic mouth harp", patch(0.03f, 0.15f, 2200, 0.3f, 0.8f, 1, 0), 0);
+    v.back().category = "World";
 }
 
 std::vector<Instrument> build()

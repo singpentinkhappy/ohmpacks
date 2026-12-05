@@ -2,7 +2,7 @@
  "format": 1,
  "id": "world",
  "name": "World and Mallets",
- "version": 1,
+ "version": 2,
  "instruments": [
   {
    "id": "kalimba",
@@ -575,6 +575,2272 @@
    ],
    "release": 2.0,
    "velTrack": 0.6
+  },
+  {
+   "id": "erhu",
+   "license": "CC0",
+   "credit": "Aliexpress Erhu samples (sfzinstruments)",
+   "source": "https://github.com/sfzinstruments/aliexpress-erhu",
+   "zones": [
+    {
+     "file": "erhu-000.ogg",
+     "root": 61.806,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 136555
+    },
+    {
+     "file": "erhu-001.ogg",
+     "root": 62.979,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 43791,
+     "loopEnd": 117800
+    },
+    {
+     "file": "erhu-002.ogg",
+     "root": 64.103,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 132100
+    },
+    {
+     "file": "erhu-003.ogg",
+     "root": 65.112,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 42285,
+     "loopEnd": 111734
+    },
+    {
+     "file": "erhu-004.ogg",
+     "root": 65.963,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 43133,
+     "loopEnd": 114212
+    },
+    {
+     "file": "erhu-005.ogg",
+     "root": 67.004,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 39336,
+     "loopEnd": 104007
+    },
+    {
+     "file": "erhu-006.ogg",
+     "root": 68.012,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 40529,
+     "loopEnd": 108323
+    },
+    {
+     "file": "erhu-007.ogg",
+     "root": 69.112,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 37917,
+     "loopEnd": 99676
+    },
+    {
+     "file": "erhu-008.ogg",
+     "root": 70.087,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 34916,
+     "loopEnd": 89856
+    },
+    {
+     "file": "erhu-009.ogg",
+     "root": 71.004,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 37011,
+     "loopEnd": 95883
+    },
+    {
+     "file": "erhu-010.ogg",
+     "root": 72.145,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 37526,
+     "loopEnd": 97896
+    },
+    {
+     "file": "erhu-011.ogg",
+     "root": 72.938,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 39749,
+     "loopEnd": 104815
+    },
+    {
+     "file": "erhu-012.ogg",
+     "root": 74.136,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 37479,
+     "loopEnd": 97271
+    },
+    {
+     "file": "erhu-013.ogg",
+     "root": 74.979,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 28687,
+     "loopEnd": 70977
+    },
+    {
+     "file": "erhu-014.ogg",
+     "root": 75.946,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 31864,
+     "loopEnd": 81131
+    },
+    {
+     "file": "erhu-015.ogg",
+     "root": 77.112,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 31080,
+     "loopEnd": 78032
+    },
+    {
+     "file": "erhu-016.ogg",
+     "root": 78.054,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 39706,
+     "loopEnd": 105398
+    },
+    {
+     "file": "erhu-017.ogg",
+     "root": 78.988,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 36922,
+     "loopEnd": 95554
+    },
+    {
+     "file": "erhu-018.ogg",
+     "root": 79.971,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 34349,
+     "loopEnd": 89056
+    },
+    {
+     "file": "erhu-019.ogg",
+     "root": 81.277,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 37001,
+     "loopEnd": 95810
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.5
+  },
+  {
+   "id": "guzheng",
+   "license": "CC0",
+   "credit": "Guzheng samples by Pufermufin (Freesound), mapped by XSXB-Band-Samples",
+   "source": "https://github.com/sparklecatta-lang/XSXB-Band-Samples",
+   "zones": [
+    {
+     "file": "guzheng-000.ogg",
+     "root": 38.119,
+     "lo": 0,
+     "hi": 40,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-001.ogg",
+     "root": 42.821,
+     "lo": 41,
+     "hi": 44,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-002.ogg",
+     "root": 45.115,
+     "lo": 45,
+     "hi": 47,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-003.ogg",
+     "root": 50.12,
+     "lo": 48,
+     "hi": 51,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-004.ogg",
+     "root": 53.094,
+     "lo": 52,
+     "hi": 54,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-005.ogg",
+     "root": 53.169,
+     "lo": 52,
+     "hi": 54,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-006.ogg",
+     "root": 55.067,
+     "lo": 55,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-007.ogg",
+     "root": 55.092,
+     "lo": 55,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-008.ogg",
+     "root": 57.127,
+     "lo": 57,
+     "hi": 58,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-009.ogg",
+     "root": 57.127,
+     "lo": 57,
+     "hi": 58,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-010.ogg",
+     "root": 60.152,
+     "lo": 59,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-011.ogg",
+     "root": 60.102,
+     "lo": 59,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-012.ogg",
+     "root": 61.982,
+     "lo": 62,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-013.ogg",
+     "root": 61.942,
+     "lo": 62,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-014.ogg",
+     "root": 64.549,
+     "lo": 64,
+     "hi": 66,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-015.ogg",
+     "root": 64.937,
+     "lo": 64,
+     "hi": 66,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-016.ogg",
+     "root": 66.997,
+     "lo": 67,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-017.ogg",
+     "root": 67.002,
+     "lo": 67,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-018.ogg",
+     "root": 72.023,
+     "lo": 70,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-019.ogg",
+     "root": 72.035,
+     "lo": 70,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-020.ogg",
+     "root": 74.092,
+     "lo": 74,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-021.ogg",
+     "root": 74.116,
+     "lo": 74,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-022.ogg",
+     "root": 78.54,
+     "lo": 77,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "guzheng-023.ogg",
+     "root": 86.269,
+     "lo": 83,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.6,
+   "velTrack": 0.7
+  },
+  {
+   "id": "kora",
+   "license": "CC0",
+   "credit": "Kora samples by Simone Piervergili",
+   "source": "https://github.com/NeoSoundFonts/SP-Kora",
+   "zones": [
+    {
+     "file": "kora-000.ogg",
+     "root": 41.673,
+     "lo": 0,
+     "hi": 44,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kora-001.ogg",
+     "root": 48.004,
+     "lo": 45,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.5,
+   "velTrack": 0.7
+  },
+  {
+   "id": "bansuri",
+   "license": "CC0",
+   "credit": "Bamboo flute samples by Simone Piervergili",
+   "source": "https://github.com/NeoSoundFonts/SP-Bamboo-Flute",
+   "zones": [
+    {
+     "file": "bansuri-000.ogg",
+     "root": 71.764,
+     "lo": 0,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 87567,
+     "loopEnd": 98619
+    },
+    {
+     "file": "bansuri-001.ogg",
+     "root": 73.988,
+     "lo": 73,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 97089,
+     "loopEnd": 116320
+    },
+    {
+     "file": "bansuri-002.ogg",
+     "root": 75.549,
+     "lo": 75,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 115788,
+     "loopEnd": 133441
+    },
+    {
+     "file": "bansuri-003.ogg",
+     "root": 76.905,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 100634,
+     "loopEnd": 116965
+    },
+    {
+     "file": "bansuri-004.ogg",
+     "root": 78.698,
+     "lo": 78,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 100100,
+     "loopEnd": 114753
+    },
+    {
+     "file": "bansuri-005.ogg",
+     "root": 80.508,
+     "lo": 80,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 86258,
+     "loopEnd": 99318
+    },
+    {
+     "file": "bansuri-006.ogg",
+     "root": 82.145,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 94919,
+     "loopEnd": 107151
+    },
+    {
+     "file": "bansuri-007.ogg",
+     "root": 83.988,
+     "lo": 83,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 81092,
+     "loopEnd": 92071
+    },
+    {
+     "file": "bansuri-008.ogg",
+     "root": 85.764,
+     "lo": 85,
+     "hi": 86,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 99150,
+     "loopEnd": 118956
+    },
+    {
+     "file": "bansuri-009.ogg",
+     "root": 87.153,
+     "lo": 87,
+     "hi": 87,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 117430,
+     "loopEnd": 135152
+    },
+    {
+     "file": "bansuri-010.ogg",
+     "root": 88.69,
+     "lo": 88,
+     "hi": 89,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 73518,
+     "loopEnd": 81779
+    },
+    {
+     "file": "bansuri-011.ogg",
+     "root": 90.12,
+     "lo": 90,
+     "hi": 102,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 73982,
+     "loopEnd": 81457
+    },
+    {
+     "file": "bansuri-012.ogg",
+     "root": 71.764,
+     "lo": 0,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 87567,
+     "loopEnd": 98619
+    },
+    {
+     "file": "bansuri-013.ogg",
+     "root": 73.988,
+     "lo": 73,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 97089,
+     "loopEnd": 116320
+    },
+    {
+     "file": "bansuri-014.ogg",
+     "root": 75.549,
+     "lo": 75,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 115788,
+     "loopEnd": 133441
+    },
+    {
+     "file": "bansuri-015.ogg",
+     "root": 76.971,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 100634,
+     "loopEnd": 116965
+    },
+    {
+     "file": "bansuri-016.ogg",
+     "root": 78.69,
+     "lo": 78,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 100100,
+     "loopEnd": 114753
+    },
+    {
+     "file": "bansuri-017.ogg",
+     "root": 80.508,
+     "lo": 80,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 86258,
+     "loopEnd": 99318
+    },
+    {
+     "file": "bansuri-018.ogg",
+     "root": 82.145,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 94919,
+     "loopEnd": 107151
+    },
+    {
+     "file": "bansuri-019.ogg",
+     "root": 83.988,
+     "lo": 83,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 81092,
+     "loopEnd": 92071
+    },
+    {
+     "file": "bansuri-020.ogg",
+     "root": 85.764,
+     "lo": 85,
+     "hi": 86,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 99150,
+     "loopEnd": 118956
+    },
+    {
+     "file": "bansuri-021.ogg",
+     "root": 87.203,
+     "lo": 87,
+     "hi": 87,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 117430,
+     "loopEnd": 135152
+    },
+    {
+     "file": "bansuri-022.ogg",
+     "root": 88.69,
+     "lo": 88,
+     "hi": 89,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 73518,
+     "loopEnd": 81779
+    },
+    {
+     "file": "bansuri-023.ogg",
+     "root": 90.12,
+     "lo": 90,
+     "hi": 102,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 73982,
+     "loopEnd": 81457
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.5
+  },
+  {
+   "id": "steel-drum",
+   "license": "Unlicense",
+   "credit": "jSteelDrum by Jeff Learman",
+   "source": "https://github.com/sfzinstruments/jlearman.SteelDrum",
+   "zones": [
+    {
+     "file": "steel-drum-000.ogg",
+     "root": 60.103,
+     "lo": 54,
+     "hi": 60,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-001.ogg",
+     "root": 60.88,
+     "lo": 61,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-002.ogg",
+     "root": 62.128,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-003.ogg",
+     "root": 62.988,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-004.ogg",
+     "root": 63.93,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-005.ogg",
+     "root": 64.93,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-006.ogg",
+     "root": 65.963,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-007.ogg",
+     "root": 67.004,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-008.ogg",
+     "root": 68.045,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-009.ogg",
+     "root": 69.103,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-010.ogg",
+     "root": 70.021,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-011.ogg",
+     "root": 70.979,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-012.ogg",
+     "root": 71.888,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-013.ogg",
+     "root": 72.872,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-014.ogg",
+     "root": 74.203,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-015.ogg",
+     "root": 74.88,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-016.ogg",
+     "root": 75.971,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-017.ogg",
+     "root": 77.021,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-018.ogg",
+     "root": 78.203,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-019.ogg",
+     "root": 79.012,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-020.ogg",
+     "root": 80.153,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-021.ogg",
+     "root": 80.797,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-022.ogg",
+     "root": 81.996,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-023.ogg",
+     "root": 83.128,
+     "lo": 83,
+     "hi": 89,
+     "loVel": 1,
+     "hiVel": 20
+    },
+    {
+     "file": "steel-drum-024.ogg",
+     "root": 60.103,
+     "lo": 54,
+     "hi": 60,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-025.ogg",
+     "root": 60.88,
+     "lo": 61,
+     "hi": 61,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-026.ogg",
+     "root": 62.112,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-027.ogg",
+     "root": 62.996,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-028.ogg",
+     "root": 63.83,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-029.ogg",
+     "root": 65.012,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-030.ogg",
+     "root": 65.938,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-031.ogg",
+     "root": 66.996,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-032.ogg",
+     "root": 68.054,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-033.ogg",
+     "root": 69.128,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-034.ogg",
+     "root": 70.012,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-035.ogg",
+     "root": 71.079,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-036.ogg",
+     "root": 72.012,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-037.ogg",
+     "root": 72.864,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-038.ogg",
+     "root": 73.946,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-039.ogg",
+     "root": 74.864,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-040.ogg",
+     "root": 75.971,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-041.ogg",
+     "root": 76.996,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-042.ogg",
+     "root": 78.186,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-043.ogg",
+     "root": 79.021,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-044.ogg",
+     "root": 80.227,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-045.ogg",
+     "root": 80.814,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-046.ogg",
+     "root": 81.624,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-047.ogg",
+     "root": 83.128,
+     "lo": 83,
+     "hi": 89,
+     "loVel": 21,
+     "hiVel": 52
+    },
+    {
+     "file": "steel-drum-048.ogg",
+     "root": 60.103,
+     "lo": 54,
+     "hi": 60,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-049.ogg",
+     "root": 60.913,
+     "lo": 61,
+     "hi": 61,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-050.ogg",
+     "root": 62.136,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-051.ogg",
+     "root": 62.996,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-052.ogg",
+     "root": 63.93,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-053.ogg",
+     "root": 64.996,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-054.ogg",
+     "root": 65.938,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-055.ogg",
+     "root": 67.004,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-056.ogg",
+     "root": 68.087,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-057.ogg",
+     "root": 69.128,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-058.ogg",
+     "root": 70.012,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-059.ogg",
+     "root": 71.128,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-060.ogg",
+     "root": 72.07,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-061.ogg",
+     "root": 72.897,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-062.ogg",
+     "root": 73.913,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-063.ogg",
+     "root": 75.054,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-064.ogg",
+     "root": 76.12,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-065.ogg",
+     "root": 76.979,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-066.ogg",
+     "root": 78.194,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-067.ogg",
+     "root": 79.054,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-068.ogg",
+     "root": 80.103,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-069.ogg",
+     "root": 80.715,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-070.ogg",
+     "root": 81.971,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-071.ogg",
+     "root": 83.12,
+     "lo": 83,
+     "hi": 89,
+     "loVel": 53,
+     "hiVel": 76
+    },
+    {
+     "file": "steel-drum-072.ogg",
+     "root": 60.079,
+     "lo": 54,
+     "hi": 60,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-073.ogg",
+     "root": 60.921,
+     "lo": 61,
+     "hi": 61,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-074.ogg",
+     "root": 62.17,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-075.ogg",
+     "root": 62.979,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-076.ogg",
+     "root": 63.93,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-077.ogg",
+     "root": 65.062,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-078.ogg",
+     "root": 65.971,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-079.ogg",
+     "root": 67.087,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-080.ogg",
+     "root": 68.153,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-081.ogg",
+     "root": 69.12,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-082.ogg",
+     "root": 70.004,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-083.ogg",
+     "root": 71.128,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-084.ogg",
+     "root": 72.07,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-085.ogg",
+     "root": 72.897,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-086.ogg",
+     "root": 73.913,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-087.ogg",
+     "root": 75.054,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-088.ogg",
+     "root": 76.12,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-089.ogg",
+     "root": 76.979,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-090.ogg",
+     "root": 78.194,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-091.ogg",
+     "root": 79.054,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-092.ogg",
+     "root": 80.103,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-093.ogg",
+     "root": 80.715,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-094.ogg",
+     "root": 81.971,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-095.ogg",
+     "root": 83.12,
+     "lo": 83,
+     "hi": 89,
+     "loVel": 77,
+     "hiVel": 100
+    },
+    {
+     "file": "steel-drum-096.ogg",
+     "root": 60.103,
+     "lo": 54,
+     "hi": 60,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-097.ogg",
+     "root": 60.888,
+     "lo": 61,
+     "hi": 61,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-098.ogg",
+     "root": 62.17,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-099.ogg",
+     "root": 63.045,
+     "lo": 63,
+     "hi": 63,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-100.ogg",
+     "root": 63.888,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-101.ogg",
+     "root": 64.988,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-102.ogg",
+     "root": 65.979,
+     "lo": 66,
+     "hi": 66,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-103.ogg",
+     "root": 67.021,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-104.ogg",
+     "root": 68.095,
+     "lo": 68,
+     "hi": 68,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-105.ogg",
+     "root": 69.128,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-106.ogg",
+     "root": 70.012,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-107.ogg",
+     "root": 71.153,
+     "lo": 71,
+     "hi": 71,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-108.ogg",
+     "root": 72.095,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-109.ogg",
+     "root": 73.252,
+     "lo": 73,
+     "hi": 73,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-110.ogg",
+     "root": 74.509,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-111.ogg",
+     "root": 75.07,
+     "lo": 75,
+     "hi": 75,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-112.ogg",
+     "root": 76.0,
+     "lo": 76,
+     "hi": 76,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-113.ogg",
+     "root": 77.12,
+     "lo": 77,
+     "hi": 77,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-114.ogg",
+     "root": 78.194,
+     "lo": 78,
+     "hi": 78,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-115.ogg",
+     "root": 79.145,
+     "lo": 79,
+     "hi": 79,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-116.ogg",
+     "root": 80.244,
+     "lo": 80,
+     "hi": 80,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-117.ogg",
+     "root": 80.789,
+     "lo": 81,
+     "hi": 81,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-118.ogg",
+     "root": 82.004,
+     "lo": 82,
+     "hi": 82,
+     "loVel": 101,
+     "hiVel": 127
+    },
+    {
+     "file": "steel-drum-119.ogg",
+     "root": 83.145,
+     "lo": 83,
+     "hi": 89,
+     "loVel": 101,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.4,
+   "velTrack": 0.6
+  },
+  {
+   "id": "banjo",
+   "license": "CC0",
+   "credit": "Ganjo (guitar banjo) samples (sfzinstruments)",
+   "source": "https://github.com/sfzinstruments/ganjo",
+   "zones": [
+    {
+     "file": "banjo-000.ogg",
+     "root": 39.376,
+     "lo": 38,
+     "hi": 39,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-001.ogg",
+     "root": 40.476,
+     "lo": 40,
+     "hi": 40,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-002.ogg",
+     "root": 41.55,
+     "lo": 41,
+     "hi": 41,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-003.ogg",
+     "root": 42.492,
+     "lo": 42,
+     "hi": 42,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-004.ogg",
+     "root": 43.542,
+     "lo": 43,
+     "hi": 43,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-005.ogg",
+     "root": 44.409,
+     "lo": 44,
+     "hi": 44,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-006.ogg",
+     "root": 45.558,
+     "lo": 45,
+     "hi": 45,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-007.ogg",
+     "root": 46.517,
+     "lo": 46,
+     "hi": 46,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-008.ogg",
+     "root": 47.509,
+     "lo": 47,
+     "hi": 47,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-009.ogg",
+     "root": 49.418,
+     "lo": 48,
+     "hi": 49,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-010.ogg",
+     "root": 50.542,
+     "lo": 50,
+     "hi": 50,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-011.ogg",
+     "root": 51.5,
+     "lo": 51,
+     "hi": 51,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-012.ogg",
+     "root": 52.476,
+     "lo": 52,
+     "hi": 52,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-013.ogg",
+     "root": 53.476,
+     "lo": 53,
+     "hi": 53,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-014.ogg",
+     "root": 54.467,
+     "lo": 54,
+     "hi": 54,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-015.ogg",
+     "root": 55.575,
+     "lo": 55,
+     "hi": 55,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-016.ogg",
+     "root": 56.517,
+     "lo": 56,
+     "hi": 56,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-017.ogg",
+     "root": 57.302,
+     "lo": 57,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-018.ogg",
+     "root": 58.352,
+     "lo": 58,
+     "hi": 58,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-019.ogg",
+     "root": 59.385,
+     "lo": 59,
+     "hi": 59,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-020.ogg",
+     "root": 60.36,
+     "lo": 60,
+     "hi": 60,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-021.ogg",
+     "root": 61.418,
+     "lo": 61,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-022.ogg",
+     "root": 63.227,
+     "lo": 63,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-023.ogg",
+     "root": 67.178,
+     "lo": 66,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-024.ogg",
+     "root": 68.294,
+     "lo": 68,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-025.ogg",
+     "root": 70.459,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "banjo-026.ogg",
+     "root": 71.12,
+     "lo": 71,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.7
+  },
+  {
+   "id": "ukulele",
+   "license": "CC0",
+   "credit": "Ukulele samples by Simone Piervergili",
+   "source": "https://github.com/NeoSoundFonts/SimonePiervergili-Ukulele",
+   "zones": [
+    {
+     "file": "ukulele-000.ogg",
+     "root": 59.756,
+     "lo": 0,
+     "hi": 61,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-001.ogg",
+     "root": 63.713,
+     "lo": 62,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-002.ogg",
+     "root": 66.946,
+     "lo": 65,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-003.ogg",
+     "root": 68.864,
+     "lo": 68,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-004.ogg",
+     "root": 71.888,
+     "lo": 70,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-005.ogg",
+     "root": 73.847,
+     "lo": 73,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-006.ogg",
+     "root": 74.847,
+     "lo": 75,
+     "hi": 77,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-007.ogg",
+     "root": 77.872,
+     "lo": 78,
+     "hi": 80,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "ukulele-008.ogg",
+     "root": 80.855,
+     "lo": 81,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.7
+  },
+  {
+   "id": "harmonica",
+   "license": "CC0",
+   "credit": "Harmonica samples by Simone Piervergili",
+   "source": "https://github.com/NeoSoundFonts/SimonePiervergili-HohnerSilverstar",
+   "zones": [
+    {
+     "file": "harmonica-000.ogg",
+     "root": 60.227,
+     "lo": 0,
+     "hi": 60,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 79952,
+     "loopEnd": 88437
+    },
+    {
+     "file": "harmonica-001.ogg",
+     "root": 64.037,
+     "lo": 61,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 103539,
+     "loopEnd": 113136
+    },
+    {
+     "file": "harmonica-002.ogg",
+     "root": 67.103,
+     "lo": 65,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 71632,
+     "loopEnd": 78440
+    },
+    {
+     "file": "harmonica-003.ogg",
+     "root": 72.178,
+     "lo": 68,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 71950,
+     "loopEnd": 79625
+    },
+    {
+     "file": "harmonica-004.ogg",
+     "root": 76.31,
+     "lo": 73,
+     "hi": 76,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 93814,
+     "loopEnd": 102813
+    },
+    {
+     "file": "harmonica-005.ogg",
+     "root": 79.31,
+     "lo": 77,
+     "hi": 79,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 82354,
+     "loopEnd": 90751
+    },
+    {
+     "file": "harmonica-006.ogg",
+     "root": 84.294,
+     "lo": 80,
+     "hi": 84,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 88427,
+     "loopEnd": 97504
+    },
+    {
+     "file": "harmonica-007.ogg",
+     "root": 88.244,
+     "lo": 85,
+     "hi": 88,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 91195,
+     "loopEnd": 100199
+    },
+    {
+     "file": "harmonica-008.ogg",
+     "root": 91.236,
+     "lo": 89,
+     "hi": 91,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 81879,
+     "loopEnd": 90592
+    },
+    {
+     "file": "harmonica-009.ogg",
+     "root": 96.211,
+     "lo": 92,
+     "hi": 108,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 83565,
+     "loopEnd": 91888
+    }
+   ],
+   "release": 0.15,
+   "velTrack": 0.5
+  },
+  {
+   "id": "daegeum",
+   "license": "MIT",
+   "credit": "Daegeum Sanjo Sampler by jonijonii",
+   "source": "https://github.com/jonijonii/Daegeum-Sanjo-Sampler",
+   "zones": [
+    {
+     "file": "daegeum-000.ogg",
+     "root": 59.797,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166148
+    },
+    {
+     "file": "daegeum-001.ogg",
+     "root": 63.145,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166027
+    },
+    {
+     "file": "daegeum-002.ogg",
+     "root": 64.607,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167992
+    },
+    {
+     "file": "daegeum-003.ogg",
+     "root": 65.905,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166000
+    },
+    {
+     "file": "daegeum-004.ogg",
+     "root": 68.045,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166036
+    },
+    {
+     "file": "daegeum-005.ogg",
+     "root": 69.739,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167999
+    },
+    {
+     "file": "daegeum-006.ogg",
+     "root": 71.335,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167983
+    },
+    {
+     "file": "daegeum-007.ogg",
+     "root": 72.186,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166068
+    },
+    {
+     "file": "daegeum-008.ogg",
+     "root": 74.83,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166163
+    },
+    {
+     "file": "daegeum-009.ogg",
+     "root": 76.285,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166050
+    },
+    {
+     "file": "daegeum-010.ogg",
+     "root": 77.731,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167938
+    },
+    {
+     "file": "daegeum-011.ogg",
+     "root": 80.087,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166013
+    },
+    {
+     "file": "daegeum-012.ogg",
+     "root": 81.764,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167218
+    },
+    {
+     "file": "daegeum-013.ogg",
+     "root": 83.393,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166003
+    },
+    {
+     "file": "daegeum-014.ogg",
+     "root": 84.194,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167963
+    },
+    {
+     "file": "daegeum-015.ogg",
+     "root": 86.153,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167983
+    },
+    {
+     "file": "daegeum-016.ogg",
+     "root": 88.484,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 167982
+    },
+    {
+     "file": "daegeum-017.ogg",
+     "root": 90.517,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 166607
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.5
   }
  ],
  "impulses": []
