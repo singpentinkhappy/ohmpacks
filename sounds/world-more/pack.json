@@ -1,0 +1,1902 @@
+{
+ "format": 1,
+ "id": "world-more",
+ "name": "More World Instruments",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "qanun",
+   "license": "CC0",
+   "credit": "Freesound recordings by barisbozkurt (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "qanun-000.ogg",
+     "root": 52.938,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-001.ogg",
+     "root": 53.963,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-002.ogg",
+     "root": 54.98,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-003.ogg",
+     "root": 55.962,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-004.ogg",
+     "root": 56.988,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-005.ogg",
+     "root": 58.138,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-006.ogg",
+     "root": 59.179,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-007.ogg",
+     "root": 59.88,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-008.ogg",
+     "root": 60.988,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-009.ogg",
+     "root": 62.013,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-010.ogg",
+     "root": 63.005,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-011.ogg",
+     "root": 64.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-012.ogg",
+     "root": 64.996,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-013.ogg",
+     "root": 66.054,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-014.ogg",
+     "root": 66.996,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-015.ogg",
+     "root": 67.913,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-016.ogg",
+     "root": 69.071,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-017.ogg",
+     "root": 70.054,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-018.ogg",
+     "root": 71.179,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-019.ogg",
+     "root": 71.913,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-020.ogg",
+     "root": 72.838,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-021.ogg",
+     "root": 73.954,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-022.ogg",
+     "root": 74.979,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-023.ogg",
+     "root": 76.121,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-024.ogg",
+     "root": 77.029,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-025.ogg",
+     "root": 78.254,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-026.ogg",
+     "root": 79.02,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-027.ogg",
+     "root": 80.171,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-028.ogg",
+     "root": 81.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-029.ogg",
+     "root": 81.921,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-030.ogg",
+     "root": 83.205,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-031.ogg",
+     "root": 83.971,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-032.ogg",
+     "root": 85.054,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-033.ogg",
+     "root": 86.02,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-034.ogg",
+     "root": 86.754,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "qanun-035.ogg",
+     "root": 88.113,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.5
+  },
+  {
+   "id": "sitar",
+   "license": "CC0",
+   "credit": "Freesound recordings by FuzzyTuesday, JOHNWALLY, zgump (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "sitar-000.ogg",
+     "root": 47.009,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-001.ogg",
+     "root": 48.018,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-002.ogg",
+     "root": 48.993,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-003.ogg",
+     "root": 51.009,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-004.ogg",
+     "root": 52.976,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-005.ogg",
+     "root": 55.976,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-006.ogg",
+     "root": 58.018,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-007.ogg",
+     "root": 59.051,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-008.ogg",
+     "root": 63.018,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-009.ogg",
+     "root": 65.009,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-010.ogg",
+     "root": 67.976,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-011.ogg",
+     "root": 70.042,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "sitar-012.ogg",
+     "root": 71.026,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.5
+  },
+  {
+   "id": "oud",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by xserra, hammondman (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "oud-000.ogg",
+     "root": 39.189,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-001.ogg",
+     "root": 42.998,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-002.ogg",
+     "root": 45.072,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-003.ogg",
+     "root": 48.047,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-004.ogg",
+     "root": 51.223,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-005.ogg",
+     "root": 56.948,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-006.ogg",
+     "root": 58.031,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-007.ogg",
+     "root": 58.84,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-008.ogg",
+     "root": 59.681,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-009.ogg",
+     "root": 60.998,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-010.ogg",
+     "root": 61.898,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-011.ogg",
+     "root": 63.781,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-012.ogg",
+     "root": 65.157,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "oud-013.ogg",
+     "root": 65.714,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.35
+  },
+  {
+   "id": "ney",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by xserra, avnonsen (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "ney-000.ogg",
+     "root": 59.74,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 35044,
+     "loopEnd": 99342
+    },
+    {
+     "file": "ney-001.ogg",
+     "root": 61.4,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 12240,
+     "loopEnd": 30123
+    },
+    {
+     "file": "ney-002.ogg",
+     "root": 61.922,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 174527
+    },
+    {
+     "file": "ney-003.ogg",
+     "root": 64.991,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 11120,
+     "loopEnd": 28525
+    },
+    {
+     "file": "ney-004.ogg",
+     "root": 71.391,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 129209
+    },
+    {
+     "file": "ney-005.ogg",
+     "root": 72.666,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 11495,
+     "loopEnd": 30019
+    }
+   ],
+   "velTrack": 0.5,
+   "release": 0.3
+  },
+  {
+   "id": "gayageum",
+   "license": "CC0",
+   "credit": "Freesound recordings by spt3125 (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "gayageum-000.ogg",
+     "root": 44.996,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-001.ogg",
+     "root": 57.029,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-002.ogg",
+     "root": 69.062,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-003.ogg",
+     "root": 47.029,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-004.ogg",
+     "root": 59.037,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-005.ogg",
+     "root": 71.054,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-006.ogg",
+     "root": 35.955,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-007.ogg",
+     "root": 48.004,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-008.ogg",
+     "root": 60.045,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-009.ogg",
+     "root": 72.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-010.ogg",
+     "root": 37.971,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-011.ogg",
+     "root": 50.037,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-012.ogg",
+     "root": 62.004,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-013.ogg",
+     "root": 74.062,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-014.ogg",
+     "root": 40.012,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-015.ogg",
+     "root": 52.012,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-016.ogg",
+     "root": 64.012,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-017.ogg",
+     "root": 40.988,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-018.ogg",
+     "root": 53.004,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-019.ogg",
+     "root": 65.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-020.ogg",
+     "root": 43.004,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-021.ogg",
+     "root": 55.07,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gayageum-022.ogg",
+     "root": 66.979,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.5
+  },
+  {
+   "id": "baglama",
+   "license": "CC0",
+   "credit": "Freesound recordings by fcerim (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "baglama-000.ogg",
+     "root": 43.028,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-001.ogg",
+     "root": 45.053,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-002.ogg",
+     "root": 46.152,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-003.ogg",
+     "root": 47.094,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-004.ogg",
+     "root": 49.169,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-005.ogg",
+     "root": 52.078,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-006.ogg",
+     "root": 52.969,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-007.ogg",
+     "root": 54.069,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-008.ogg",
+     "root": 55.035,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-009.ogg",
+     "root": 56.061,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-010.ogg",
+     "root": 57.06,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-011.ogg",
+     "root": 58.085,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-012.ogg",
+     "root": 59.094,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-013.ogg",
+     "root": 59.986,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-014.ogg",
+     "root": 61.994,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "baglama-015.ogg",
+     "root": 63.069,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.35
+  },
+  {
+   "id": "angklung",
+   "license": "CC-BY 4.0",
+   "credit": "Freesound recordings by Parking Sun (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "angklung-000.ogg",
+     "root": 66.946,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-001.ogg",
+     "root": 69.153,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-002.ogg",
+     "root": 69.748,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-003.ogg",
+     "root": 71.2,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-004.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-005.ogg",
+     "root": 74,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-006.ogg",
+     "root": 76.203,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-007.ogg",
+     "root": 77.12,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-008.ogg",
+     "root": 78.186,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-009.ogg",
+     "root": 79.161,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-010.ogg",
+     "root": 81,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-011.ogg",
+     "root": 82.004,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-012.ogg",
+     "root": 83.211,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-013.ogg",
+     "root": 84.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "angklung-014.ogg",
+     "root": 86.1,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.6,
+   "release": 0.25
+  },
+  {
+   "id": "talempong",
+   "license": "CC0",
+   "credit": "Freesound recordings by ixnixnixn (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "talempong-000.ogg",
+     "root": 86.048,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "talempong-001.ogg",
+     "root": 84.688,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "talempong-002.ogg",
+     "root": 82.792,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "talempong-003.ogg",
+     "root": 80.414,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "talempong-004.ogg",
+     "root": 87.495,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.6,
+   "tuned": true
+  },
+  {
+   "id": "glass",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by Erbsland-Music, +Elias+ (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "glass-000.ogg",
+     "root": 72.054,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 176328
+    },
+    {
+     "file": "glass-001.ogg",
+     "root": 69.008,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 192000,
+     "loopEnd": 766562
+    },
+    {
+     "file": "glass-002.ogg",
+     "root": 75.971,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 192000,
+     "loopEnd": 766007
+    },
+    {
+     "file": "glass-003.ogg",
+     "root": 76.841,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 192000,
+     "loopEnd": 766202
+    },
+    {
+     "file": "glass-004.ogg",
+     "root": 95.32,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 192000,
+     "loopEnd": 767579
+    }
+   ],
+   "velTrack": 0.4,
+   "release": 1.2
+  },
+  {
+   "id": "bowl",
+   "license": "CC-BY 4.0",
+   "credit": "Freesound recordings by juskiddink, sonocrea (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "bowl-000.ogg",
+     "root": 63.343,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bowl-001.ogg",
+     "root": 68.57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.5,
+   "release": 2.0
+  },
+  {
+   "id": "tabla",
+   "license": "CC0",
+   "credit": "Freesound recordings by mmiron, Sycopation (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "tabla-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "tabla-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "tabla-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "tabla-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "tabla-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 4
+    },
+    {
+     "file": "tabla-005.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "tabla-006.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 6
+    },
+    {
+     "file": "tabla-007.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 7
+    },
+    {
+     "file": "tabla-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 8
+    },
+    {
+     "file": "tabla-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 9
+    },
+    {
+     "file": "tabla-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 10
+    }
+   ],
+   "velTrack": 0.7,
+   "oneShot": true,
+   "rows": [
+    "Ge",
+    "Na",
+    "Tin",
+    "Ke",
+    "Ge Open",
+    "Na Open",
+    "Te",
+    "Tas",
+    "Re",
+    "Dhe",
+    "Duggi"
+   ]
+  },
+  {
+   "id": "darbuka",
+   "license": "CC0",
+   "credit": "FreePats World Percussion (CC0) and freesound recordings by hollandm (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "darbuka-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "darbuka-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "darbuka-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "darbuka-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 0
+    },
+    {
+     "file": "darbuka-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "darbuka-005.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "darbuka-006.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "darbuka-007.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 0
+    },
+    {
+     "file": "darbuka-008.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "darbuka-009.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "darbuka-010.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "darbuka-011.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "darbuka-012.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 1
+    },
+    {
+     "file": "darbuka-013.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 1
+    },
+    {
+     "file": "darbuka-014.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 1
+    },
+    {
+     "file": "darbuka-015.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 1
+    },
+    {
+     "file": "darbuka-016.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 1
+    },
+    {
+     "file": "darbuka-017.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "darbuka-018.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "darbuka-019.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 2
+    },
+    {
+     "file": "darbuka-020.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 52,
+     "row": 2
+    },
+    {
+     "file": "darbuka-021.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 2
+    },
+    {
+     "file": "darbuka-022.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 53,
+     "hiVel": 91,
+     "row": 2
+    },
+    {
+     "file": "darbuka-023.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "darbuka-024.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 92,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "darbuka-025.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "darbuka-026.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 4
+    },
+    {
+     "file": "darbuka-027.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "darbuka-028.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 6
+    }
+   ],
+   "velTrack": 0.7,
+   "oneShot": true,
+   "rows": [
+    "Doum",
+    "Tek",
+    "Ka",
+    "Doum 2",
+    "Tek 2",
+    "Flick",
+    "Scrape"
+   ]
+  },
+  {
+   "id": "rebana",
+   "license": "CC-BY 3.0",
+   "credit": "Freesound recordings by RoNz (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "rebana-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "rebana-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "rebana-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "rebana-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "rebana-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 4
+    }
+   ],
+   "velTrack": 0.7,
+   "oneShot": true,
+   "rows": [
+    "Dung",
+    "Tak",
+    "Pak",
+    "Mute",
+    "Bass Mute"
+   ]
+  },
+  {
+   "id": "handpan",
+   "license": "CC0",
+   "credit": "Hang in D minor by the FreePats project",
+   "source": "https://freepats.zenvoid.org/ChromaticPercussion/hang.html",
+   "zones": [
+    {
+     "file": "handpan-000.ogg",
+     "root": 57.31,
+     "lo": 57,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-001.ogg",
+     "root": 57.335,
+     "lo": 57,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-002.ogg",
+     "root": 57.244,
+     "lo": 57,
+     "hi": 57,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-003.ogg",
+     "root": 62.087,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-004.ogg",
+     "root": 62.07,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-005.ogg",
+     "root": 62.045,
+     "lo": 62,
+     "hi": 62,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-006.ogg",
+     "root": 63.955,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-007.ogg",
+     "root": 63.955,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-008.ogg",
+     "root": 63.955,
+     "lo": 64,
+     "hi": 64,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-009.ogg",
+     "root": 65.029,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-010.ogg",
+     "root": 65.045,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-011.ogg",
+     "root": 65.004,
+     "lo": 65,
+     "hi": 65,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-012.ogg",
+     "root": 67.079,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-013.ogg",
+     "root": 67.095,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-014.ogg",
+     "root": 67.095,
+     "lo": 67,
+     "hi": 67,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-015.ogg",
+     "root": 68.971,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-016.ogg",
+     "root": 68.971,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-017.ogg",
+     "root": 68.996,
+     "lo": 69,
+     "hi": 69,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-018.ogg",
+     "root": 70.004,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-019.ogg",
+     "root": 70.045,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-020.ogg",
+     "root": 70.029,
+     "lo": 70,
+     "hi": 70,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-021.ogg",
+     "root": 72.079,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-022.ogg",
+     "root": 72.054,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-023.ogg",
+     "root": 72.021,
+     "lo": 72,
+     "hi": 72,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-024.ogg",
+     "root": 74.004,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-025.ogg",
+     "root": 74.021,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "handpan-026.ogg",
+     "root": 73.979,
+     "lo": 74,
+     "hi": 74,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 1.5,
+   "velTrack": 0.6
+  }
+ ],
+ "impulses": []
+}

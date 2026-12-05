@@ -45,6 +45,90 @@ also in a commercial app. Thank you to the people who recorded them.
 - Source: https://github.com/sgossner/VSCO-2-CE
 - Used for: upright-piano (keys), strings (orchestra), cello-section (orchestra), staccato-strings (orchestra), french-horn (orchestra), trombone (orchestra), tuba (orchestra)
 
+## Freesound recordings by barisbozkurt (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: qanun (world-more)
+
+## Freesound recordings by FuzzyTuesday, JOHNWALLY, zgump (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: sitar (world-more)
+
+## Freesound recordings by xserra, hammondman (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: oud (world-more)
+
+## Freesound recordings by xserra, avnonsen (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: ney (world-more)
+
+## Freesound recordings by spt3125 (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: gayageum (world-more)
+
+## Freesound recordings by fcerim (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: baglama (world-more)
+
+## Freesound recordings by Parking Sun (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0
+- Source: https://freesound.org
+- Used for: angklung (world-more)
+
+## Freesound recordings by ixnixnixn (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: talempong (world-more)
+
+## Freesound recordings by Erbsland-Music, +Elias+ (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: glass (world-more)
+
+## Freesound recordings by juskiddink, sonocrea (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0
+- Source: https://freesound.org
+- Used for: bowl (world-more)
+
+## Freesound recordings by mmiron, Sycopation (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: tabla (world-more)
+
+## FreePats World Percussion (CC0) and freesound recordings by hollandm (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: darbuka (world-more)
+
+## Freesound recordings by RoNz (every sound: licenses/freesound.md)
+
+- License: CC-BY 3.0
+- Source: https://freesound.org
+- Used for: rebana (world-more)
+
+## Hang in D minor by the FreePats project
+
+- License: CC0
+- Source: https://freepats.zenvoid.org/ChromaticPercussion/hang.html
+- Used for: handpan (world-more)
+
 ## Aliexpress Erhu samples (sfzinstruments)
 
 - License: CC0
@@ -103,4 +187,6 @@ Samples were trimmed, looped, tuned, normalized and converted to mono Ogg Vorbis
 `tools/soundpacks/build_packs.py`. CC-BY-SA samples (the drum kit) stay under CC-BY-SA 3.0;
 the Artistic License 2.0 samples (the gamelan) are modified versions, named as such here.
 MIT-licensed samples (the daegeum): Copyright (c) 2026 jonijonii, under the MIT License.
+Freesound recordings: every sound, its author, license and link is listed in
+`sounds/licenses/freesound.md`; notes were cut out of longer recordings where needed.
 The full license texts are in `sounds/licenses/`.

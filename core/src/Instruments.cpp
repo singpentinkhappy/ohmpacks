@@ -269,6 +269,11 @@ void addMore(std::vector<Instrument>& v)
     in(withBody(pluck("World", "ukulele", "Ukulele", "Small four-string guitar \xc2\xb7 Hawaii", 0.6f, 0.994f), 0.15f, 220, 450, 0.4f), "World");
     orch("harmonica", "Harmonica", "Diatonic mouth harp", patch(0.03f, 0.15f, 2200, 0.3f, 0.8f, 1, 0), 0);
     v.back().category = "World";
+    in(withBody(pluck("World", "gayageum", "Gayageum", "Silk-string zither \xc2\xb7 Korea", 0.8f, 0.997f), 0.15f, 200, 450, 0.35f), "World");
+    in(withBody(pluck("World", "baglama", "Baglama", "Long-neck lute (saz) \xc2\xb7 Turkey", 0.85f, 0.997f), 0.12f, 250, 600, 0.35f), "World");
+    in(drums("Indonesia", "rebana", "Rebana", "Frame drum \xc2\xb7 Malay and Islamic music",
+          {skin(tone("Dung", 110, 1.4f, 0.5f)), noise("Tak", 0.8f, 0.04f, 3000, 2.0f, 500, 0.04f), noise("Pak", 0.7f, 0.05f, 2200, 1.8f, 380, 0.05f),
+           noise("Mute", 0.5f, 0.02f, 2500, 2.0f), noise("Bass Mute", 0.5f, 0.03f, 900, 1.5f, 200, 0.04f)}), "Indonesia");
 }
 
 std::vector<Instrument> build()
@@ -346,10 +351,14 @@ std::vector<Instrument> build()
     v.push_back(pipe("World", "ney", "Ney", "Reed flute \xc2\xb7 Arabic and Turkish", 0.7f, 0.26f));
     v.push_back(pipe("World", "bansuri", "Bansuri", "Bamboo flute \xc2\xb7 India", 0.4f, 0.32f));
     v.push_back(drums("World", "darbuka", "Darbuka", "Goblet drum \xc2\xb7 Middle East",
-        {skin(tone("Doum", 95, 1.4f, 0.4f)), noise("Tek", 0.8f, 0.05f, 4200, 2.0f, 1100, 0.05f), noise("Ka", 0.7f, 0.04f, 3000, 2.0f)}));
+        {skin(tone("Doum", 95, 1.4f, 0.4f)), noise("Tek", 0.8f, 0.05f, 4200, 2.0f, 1100, 0.05f), noise("Ka", 0.7f, 0.04f, 3000, 2.0f),
+         skin(tone("Doum 2", 85, 1.5f, 0.5f)), noise("Tek 2", 0.7f, 0.06f, 3800, 2.0f, 1000, 0.05f), noise("Flick", 0.5f, 0.03f, 5000, 2.0f),
+         noise("Scrape", 0.3f, 0.2f, 3000, 1.0f)}));
     v.push_back(drums("World", "tabla", "Tabla", "Drum pair \xc2\xb7 India",
         {skin(tone("Ge", 70, 1.8f, 0.6f)), tone("Na", 520, 1.0f, 0.35f, 0.3f, 0.02f, 3000, 2), tone("Tin", 400, 1.0f, 0.25f),
-         noise("Ke", 0.6f, 0.03f, 2500, 1.5f)}));
+         noise("Ke", 0.6f, 0.03f, 2500, 1.5f), skin(tone("Ge Open", 65, 2.0f, 1.2f)), tone("Na Open", 520, 1.0f, 0.8f, 0.3f, 0.02f, 3000, 2),
+         noise("Te", 0.5f, 0.03f, 3200, 1.5f), tone("Tas", 450, 0.9f, 0.5f), noise("Re", 0.5f, 0.04f, 2800, 1.5f),
+         skin(tone("Dhe", 75, 1.6f, 0.4f)), skin(tone("Duggi", 60, 2.0f, 0.9f))}));
     v.push_back(metal("World", "kalimba", "Kalimba", "Thumb piano \xc2\xb7 Africa", {1, 5.9f, 12.1f}, {1, .15f, .04f}, 1.6f, 0.0f, 0.002f, 1));
     v.push_back(metal("World", "handpan", "Handpan", "Steel tongue drum", {1, 2, 3.01f}, {1, .3f, .15f}, 3.0f, 0.6f, 0.01f));
     // Found sound

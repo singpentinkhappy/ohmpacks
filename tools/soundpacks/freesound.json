@@ -1,0 +1,1466 @@
+{
+ "instruments": {
+  "qanun": {
+   "mode": "pluck",
+   "release": 0.5,
+   "max_s": 4.0,
+   "zones": [
+    {
+     "id": 211133,
+     "start": 119.223,
+     "dur": 1.724,
+     "root": 52.95
+    },
+    {
+     "id": 211133,
+     "start": 114.173,
+     "dur": 4.998,
+     "root": 54.05
+    },
+    {
+     "id": 211133,
+     "start": 109.441,
+     "dur": 3.872,
+     "root": 55.05
+    },
+    {
+     "id": 211133,
+     "start": 105.413,
+     "dur": 3.982,
+     "root": 55.95
+    },
+    {
+     "id": 211133,
+     "start": 100.351,
+     "dur": 4.621,
+     "root": 57.05
+    },
+    {
+     "id": 211133,
+     "start": 95.492,
+     "dur": 4.859,
+     "root": 58.25
+    },
+    {
+     "id": 211133,
+     "start": 90.825,
+     "dur": 1.562,
+     "root": 59.15
+    },
+    {
+     "id": 211133,
+     "start": 85.995,
+     "dur": 4.83,
+     "root": 59.95
+    },
+    {
+     "id": 211133,
+     "start": 81.032,
+     "dur": 4.963,
+     "root": 61.05
+    },
+    {
+     "id": 211133,
+     "start": 75.9,
+     "dur": 4.917,
+     "root": 62.05
+    },
+    {
+     "id": 211133,
+     "start": 71.32,
+     "dur": 4.58,
+     "root": 63.05
+    },
+    {
+     "id": 211133,
+     "start": 66.49,
+     "dur": 4.528,
+     "root": 64.05
+    },
+    {
+     "id": 211133,
+     "start": 63.687,
+     "dur": 2.804,
+     "root": 65.05
+    },
+    {
+     "id": 211133,
+     "start": 59.838,
+     "dur": 3.849,
+     "root": 66.05
+    },
+    {
+     "id": 211133,
+     "start": 56.303,
+     "dur": 3.535,
+     "root": 67.05
+    },
+    {
+     "id": 211133,
+     "start": 54.137,
+     "dur": 2.165,
+     "root": 67.95
+    },
+    {
+     "id": 211133,
+     "start": 49.964,
+     "dur": 3.988,
+     "root": 69.05
+    },
+    {
+     "id": 211133,
+     "start": 46.823,
+     "dur": 3.14,
+     "root": 70.05
+    },
+    {
+     "id": 211133,
+     "start": 43.706,
+     "dur": 3.036,
+     "root": 71.15
+    },
+    {
+     "id": 211133,
+     "start": 41.285,
+     "dur": 2.421,
+     "root": 71.95
+    },
+    {
+     "id": 211133,
+     "start": 38.882,
+     "dur": 2.403,
+     "root": 72.85
+    },
+    {
+     "id": 211133,
+     "start": 36.809,
+     "dur": 1.939,
+     "root": 73.95
+    },
+    {
+     "id": 211133,
+     "start": 34.662,
+     "dur": 2.148,
+     "root": 74.95
+    },
+    {
+     "id": 211133,
+     "start": 31.817,
+     "dur": 2.606,
+     "root": 76.15
+    },
+    {
+     "id": 211133,
+     "start": 29.466,
+     "dur": 2.351,
+     "root": 76.95
+    },
+    {
+     "id": 211133,
+     "start": 26.842,
+     "dur": 2.264,
+     "root": 78.25
+    },
+    {
+     "id": 211133,
+     "start": 24.723,
+     "dur": 2.119,
+     "root": 78.95
+    },
+    {
+     "id": 211133,
+     "start": 22.639,
+     "dur": 0.964,
+     "root": 80.15
+    },
+    {
+     "id": 211133,
+     "start": 20.463,
+     "dur": 1.916,
+     "root": 81.05
+    },
+    {
+     "id": 211133,
+     "start": 17.972,
+     "dur": 0.685,
+     "root": 81.95
+    },
+    {
+     "id": 211133,
+     "start": 16.004,
+     "dur": 1.794,
+     "root": 83.25
+    },
+    {
+     "id": 211133,
+     "start": 13.944,
+     "dur": 2.061,
+     "root": 83.95
+    },
+    {
+     "id": 211133,
+     "start": 11.906,
+     "dur": 2.038,
+     "root": 85.05
+    },
+    {
+     "id": 211133,
+     "start": 9.741,
+     "dur": 2.096,
+     "root": 85.95
+    },
+    {
+     "id": 211133,
+     "start": 8.191,
+     "dur": 1.55,
+     "root": 86.75
+    },
+    {
+     "id": 211133,
+     "start": 5.788,
+     "dur": 2.403,
+     "root": 88.15
+    }
+   ]
+  },
+  "sitar": {
+   "mode": "pluck",
+   "release": 0.5,
+   "max_s": 6.0,
+   "zones": [
+    {
+     "id": 754604,
+     "start": 37.552,
+     "dur": 0.801,
+     "root": 47.03
+    },
+    {
+     "id": 32803,
+     "start": 0.546,
+     "dur": 3.801,
+     "root": 48.03
+    },
+    {
+     "id": 87435,
+     "start": 0.023,
+     "dur": 1.327,
+     "root": 49.03
+    },
+    {
+     "id": 754604,
+     "start": 15.732,
+     "dur": 1.434,
+     "root": 51.03
+    },
+    {
+     "id": 754604,
+     "start": 32.502,
+     "dur": 1.492,
+     "root": 53.03
+    },
+    {
+     "id": 754604,
+     "start": 42.388,
+     "dur": 0.749,
+     "root": 56.03
+    },
+    {
+     "id": 754604,
+     "start": 22.663,
+     "dur": 0.668,
+     "root": 58.03
+    },
+    {
+     "id": 754604,
+     "start": 43.857,
+     "dur": 6.0,
+     "root": 59.03
+    },
+    {
+     "id": 754604,
+     "start": 2.862,
+     "dur": 0.743,
+     "root": 63.03
+    },
+    {
+     "id": 754604,
+     "start": 4.952,
+     "dur": 1.474,
+     "root": 65.03
+    },
+    {
+     "id": 754604,
+     "start": 24.038,
+     "dur": 1.451,
+     "root": 68.03
+    },
+    {
+     "id": 754604,
+     "start": 21.211,
+     "dur": 1.451,
+     "root": 70.03
+    },
+    {
+     "id": 754604,
+     "start": 26.842,
+     "dur": 1.515,
+     "root": 71.03
+    }
+   ]
+  },
+  "oud": {
+   "mode": "pluck",
+   "release": 0.35,
+   "max_s": 3.0,
+   "zones": [
+    {
+     "id": 115226,
+     "start": 6.136,
+     "dur": 0.813,
+     "root": 39.21
+    },
+    {
+     "id": 172682,
+     "start": 0.035,
+     "dur": 1.494,
+     "root": 43.01
+    },
+    {
+     "id": 172683,
+     "start": 0.041,
+     "dur": 2.843,
+     "root": 45.01
+    },
+    {
+     "id": 172684,
+     "start": 0.058,
+     "dur": 1.559,
+     "root": 48.01
+    },
+    {
+     "id": 115226,
+     "start": 22.129,
+     "dur": 0.685,
+     "root": 51.31
+    },
+    {
+     "id": 115399,
+     "start": 36.693,
+     "dur": 0.493,
+     "root": 57.01
+    },
+    {
+     "id": 115226,
+     "start": 26.883,
+     "dur": 0.731,
+     "root": 58.01
+    },
+    {
+     "id": 115226,
+     "start": 37.715,
+     "dur": 0.464,
+     "root": 59.01
+    },
+    {
+     "id": 115399,
+     "start": 16.405,
+     "dur": 0.615,
+     "root": 59.71
+    },
+    {
+     "id": 115226,
+     "start": 34.731,
+     "dur": 0.662,
+     "root": 61.01
+    },
+    {
+     "id": 115399,
+     "start": 53.632,
+     "dur": 1.138,
+     "root": 62.01
+    },
+    {
+     "id": 115399,
+     "start": 27.434,
+     "dur": 0.975,
+     "root": 63.81
+    },
+    {
+     "id": 115226,
+     "start": 9.613,
+     "dur": 0.743,
+     "root": 65.31
+    },
+    {
+     "id": 115226,
+     "start": 46.864,
+     "dur": 0.639,
+     "root": 65.71
+    }
+   ]
+  },
+  "ney": {
+   "mode": "sustain",
+   "release": 0.3,
+   "vel_track": 0.5,
+   "zones": [
+    {
+     "id": 115398,
+     "start": 3.326,
+     "dur": 2.374,
+     "root": 59.67
+    },
+    {
+     "id": 440817,
+     "start": 13.967,
+     "dur": 0.755,
+     "root": 61.47
+    },
+    {
+     "id": 115398,
+     "start": 9.253,
+     "dur": 5.027,
+     "root": 61.67
+    },
+    {
+     "id": 440817,
+     "start": 12.092,
+     "dur": 0.685,
+     "root": 65.07
+    },
+    {
+     "id": 115398,
+     "start": 21.879,
+     "dur": 3.065,
+     "root": 71.37
+    },
+    {
+     "id": 115398,
+     "start": 14.431,
+     "dur": 0.772,
+     "root": 72.67
+    }
+   ]
+  },
+  "gayageum": {
+   "mode": "pluck",
+   "release": 0.5,
+   "max_s": 6.0,
+   "zones": [
+    {
+     "id": 24551,
+     "root": 45
+    },
+    {
+     "id": 24552,
+     "root": 57
+    },
+    {
+     "id": 24553,
+     "root": 69
+    },
+    {
+     "id": 24554,
+     "root": 47
+    },
+    {
+     "id": 24555,
+     "root": 59
+    },
+    {
+     "id": 24556,
+     "root": 71
+    },
+    {
+     "id": 24557,
+     "root": 36
+    },
+    {
+     "id": 24558,
+     "root": 48
+    },
+    {
+     "id": 24559,
+     "root": 60
+    },
+    {
+     "id": 24560,
+     "root": 72
+    },
+    {
+     "id": 24561,
+     "root": 38
+    },
+    {
+     "id": 24562,
+     "root": 50
+    },
+    {
+     "id": 24563,
+     "root": 62
+    },
+    {
+     "id": 24564,
+     "root": 74
+    },
+    {
+     "id": 24565,
+     "root": 40
+    },
+    {
+     "id": 24566,
+     "root": 52
+    },
+    {
+     "id": 24567,
+     "root": 64
+    },
+    {
+     "id": 24568,
+     "root": 41
+    },
+    {
+     "id": 24569,
+     "root": 53
+    },
+    {
+     "id": 24570,
+     "root": 65
+    },
+    {
+     "id": 24571,
+     "root": 43
+    },
+    {
+     "id": 24572,
+     "root": 55
+    },
+    {
+     "id": 24573,
+     "root": 67
+    }
+   ]
+  },
+  "baglama": {
+   "mode": "pluck",
+   "release": 0.35,
+   "max_s": 2.0,
+   "zones": [
+    {
+     "id": 717204,
+     "root": 43.09
+    },
+    {
+     "id": 717175,
+     "root": 45.09
+    },
+    {
+     "id": 717182,
+     "root": 46.09
+    },
+    {
+     "id": 717181,
+     "root": 47.09
+    },
+    {
+     "id": 717189,
+     "root": 49.09
+    },
+    {
+     "id": 717195,
+     "root": 52.09
+    },
+    {
+     "id": 717200,
+     "root": 52.99
+    },
+    {
+     "id": 717201,
+     "root": 54.09
+    },
+    {
+     "id": 717203,
+     "root": 54.99
+    },
+    {
+     "id": 717176,
+     "root": 56.09
+    },
+    {
+     "id": 717180,
+     "root": 56.99
+    },
+    {
+     "id": 717185,
+     "root": 57.99
+    },
+    {
+     "id": 717186,
+     "root": 59.09
+    },
+    {
+     "id": 717187,
+     "root": 59.99
+    },
+    {
+     "id": 719281,
+     "root": 61.99
+    },
+    {
+     "id": 717196,
+     "root": 63.09
+    }
+   ]
+  },
+  "angklung": {
+   "mode": "pluck",
+   "release": 0.25,
+   "max_s": 2.0,
+   "vel_track": 0.6,
+   "zones": [
+    {
+     "id": 74294,
+     "root": 67
+    },
+    {
+     "id": 74283,
+     "root": 69
+    },
+    {
+     "id": 74282,
+     "root": 70
+    },
+    {
+     "id": 74285,
+     "root": 71.2,
+     "exact": true
+    },
+    {
+     "id": 74287,
+     "root": 72
+    },
+    {
+     "id": 74289,
+     "root": 74
+    },
+    {
+     "id": 74291,
+     "root": 76
+    },
+    {
+     "id": 74293,
+     "root": 77
+    },
+    {
+     "id": 74292,
+     "root": 78
+    },
+    {
+     "id": 74295,
+     "root": 79
+    },
+    {
+     "id": 74284,
+     "root": 81
+    },
+    {
+     "id": 74281,
+     "root": 82
+    },
+    {
+     "id": 74286,
+     "root": 83
+    },
+    {
+     "id": 74288,
+     "root": 84
+    },
+    {
+     "id": 74290,
+     "root": 86.1,
+     "exact": true
+    }
+   ]
+  },
+  "talempong": {
+   "mode": "pluck",
+   "release": 0.6,
+   "max_s": 2.0,
+   "tuned": true,
+   "measure": [
+    200,
+    1600
+   ],
+   "zones": [
+    {
+     "id": 214997
+    },
+    {
+     "id": 214998
+    },
+    {
+     "id": 214999
+    },
+    {
+     "id": 215000
+    },
+    {
+     "id": 215001
+    }
+   ]
+  },
+  "glass": {
+   "mode": "sustain",
+   "release": 1.2,
+   "vel_track": 0.4,
+   "zones": [
+    {
+     "id": 187464,
+     "root": 72.0
+    },
+    {
+     "id": 716904,
+     "root": 69.07
+    },
+    {
+     "id": 716907,
+     "root": 75.95
+    },
+    {
+     "id": 716905,
+     "root": 76.87
+    },
+    {
+     "id": 716906,
+     "root": 95.32,
+     "exact": true
+    }
+   ]
+  },
+  "bowl": {
+   "mode": "pluck",
+   "release": 2.0,
+   "max_s": 12.0,
+   "vel_track": 0.5,
+   "zones": [
+    {
+     "id": 122650,
+     "root": 63.67
+    },
+    {
+     "id": 848194,
+     "root": 68.57
+    }
+   ]
+  },
+  "tabla": {
+   "rows": [
+    "Ge",
+    "Na",
+    "Tin",
+    "Ke",
+    "Ge Open",
+    "Na Open",
+    "Te",
+    "Tas",
+    "Re",
+    "Dhe",
+    "Duggi"
+   ],
+   "max_s": 3.0,
+   "zones": [
+    {
+     "id": 130406,
+     "row": 0
+    },
+    {
+     "id": 130421,
+     "row": 1
+    },
+    {
+     "id": 130416,
+     "row": 2
+    },
+    {
+     "id": 130413,
+     "row": 3
+    },
+    {
+     "id": 130410,
+     "row": 4
+    },
+    {
+     "id": 130422,
+     "row": 5
+    },
+    {
+     "id": 130429,
+     "row": 6
+    },
+    {
+     "id": 130426,
+     "row": 7
+    },
+    {
+     "id": 130427,
+     "row": 8
+    },
+    {
+     "id": 130407,
+     "row": 9
+    },
+    {
+     "id": 738140,
+     "row": 10
+    }
+   ]
+  },
+  "darbuka": {
+   "rows": [
+    "Doum",
+    "Tek",
+    "Ka",
+    "Doum 2",
+    "Tek 2",
+    "Flick",
+    "Scrape"
+   ],
+   "max_s": 1.5,
+   "freepats_rows": 3,
+   "zones": [
+    {
+     "id": 691748,
+     "row": 3
+    },
+    {
+     "id": 691751,
+     "row": 4
+    },
+    {
+     "id": 691756,
+     "row": 5
+    },
+    {
+     "id": 691758,
+     "row": 6
+    }
+   ]
+  },
+  "rebana": {
+   "rows": [
+    "Dung",
+    "Tak",
+    "Pak",
+    "Mute",
+    "Bass Mute"
+   ],
+   "max_s": 1.5,
+   "zones": [
+    {
+     "id": 397942,
+     "row": 0
+    },
+    {
+     "id": 397939,
+     "row": 1
+    },
+    {
+     "id": 397943,
+     "row": 2
+    },
+    {
+     "id": 397940,
+     "row": 3
+    },
+    {
+     "id": 397941,
+     "row": 4
+    }
+   ]
+  }
+ },
+ "sounds": {
+  "24551": {
+   "user": "spt3125",
+   "title": "kayageum1_A2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24551/"
+  },
+  "24552": {
+   "user": "spt3125",
+   "title": "kayageum1_A3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24552/"
+  },
+  "24553": {
+   "user": "spt3125",
+   "title": "kayageum1_A4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24553/"
+  },
+  "24554": {
+   "user": "spt3125",
+   "title": "kayageum1_B2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24554/"
+  },
+  "24555": {
+   "user": "spt3125",
+   "title": "kayageum1_B3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24555/"
+  },
+  "24556": {
+   "user": "spt3125",
+   "title": "kayageum1_B4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24556/"
+  },
+  "24557": {
+   "user": "spt3125",
+   "title": "kayageum1_C2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24557/"
+  },
+  "24558": {
+   "user": "spt3125",
+   "title": "kayageum1_C3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24558/"
+  },
+  "24559": {
+   "user": "spt3125",
+   "title": "kayageum1_C4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24559/"
+  },
+  "24560": {
+   "user": "spt3125",
+   "title": "kayageum1_C5.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24560/"
+  },
+  "24561": {
+   "user": "spt3125",
+   "title": "kayageum1_D2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24561/"
+  },
+  "24562": {
+   "user": "spt3125",
+   "title": "kayageum1_D3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24562/"
+  },
+  "24563": {
+   "user": "spt3125",
+   "title": "kayageum1_D4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24563/"
+  },
+  "24564": {
+   "user": "spt3125",
+   "title": "kayageum1_D5.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24564/"
+  },
+  "24565": {
+   "user": "spt3125",
+   "title": "kayageum1_E2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24565/"
+  },
+  "24566": {
+   "user": "spt3125",
+   "title": "kayageum1_E3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24566/"
+  },
+  "24567": {
+   "user": "spt3125",
+   "title": "kayageum1_E4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24567/"
+  },
+  "24568": {
+   "user": "spt3125",
+   "title": "kayageum1_F2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24568/"
+  },
+  "24569": {
+   "user": "spt3125",
+   "title": "kayageum1_F3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24569/"
+  },
+  "24570": {
+   "user": "spt3125",
+   "title": "kayageum1_F4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24570/"
+  },
+  "24571": {
+   "user": "spt3125",
+   "title": "kayageum1_G2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24571/"
+  },
+  "24572": {
+   "user": "spt3125",
+   "title": "kayageum1_G3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24572/"
+  },
+  "24573": {
+   "user": "spt3125",
+   "title": "kayageum1_G4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/spt3125/sounds/24573/"
+  },
+  "32803": {
+   "user": "JOHNWALLY",
+   "title": "sitar j.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/JOHNWALLY/sounds/32803/"
+  },
+  "74281": {
+   "user": "Parking Sun",
+   "title": "A#4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74281/"
+  },
+  "74282": {
+   "user": "Parking Sun",
+   "title": "a#3-bandung-angklung vib-1.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74282/"
+  },
+  "74283": {
+   "user": "Parking Sun",
+   "title": "a3-bandung-angklung vib F4-6.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74283/"
+  },
+  "74284": {
+   "user": "Parking Sun",
+   "title": "a4-bandung-angklung vibb.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74284/"
+  },
+  "74285": {
+   "user": "Parking Sun",
+   "title": "b3-bandung-angklung vib-1.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74285/"
+  },
+  "74286": {
+   "user": "Parking Sun",
+   "title": "b4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74286/"
+  },
+  "74287": {
+   "user": "Parking Sun",
+   "title": "c4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74287/"
+  },
+  "74288": {
+   "user": "Parking Sun",
+   "title": "c5-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74288/"
+  },
+  "74289": {
+   "user": "Parking Sun",
+   "title": "d4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74289/"
+  },
+  "74290": {
+   "user": "Parking Sun",
+   "title": "d5-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74290/"
+  },
+  "74291": {
+   "user": "Parking Sun",
+   "title": "e4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74291/"
+  },
+  "74292": {
+   "user": "Parking Sun",
+   "title": "f#4-bandung-angklung vib-1.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74292/"
+  },
+  "74293": {
+   "user": "Parking Sun",
+   "title": "f4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74293/"
+  },
+  "74294": {
+   "user": "Parking Sun",
+   "title": "g3-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74294/"
+  },
+  "74295": {
+   "user": "Parking Sun",
+   "title": "g4-bandung-angklung vib.aif",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Parking%20Sun/sounds/74295/"
+  },
+  "87435": {
+   "user": "zgump",
+   "title": "Sitar 01.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/zgump/sounds/87435/"
+  },
+  "115226": {
+   "user": "xserra",
+   "title": "oud.wav",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/xserra/sounds/115226/"
+  },
+  "115398": {
+   "user": "xserra",
+   "title": "ney.wav",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/xserra/sounds/115398/"
+  },
+  "115399": {
+   "user": "xserra",
+   "title": "oud.wav",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/xserra/sounds/115399/"
+  },
+  "122650": {
+   "user": "juskiddink",
+   "title": "Singing bowl.wav",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/juskiddink/sounds/122650/"
+  },
+  "130406": {
+   "user": "mmiron",
+   "title": "ghe.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130406/"
+  },
+  "130407": {
+   "user": "mmiron",
+   "title": "dhec.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130407/"
+  },
+  "130410": {
+   "user": "mmiron",
+   "title": "ghe_5.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130410/"
+  },
+  "130413": {
+   "user": "mmiron",
+   "title": "ke.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130413/"
+  },
+  "130416": {
+   "user": "mmiron",
+   "title": "tun.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130416/"
+  },
+  "130421": {
+   "user": "mmiron",
+   "title": "na.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130421/"
+  },
+  "130422": {
+   "user": "mmiron",
+   "title": "na-open.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130422/"
+  },
+  "130426": {
+   "user": "mmiron",
+   "title": "tas.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130426/"
+  },
+  "130427": {
+   "user": "mmiron",
+   "title": "re.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130427/"
+  },
+  "130429": {
+   "user": "mmiron",
+   "title": "te.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mmiron/sounds/130429/"
+  },
+  "172682": {
+   "user": "hammondman",
+   "title": "g2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hammondman/sounds/172682/"
+  },
+  "172683": {
+   "user": "hammondman",
+   "title": "a2.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hammondman/sounds/172683/"
+  },
+  "172684": {
+   "user": "hammondman",
+   "title": "c3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hammondman/sounds/172684/"
+  },
+  "187464": {
+   "user": "Erbsland-Music",
+   "title": "Glass Harp Wine Glass C4 C",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/Erbsland-Music/sounds/187464/"
+  },
+  "211133": {
+   "user": "barisbozkurt",
+   "title": "kanun_moderate_Chromatic_moreIsolated.mp3",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/barisbozkurt/sounds/211133/"
+  },
+  "214997": {
+   "user": "ixnixnixn",
+   "title": "talempong_pacik_04.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ixnixnixn/sounds/214997/"
+  },
+  "214998": {
+   "user": "ixnixnixn",
+   "title": "talempong_pacik_03.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ixnixnixn/sounds/214998/"
+  },
+  "214999": {
+   "user": "ixnixnixn",
+   "title": "talempong_pacik_02.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ixnixnixn/sounds/214999/"
+  },
+  "215000": {
+   "user": "ixnixnixn",
+   "title": "talempong_pacik_01.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ixnixnixn/sounds/215000/"
+  },
+  "215001": {
+   "user": "ixnixnixn",
+   "title": "talempong_pacik_05.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ixnixnixn/sounds/215001/"
+  },
+  "397939": {
+   "user": "RoNz",
+   "title": "Rebana R Pah",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/RoNz/sounds/397939/"
+  },
+  "397940": {
+   "user": "RoNz",
+   "title": "Rebana R Mute",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/RoNz/sounds/397940/"
+  },
+  "397941": {
+   "user": "RoNz",
+   "title": "Rebana L Mute",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/RoNz/sounds/397941/"
+  },
+  "397942": {
+   "user": "RoNz",
+   "title": "Rebana L Gong",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/RoNz/sounds/397942/"
+  },
+  "397943": {
+   "user": "RoNz",
+   "title": "Rebana R Pak",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/RoNz/sounds/397943/"
+  },
+  "440817": {
+   "user": "avnonsen",
+   "title": "Ney Melody_09.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/avnonsen/sounds/440817/"
+  },
+  "691748": {
+   "user": "hollandm",
+   "title": "Dum1.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hollandm/sounds/691748/"
+  },
+  "691751": {
+   "user": "hollandm",
+   "title": "Tek1.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hollandm/sounds/691751/"
+  },
+  "691756": {
+   "user": "hollandm",
+   "title": "Flick.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hollandm/sounds/691756/"
+  },
+  "691758": {
+   "user": "hollandm",
+   "title": "Scrape1.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/hollandm/sounds/691758/"
+  },
+  "716904": {
+   "user": "+Elias+",
+   "title": "Wine Glass Low",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/%2BElias%2B/sounds/716904/"
+  },
+  "716905": {
+   "user": "+Elias+",
+   "title": "Wine Glass Medium High",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/%2BElias%2B/sounds/716905/"
+  },
+  "716906": {
+   "user": "+Elias+",
+   "title": "Wine Glass High",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/%2BElias%2B/sounds/716906/"
+  },
+  "716907": {
+   "user": "+Elias+",
+   "title": "Wine Glass Medium Low",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/%2BElias%2B/sounds/716907/"
+  },
+  "717175": {
+   "user": "fcerim",
+   "title": "Baglama_A",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717175/"
+  },
+  "717176": {
+   "user": "fcerim",
+   "title": "Baglama_Ab",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717176/"
+  },
+  "717180": {
+   "user": "fcerim",
+   "title": "Baglama_Ah",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717180/"
+  },
+  "717181": {
+   "user": "fcerim",
+   "title": "Baglama_B",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717181/"
+  },
+  "717182": {
+   "user": "fcerim",
+   "title": "Baglama_Bb",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717182/"
+  },
+  "717185": {
+   "user": "fcerim",
+   "title": "Baglama_Bbh",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717185/"
+  },
+  "717186": {
+   "user": "fcerim",
+   "title": "Baglama_Bh",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717186/"
+  },
+  "717187": {
+   "user": "fcerim",
+   "title": "Baglama_C",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717187/"
+  },
+  "717189": {
+   "user": "fcerim",
+   "title": "Baglama_Cs",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717189/"
+  },
+  "717195": {
+   "user": "fcerim",
+   "title": "Baglama_E",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717195/"
+  },
+  "717196": {
+   "user": "fcerim",
+   "title": "Baglama_Eb",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717196/"
+  },
+  "717200": {
+   "user": "fcerim",
+   "title": "Baglama_F",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717200/"
+  },
+  "717201": {
+   "user": "fcerim",
+   "title": "Baglama_Fsharp",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717201/"
+  },
+  "717203": {
+   "user": "fcerim",
+   "title": "Baglama_G",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717203/"
+  },
+  "717204": {
+   "user": "fcerim",
+   "title": "Baglama_Gl",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/717204/"
+  },
+  "719281": {
+   "user": "fcerim",
+   "title": "Baglama_D1N",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/fcerim/sounds/719281/"
+  },
+  "738140": {
+   "user": "Sycopation",
+   "title": "duggi-1",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Sycopation/sounds/738140/"
+  },
+  "754604": {
+   "user": "FuzzyTuesday",
+   "title": "Free Style Sitar",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/FuzzyTuesday/sounds/754604/"
+  },
+  "848194": {
+   "user": "sonocrea",
+   "title": "Singing bowl from Nepal - Key A",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/sonocrea/sounds/848194/"
+  }
+ }
+}

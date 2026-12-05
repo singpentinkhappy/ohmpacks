@@ -24,6 +24,12 @@ python3 tools/soundpacks/build_packs.py --src <sources> --out sounds [--only key
 | `gh/jlearman.SteelDrum` | Steel drum | Unlicense | GitHub `sfzinstruments/jlearman.SteelDrum` |
 | `gh/ganjo` | Banjo | CC0 | GitHub `sfzinstruments/ganjo` |
 | `gh/Daegeum-Sanjo-Sampler` | Daegeum | MIT | GitHub `jonijonii/Daegeum-Sanjo-Sampler` |
+| `gh/fp-world-percussion`, `gh/fp-hang-D-minor` | Darbuka strokes, handpan (hang in D minor) | CC0 | FreePats, GitHub `freepats/world-percussion`, `freepats/hang-D-minor` |
+| `freesound/<id>.ogg` | Qanun, sitar, oud, ney, gayageum, baglama, angklung, talempong, glass harp, singing bowl, tabla, darbuka, rebana | CC0, CC-BY 3.0/4.0 (per sound) | Freesound: `python3 tools/soundpacks/fetch_freesound.py --src <sources>` downloads the sounds listed in `freesound.json` |
+
+`freesound.json` says which sounds each instrument of the `world-more` pack uses: whole
+files (single notes, drum strokes) or notes cut out of longer performances (a start, a
+length and the measured pitch; chosen by pitch tracking as the steadiest note per semitone).
 
 `sfz.py` reads SFZ maps (regions, inherited opcodes, `#include`). Roots come from the
 maps and are fine-tuned to the measured pitch (within 80 cents); the gamelan is tuned by
