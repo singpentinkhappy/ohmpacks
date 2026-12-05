@@ -58,6 +58,7 @@ LICENSES = {
     "jsteel": ("Unlicense", "jSteelDrum by Jeff Learman", "https://github.com/sfzinstruments/jlearman.SteelDrum"),
     "ganjo": ("CC0", "Ganjo (guitar banjo) samples (sfzinstruments)", "https://github.com/sfzinstruments/ganjo"),
     "daegeum": ("MIT", "Daegeum Sanjo Sampler by jonijonii", "https://github.com/jonijonii/Daegeum-Sanjo-Sampler"),
+    "fp-hang": ("CC0", "Hang in D minor by the FreePats project", "https://freepats.zenvoid.org/ChromaticPercussion/hang.html"),
     "fau-ir": ("CC-BY 3.0", "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
                "https://archive.org/details/ImpulseResponses"),
 }
@@ -229,7 +230,7 @@ class Pack:
         self.pending = []  # (instrument dict, [(zone dict, audio, sr)])
 
     def instrument(self, iid, source, **fields):
-        lic, credit, url = LICENSES[source]
+        lic, credit, url = source if isinstance(source, tuple) else LICENSES[source]
         inst = {"id": iid, "license": lic, "credit": credit, "source": url, "zones": []}
         inst.update(fields)
         self.pending.append((inst, []))
@@ -532,6 +533,112 @@ def build_world(src, out, q, sfont):
     p.finish()
 
 
+# ---- more world instruments (Freesound and FreePats) -------------------------------
+LICENSE_NAMES = {"publicdomain/zero/1.0": "CC0", "licenses/by/3.0": "CC-BY 3.0", "licenses/by/4.0": "CC-BY 4.0"}
+
+
+def freesound_credit(sounds, ids):
+    """(license, credit, source) of an instrument made from these Freesound sounds."""
+    lics, users = [], []
+    for i in ids:
+        s = sounds[str(i)]
+        name = next(v for k, v in LICENSE_NAMES.items() if k in s["license"])
+        if name not in lics:
+            lics.append(name)
+        if s["user"] not in users:
+            users.append(s["user"])
+    return (" and ".join(sorted(lics)), "Freesound recordings by " + ", ".join(users) + " (every sound: licenses/freesound.md)",
+            "https://freesound.org")
+
+
+def write_freesound_list(out, sounds, used):
+    lines = ["# Freesound recordings used in the sound packs", "",
+             "Each sound below was downloaded from Freesound (preview quality), trimmed, cut into single notes",
+             "where it is a performance, tuned, normalized and converted to mono Ogg Vorbis. CC-BY sounds are",
+             "credited here as their licenses ask; CC0 sounds are listed too, as thanks.", ""]
+    for iid in sorted(used):
+        lines += [f"## {iid}", ""]
+        for i in sorted(set(used[iid])):
+            s = sounds[str(i)]
+            name = next(v for k, v in LICENSE_NAMES.items() if k in s["license"])
+            lines.append(f"- \"{s['title']}\" by {s['user']}, {name} ({s['license']}): {s['url']}")
+        lines.append("")
+    os.makedirs(os.path.join(out, "licenses"), exist_ok=True)
+    with open(os.path.join(out, "licenses", "freesound.md"), "w") as f:
+        f.write("\n".join(lines))
+
+
+def build_world_more(src, out, q):
+    spec_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "freesound.json")
+    fs_dir = os.path.join(src, "freesound")
+    if not os.path.isdir(fs_dir):
+        print("  (no freesound sources: run fetch_freesound.py)")
+        return
+    spec = json.load(open(spec_path))
+    sounds = spec["sounds"]
+    p = Pack(out, "world-more", "More World Instruments", q)
+    used = {}
+
+    def clip(z):
+        x, sr = load(os.path.join(fs_dir, f"{z['id']}.ogg"))
+        if "start" in z:
+            a = int(max(0.0, z["start"] - 0.01) * sr)
+            x = x[a:a + int((z["dur"] + 0.01) * sr)]
+            x = fade_out(x, sr, 40)
+        return x, sr
+
+    for iid, d in spec["instruments"].items():
+        zones = d["zones"]
+        ids = [z["id"] for z in zones]
+        used[iid] = ids
+        fields = {"velTrack": d.get("vel_track", 0.7)}
+        if "rows" in d:
+            fields.update(oneShot=True, rows=d["rows"])
+        else:
+            fields["release"] = d.get("release", 0.3)
+        if d.get("tuned"):
+            fields["tuned"] = True
+        if iid == "darbuka":
+            # rows 0-2 from FreePats World Percussion (CC0), loud and soft takes as layers
+            dar = os.path.join(src, "gh", "fp-world-percussion", "samples", "Darbuka")
+            if not os.path.isdir(dar):
+                continue
+            lic, credit, url = freesound_credit(sounds, ids)
+            p.instrument(iid, (lic, "FreePats World Percussion (CC0) and " + credit[0].lower() + credit[1:], url), **fields)
+            for row, stem in enumerate(["doom_01", "tak_02", "pa_03"]):
+                takes = []
+                for f in sorted(glob.glob(os.path.join(dar, stem + "_*.flac"))):
+                    x, sr = load(f)
+                    takes.append((np.max(np.abs(x)), shaped(x, sr, d["max_s"], -55), sr))
+                takes.sort(key=lambda t: t[0])
+                layers = vel_ranges(3)
+                for k, (_, x, sr) in enumerate(takes):
+                    lo, hi = layers[min(2, k * 3 // len(takes))]
+                    p.zone(x, sr, lo_vel=lo, hi_vel=hi, row=row)
+        else:
+            p.instrument(iid, freesound_credit(sounds, ids), **fields)
+        for z in zones:
+            x, sr = clip(z)
+            if "row" in z:
+                p.zone(shaped(x, sr, d["max_s"], -55), sr, row=z["row"])
+                continue
+            if "root" in z:
+                root = z["root"] if z.get("exact") else fine_root(x, sr, z["root"], max_cents=60)
+            else:
+                lo, hi = d["measure"]
+                root = hz_to_midi(spectral_f0(trim_start(x), sr, lo, hi))
+            if d.get("mode") == "sustain":
+                y, loop = looped(x, sr, keep_s=min(4.0, len(x) / sr - 0.1), loop_from=min(1.0, len(x) / sr / 3), xfade=0.2)
+                p.zone(y, sr, root=root, loop=loop)
+            else:
+                p.zone(shaped(x, sr, d.get("max_s", 4.0)), sr, root=root)
+    # Handpan: FreePats Hang in D minor (CC0), five takes of each of its ten notes
+    hang = os.path.join(src, "gh", "fp-hang-D-minor", "Hang-D-minor 20220330.sfz")
+    sfz_instrument(p, hang, "handpan", "fp-hang", max_s=6.0, release=1.5, vel_track=0.6, max_rr=3, check=False)
+    p.finish()
+    write_freesound_list(out, sounds, used)
+
+
 # ---- drums ----------------------------------------------------------------------
 def build_drums(src, out, q, sfont):
     p = Pack(out, "drums", "Drums and Percussion", q)
@@ -708,6 +815,7 @@ def main():
         "orchestra": lambda: build_orchestra(a.src, a.out, a.quality, sfont),
         "world": lambda: build_world(a.src, a.out, a.quality, sfont),
         "gamelan": lambda: build_gamelan(a.src, a.out, a.quality),
+        "world-more": lambda: build_world_more(a.src, a.out, a.quality),
         "cabinets": lambda: build_cabinets(a.src, a.out),
     }
     for name, job in jobs.items():
@@ -744,6 +852,8 @@ def write_credits(out):
               "`tools/soundpacks/build_packs.py`. CC-BY-SA samples (the drum kit) stay under CC-BY-SA 3.0;",
               "the Artistic License 2.0 samples (the gamelan) are modified versions, named as such here.",
               "MIT-licensed samples (the daegeum): Copyright (c) 2026 jonijonii, under the MIT License.",
+              "Freesound recordings: every sound, its author, license and link is listed in",
+              "`sounds/licenses/freesound.md`; notes were cut out of longer recordings where needed.",
               "The full license texts are in `sounds/licenses/`.", ""]
     with open(os.path.join(out, "CREDITS.md"), "w") as f:
         f.write("\n".join(lines))
