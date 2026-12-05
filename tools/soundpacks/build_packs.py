@@ -31,7 +31,8 @@ import numpy as np
 import soundfile as sf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sf2 import SoundFont  # noqa: E402
+from sf2 import SoundFont
+from sfz import read_sfz  # noqa: E402
 
 NOTE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -44,8 +45,19 @@ LICENSES = {
     "vcsl": ("CC0", "Versilian Community Sample Library by Versilian Studios", "https://github.com/sgossner/VCSL"),
     "freepats": ("CC0", "FreePats project (freepats.zenvoid.org), CC0 instruments only", "https://freepats.zenvoid.org/"),
     "tonejs": ("CC-BY 3.0", "tonejs-instruments samples by Nicholaus Brosowsky", "https://github.com/nbrosowsky/tonejs-instruments"),
-    "casa": ("Artistic License 2.0", "Javanese gamelan of Casa da Musica (Porto), recorded by Digitopia, via Wikimedia Commons",
-             "https://commons.wikimedia.org/wiki/Category:Javanese_gamelan_of_Casa_da_M%C3%BAsica"),
+    "casa": ("Artistic License 2.0", "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+             "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY"),
+    "erhu": ("CC0", "Aliexpress Erhu samples (sfzinstruments)", "https://github.com/sfzinstruments/aliexpress-erhu"),
+    "guzheng": ("CC0", "Guzheng samples by Pufermufin (Freesound), mapped by XSXB-Band-Samples",
+                "https://github.com/sparklecatta-lang/XSXB-Band-Samples"),
+    "sp-kora": ("CC0", "Kora samples by Simone Piervergili", "https://github.com/NeoSoundFonts/SP-Kora"),
+    "sp-flute": ("CC0", "Bamboo flute samples by Simone Piervergili", "https://github.com/NeoSoundFonts/SP-Bamboo-Flute"),
+    "sp-ukulele": ("CC0", "Ukulele samples by Simone Piervergili", "https://github.com/NeoSoundFonts/SimonePiervergili-Ukulele"),
+    "sp-harmonica": ("CC0", "Harmonica samples by Simone Piervergili",
+                     "https://github.com/NeoSoundFonts/SimonePiervergili-HohnerSilverstar"),
+    "jsteel": ("Unlicense", "jSteelDrum by Jeff Learman", "https://github.com/sfzinstruments/jlearman.SteelDrum"),
+    "ganjo": ("CC0", "Ganjo (guitar banjo) samples (sfzinstruments)", "https://github.com/sfzinstruments/ganjo"),
+    "daegeum": ("MIT", "Daegeum Sanjo Sampler by jonijonii", "https://github.com/jonijonii/Daegeum-Sanjo-Sampler"),
     "fau-ir": ("CC-BY 3.0", "Guitar cabinet impulse responses by David Fau Casquel (Bestplugins)",
                "https://archive.org/details/ImpulseResponses"),
 }
@@ -91,6 +103,27 @@ def spectral_f0(x, sr, fmin=60.0, fmax=3000.0):
     a, b, c = np.log(s[i - 1] + 1e-12), np.log(s[i] + 1e-12), np.log(s[i + 1] + 1e-12)
     shift = 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) != 0 else 0
     return float(f[i] + shift * (f[1] - f[0]))
+
+
+def fine_root(x, sr, root, max_cents=80):
+    """The root moved to the measured pitch when the recording is a little out of tune
+    (within max_cents); bigger differences are other partials and are ignored."""
+    f = 440.0 * 2 ** ((root - 69) / 12)
+    on = int(np.argmax(np.abs(x) > 0.1 * (np.max(np.abs(x)) + 1e-12)))
+    seg = x[on + int(0.05 * sr): on + int(0.8 * sr)]
+    if len(seg) < int(0.2 * sr):
+        return root
+    n = 1 << 17
+    spec = np.log(np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n)) + 1e-9)
+    res = sr / n
+    best = None
+    for c in np.exp(np.linspace(np.log(f / 1.1), np.log(f * 1.1), 400)):
+        ks = [k for k in range(1, 7) if k * c < sr / 2 - 100]
+        sc = sum(spec[int(k * c / res)] for k in ks) / len(ks)
+        if best is None or sc > best[0]:
+            best = (sc, c)
+    cents = 1200 * np.log2(best[1] / f)
+    return root + cents / 100 if abs(cents) <= max_cents else root
 
 
 def hz_to_midi(hz):
@@ -421,12 +454,81 @@ def build_guitars(src, out, q, sfont):
     p.finish()
 
 
+def sfz_instrument(p, path, iid, source, base_dir=None, keep=None, mode="pluck", max_s=5.0, release=0.3,
+                   vel_track=0.7, max_rr=2, check=True, key_offset=0, **fields):
+    """An instrument from an SFZ map. mode: "pluck" (cut at the tail), "loop" (the
+    map's loop points) or "sustain" (a loop made here). keep: filter on regions."""
+    if not os.path.exists(path):
+        print(f"  (no {path})")
+        return
+    regions = [r for r in read_sfz(path, base_dir) if os.path.exists(r["path"]) and r.get("trigger", "attack") == "attack"]
+    if keep:
+        regions = [r for r in regions if keep(r)]
+    if not regions:
+        print(f"  (no regions in {path})")
+        return
+    p.instrument(iid, source, release=release, velTrack=vel_track, **fields)
+    count = {}
+    checked = {}
+    for r in regions:
+        lo_vel = int(r.get("xfin_lovel", r["lovel"])) if "xfin_lovel" in r else r["lovel"]
+        hi_vel = int(r["xfout_lovel"]) - 1 if "xfout_lovel" in r else r["hivel"]
+        k = (r["lokey"], r["hikey"], lo_vel, hi_vel)
+        count[k] = count.get(k, 0) + 1
+        if count[k] > max_rr:
+            continue
+        x, sr = load(r["path"])
+        named = r["pitch_keycenter"]
+        if check and named not in checked:
+            checked[named] = checked_root(named, x, sr, f"{iid} {os.path.basename(r['path'])}", offset=key_offset)
+        # key_offset: the map is written an octave off (its player transposes)
+        root = fine_root(x, sr, named + key_offset - r["tune"] / 100.0)
+        r = dict(r, lokey=r["lokey"] + key_offset, hikey=r["hikey"] + key_offset)
+        gain = 10 ** (r["volume"] / 20)
+        if mode == "loop" and "loop_start" in r and "loop_end" in r:
+            ls, le = int(r["loop_start"]), int(r["loop_end"])
+            p.zone(x[:le] * gain, sr, root=root, lo=r["lokey"], hi=r["hikey"], lo_vel=lo_vel, hi_vel=hi_vel, loop=(ls, le))
+        elif mode == "sustain":
+            y, loop = looped(x, sr, keep_s=min(4.0, len(x) / sr - 0.3), loop_from=min(1.0, len(x) / sr / 3))
+            p.zone(y * gain, sr, root=root, lo=r["lokey"], hi=r["hikey"], lo_vel=lo_vel, hi_vel=hi_vel, loop=loop)
+        else:
+            p.zone(shaped(x, sr, max_s) * gain, sr, root=root, lo=r["lokey"], hi=r["hikey"], lo_vel=lo_vel, hi_vel=hi_vel)
+
+
 def build_world(src, out, q, sfont):
     p = Pack(out, "world", "World and Mallets", q)
+    p.manifest["version"] = 2
     if sfont:
         for prog, iid, rel in [(108, "kalimba", 0.5), (79, "ocarina", 0.2), (109, "bagpipe", 0.2), (13, "xylophone", 0.3),
                                (14, "tubular-bells", 2.0)]:
             sf2_instrument(p, sfont, prog, iid, release=rel)
+    gh = os.path.join(src, "gh")
+    erhu = os.path.join(gh, "aliexpress-erhu", "Programs")
+    sfz_instrument(p, os.path.join(erhu, "modules", "maps", "erhu_sus_map.sfz"), "erhu", "erhu", base_dir=erhu,
+                   mode="sustain", release=0.3, vel_track=0.5, max_rr=1, key_offset=12)
+    sfz_instrument(p, os.path.join(gh, "XSXB-Band-Samples", "guzheng.sfz"), "guzheng", "guzheng", max_s=6.0, release=0.6,
+                   max_rr=2)
+    sfz_instrument(p, os.path.join(gh, "SP-Kora", "Kora.sfz"), "kora", "sp-kora", max_s=4.0, release=0.5)
+    sfz_instrument(p, os.path.join(gh, "SP-Bamboo-Flute", "Bamboo Flute.sfz"), "bansuri", "sp-flute", mode="loop",
+                   release=0.25, vel_track=0.5)
+    sfz_instrument(p, os.path.join(gh, "jlearman.SteelDrum", "jSteelDrum.sfz"), "steel-drum", "jsteel", max_s=3.0,
+                   release=0.4, vel_track=0.6, max_rr=1)
+    sfz_instrument(p, os.path.join(gh, "ganjo", "ganjo.sfz"), "banjo", "ganjo", max_s=3.0, release=0.25, max_rr=1)
+    sfz_instrument(p, os.path.join(gh, "SimonePiervergili-Ukulele", "Mahalo Hano Ukulele.sfz"), "ukulele", "sp-ukulele",
+                   max_s=3.0, release=0.3)
+    sfz_instrument(p, os.path.join(gh, "SimonePiervergili-HohnerSilverstar", "Hohner Silverstar.sfz"), "harmonica",
+                   "sp-harmonica", mode="loop", release=0.15, vel_track=0.5)
+    dg = os.path.join(gh, "Daegeum-Sanjo-Sampler")
+    preset = os.path.join(dg, "Daegeum_Sanjo_Final.dspreset")
+    if os.path.exists(preset):
+        files = sorted(set(re.findall(r'path="([^"]+)" rootNote="(\d+)"', open(preset, encoding="utf-8").read())),
+                       key=lambda t: int(t[1]))
+        p.instrument("daegeum", "daegeum", release=0.3, velTrack=0.5)
+        for fpath, root in files:
+            x, sr = load(os.path.join(dg, fpath))
+            root = fine_root(x, sr, checked_root(int(root), x, sr, f"daegeum {fpath}"))
+            y, loop = looped(x, sr, keep_s=min(3.5, len(x) / sr - 0.3), loop_from=min(1.0, len(x) / sr / 3))
+            p.zone(y, sr, root=root, loop=loop)
     p.finish()
 
 
@@ -507,7 +609,7 @@ GAMELAN = {
 
 def build_gamelan(src, out, q):
     casa = os.path.join(src, "casa")
-    files = sorted(glob.glob(os.path.join(casa, "*.ogg")))
+    files = sorted(glob.glob(os.path.join(casa, "*.ogg")) + glob.glob(os.path.join(casa, "*.wav")))
     if not files:
         print("  (no gamelan sources)")
         return
@@ -522,10 +624,25 @@ def build_gamelan(src, out, q):
             continue
         p.instrument(iid, "casa", release=rel, velTrack=0.8, tuned=True)
         report = []
+        loaded = []
         for f in fs:
             x, sr = load(f)
             hz = spectral_f0(trim_start(x), sr, fmin, fmax)
-            report.append((os.path.basename(f)[:-4], round(hz, 1)))
+            loaded.append((os.path.basename(f)[:-4], x, sr, hz))
+        # Octave marks in the names: "h"/"hh" one or two octaves up, "l"/"ll" down from
+        # the plain key. Where the spectrum lands on another partial, trust the name.
+        measured = {stem: hz for stem, _, _, hz in loaded}
+        for stem, x, sr, hz in loaded:
+            m = re.match(r"(.*?\d)([hl]*)([sf]?)$", stem)
+            if m and m.group(2):
+                base = m.group(1) + m.group(3)
+                octs = m.group(2).count("h") - m.group(2).count("l")
+                if base in measured:
+                    expected = measured[base] * 2.0 ** octs
+                    if abs(12 * np.log2(hz / expected)) > 1.5:
+                        print(f"    {stem}: measured {hz:.1f} Hz, the name says {expected:.1f} Hz")
+                        hz = expected
+            report.append((stem, round(hz, 1)))
             p.zone(shaped(x, sr, keep, -55), sr, root=hz_to_midi(hz))
         print("   ", iid, sorted(report, key=lambda r: r[1]))
     # Gong Ageng: the great gong and the suwukan, loud and soft strokes
@@ -609,6 +726,27 @@ def main():
                       "instruments": [i["id"] for i in m["instruments"]]})
     with open(os.path.join(a.out, "index.json"), "w") as f:
         json.dump({"format": 1, "packs": index}, f, indent=1)
+    write_credits(a.out)
+
+
+def write_credits(out):
+    lines = ["# Credits for the recorded instruments", "",
+             "Every sample in `sounds/` comes from a library whose license allows sharing it,",
+             "also in a commercial app. Thank you to the people who recorded them.", ""]
+    by = {}
+    for pj in sorted(glob.glob(os.path.join(out, "*", "pack.json"))):
+        m = json.load(open(pj))
+        for i in m["instruments"] + m["impulses"]:
+            by.setdefault((i["credit"], i["license"], i["source"]), []).append(f"{i['id']} ({m['id']})")
+    for (credit, lic, url), ids in by.items():
+        lines += [f"## {credit}", "", f"- License: {lic}", f"- Source: {url}", f"- Used for: {', '.join(ids)}", ""]
+    lines += ["Samples were trimmed, looped, tuned, normalized and converted to mono Ogg Vorbis by",
+              "`tools/soundpacks/build_packs.py`. CC-BY-SA samples (the drum kit) stay under CC-BY-SA 3.0;",
+              "the Artistic License 2.0 samples (the gamelan) are modified versions, named as such here.",
+              "MIT-licensed samples (the daegeum): Copyright (c) 2026 jonijonii, under the MIT License.",
+              "The full license texts are in `sounds/licenses/`.", ""]
+    with open(os.path.join(out, "CREDITS.md"), "w") as f:
+        f.write("\n".join(lines))
 
 
 if __name__ == "__main__":

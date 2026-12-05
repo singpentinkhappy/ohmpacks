@@ -1,0 +1,2183 @@
+{
+ "format": 1,
+ "id": "gamelan",
+ "name": "Javanese Gamelan",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "saron",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "saron-000.ogg",
+     "root": 73.528,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-001.ogg",
+     "root": 74.945,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-002.ogg",
+     "root": 76.479,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-003.ogg",
+     "root": 79.187,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-004.ogg",
+     "root": 80.286,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-005.ogg",
+     "root": 81.497,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-006.ogg",
+     "root": 82.985,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-007.ogg",
+     "root": 71.959,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-008.ogg",
+     "root": 83.936,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-009.ogg",
+     "root": 74.483,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-010.ogg",
+     "root": 86.498,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-011.ogg",
+     "root": 76.705,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-012.ogg",
+     "root": 88.791,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-013.ogg",
+     "root": 79.268,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-014.ogg",
+     "root": 81.486,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "saron-015.ogg",
+     "root": 69.461,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.25,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "demung",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "demung-000.ogg",
+     "root": 61.621,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-001.ogg",
+     "root": 62.976,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-002.ogg",
+     "root": 64.609,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-003.ogg",
+     "root": 67.39,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-004.ogg",
+     "root": 68.51,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-005.ogg",
+     "root": 69.733,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-006.ogg",
+     "root": 71.188,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-007.ogg",
+     "root": 59.914,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-008.ogg",
+     "root": 71.983,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-009.ogg",
+     "root": 62.466,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-010.ogg",
+     "root": 64.757,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-011.ogg",
+     "root": 67.286,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-012.ogg",
+     "root": 69.488,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "demung-013.ogg",
+     "root": 57.436,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "peking",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "peking-000.ogg",
+     "root": 85.513,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-001.ogg",
+     "root": 86.948,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-002.ogg",
+     "root": 88.465,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-003.ogg",
+     "root": 90.979,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-004.ogg",
+     "root": 92.296,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-005.ogg",
+     "root": 93.62,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-006.ogg",
+     "root": 95.041,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-007.ogg",
+     "root": 83.928,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-008.ogg",
+     "root": 96.062,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-009.ogg",
+     "root": 86.486,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-010.ogg",
+     "root": 88.804,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-011.ogg",
+     "root": 91.265,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-012.ogg",
+     "root": 93.687,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "peking-013.ogg",
+     "root": 81.5,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.2,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "bonang",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "bonang-000.ogg",
+     "root": 61.423,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-001.ogg",
+     "root": 73.494,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-002.ogg",
+     "root": 62.804,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-003.ogg",
+     "root": 74.91,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-004.ogg",
+     "root": 64.464,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-005.ogg",
+     "root": 76.453,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-006.ogg",
+     "root": 67.195,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-007.ogg",
+     "root": 79.204,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-008.ogg",
+     "root": 68.285,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-009.ogg",
+     "root": 80.284,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-010.ogg",
+     "root": 69.428,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-011.ogg",
+     "root": 81.467,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-012.ogg",
+     "root": 70.93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-013.ogg",
+     "root": 83.014,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-014.ogg",
+     "root": 59.969,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-015.ogg",
+     "root": 71.969,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-016.ogg",
+     "root": 83.941,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-017.ogg",
+     "root": 62.517,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-018.ogg",
+     "root": 74.541,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-019.ogg",
+     "root": 86.498,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-020.ogg",
+     "root": 64.841,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-021.ogg",
+     "root": 76.78,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-022.ogg",
+     "root": 67.184,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-023.ogg",
+     "root": 79.263,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-024.ogg",
+     "root": 69.418,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-025.ogg",
+     "root": 81.499,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-026.ogg",
+     "root": 73.497,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-027.ogg",
+     "root": 85.513,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-028.ogg",
+     "root": 74.917,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-029.ogg",
+     "root": 86.967,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-030.ogg",
+     "root": 76.473,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-031.ogg",
+     "root": 88.466,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-032.ogg",
+     "root": 79.155,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-033.ogg",
+     "root": 91.018,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-034.ogg",
+     "root": 80.244,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-035.ogg",
+     "root": 92.325,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-036.ogg",
+     "root": 81.491,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-037.ogg",
+     "root": 93.675,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-038.ogg",
+     "root": 83.003,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-039.ogg",
+     "root": 95.05,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-040.ogg",
+     "root": 71.883,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-041.ogg",
+     "root": 83.946,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-042.ogg",
+     "root": 95.883,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-043.ogg",
+     "root": 74.479,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-044.ogg",
+     "root": 86.497,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-045.ogg",
+     "root": 98.479,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-046.ogg",
+     "root": 76.718,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-047.ogg",
+     "root": 88.817,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-048.ogg",
+     "root": 79.271,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-049.ogg",
+     "root": 91.271,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-050.ogg",
+     "root": 81.492,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bonang-051.ogg",
+     "root": 93.713,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.3,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "gender",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "gender-000.ogg",
+     "root": 49.408,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-001.ogg",
+     "root": 61.495,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-002.ogg",
+     "root": 73.531,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-003.ogg",
+     "root": 50.782,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-004.ogg",
+     "root": 62.846,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-005.ogg",
+     "root": 74.918,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-006.ogg",
+     "root": 52.287,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-007.ogg",
+     "root": 64.434,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-008.ogg",
+     "root": 76.452,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-009.ogg",
+     "root": 56.222,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-010.ogg",
+     "root": 68.242,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-011.ogg",
+     "root": 57.44,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-012.ogg",
+     "root": 69.463,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-013.ogg",
+     "root": 45.335,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-014.ogg",
+     "root": 58.914,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-015.ogg",
+     "root": 70.952,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-016.ogg",
+     "root": 46.998,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-017.ogg",
+     "root": 47.878,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-018.ogg",
+     "root": 59.959,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-019.ogg",
+     "root": 71.976,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-020.ogg",
+     "root": 50.374,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-021.ogg",
+     "root": 62.446,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-022.ogg",
+     "root": 74.457,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-023.ogg",
+     "root": 52.59,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-024.ogg",
+     "root": 64.719,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-025.ogg",
+     "root": 76.713,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-026.ogg",
+     "root": 55.222,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-027.ogg",
+     "root": 67.27,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-028.ogg",
+     "root": 57.458,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-029.ogg",
+     "root": 69.457,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-030.ogg",
+     "root": 45.373,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-031.ogg",
+     "root": 61.828,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-032.ogg",
+     "root": 74.223,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-033.ogg",
+     "root": 86.238,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-034.ogg",
+     "root": 63.46,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-035.ogg",
+     "root": 75.726,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-036.ogg",
+     "root": 87.759,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-037.ogg",
+     "root": 65.309,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-038.ogg",
+     "root": 77.011,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-039.ogg",
+     "root": 89.183,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-040.ogg",
+     "root": 68.531,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-041.ogg",
+     "root": 80.691,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-042.ogg",
+     "root": 70.191,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-043.ogg",
+     "root": 81.973,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-044.ogg",
+     "root": 57.79,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-045.ogg",
+     "root": 71.593,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-046.ogg",
+     "root": 83.368,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-047.ogg",
+     "root": 59.141,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-048.ogg",
+     "root": 59.952,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-049.ogg",
+     "root": 71.968,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-050.ogg",
+     "root": 83.936,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-051.ogg",
+     "root": 62.426,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-052.ogg",
+     "root": 74.468,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-053.ogg",
+     "root": 86.502,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-054.ogg",
+     "root": 64.732,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-055.ogg",
+     "root": 76.726,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-056.ogg",
+     "root": 88.802,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-057.ogg",
+     "root": 67.243,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-058.ogg",
+     "root": 79.255,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-059.ogg",
+     "root": 69.452,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-060.ogg",
+     "root": 81.489,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gender-061.ogg",
+     "root": 57.434,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.4,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "slenthem",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "slenthem-000.ogg",
+     "root": 49.301,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-001.ogg",
+     "root": 50.716,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-002.ogg",
+     "root": 52.31,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-003.ogg",
+     "root": 55.113,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-004.ogg",
+     "root": 56.216,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-005.ogg",
+     "root": 57.459,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-006.ogg",
+     "root": 58.875,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-007.ogg",
+     "root": 46.914,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-008.ogg",
+     "root": 59.946,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-009.ogg",
+     "root": 50.411,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-010.ogg",
+     "root": 52.666,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-011.ogg",
+     "root": 55.23,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-012.ogg",
+     "root": 57.434,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "slenthem-013.ogg",
+     "root": 45.396,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.5,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "gambang",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "gambang-000.ogg",
+     "root": 61.298,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-001.ogg",
+     "root": 73.665,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-002.ogg",
+     "root": 85.298,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-003.ogg",
+     "root": 49.869,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-004.ogg",
+     "root": 62.889,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-005.ogg",
+     "root": 74.889,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-006.ogg",
+     "root": 86.889,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-007.ogg",
+     "root": 50.883,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-008.ogg",
+     "root": 64.662,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-009.ogg",
+     "root": 76.662,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-010.ogg",
+     "root": 88.662,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-011.ogg",
+     "root": 52.38,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-012.ogg",
+     "root": 68.421,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-013.ogg",
+     "root": 80.421,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-014.ogg",
+     "root": 92.421,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-015.ogg",
+     "root": 56.384,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-016.ogg",
+     "root": 69.443,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-017.ogg",
+     "root": 81.443,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-018.ogg",
+     "root": 57.541,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-019.ogg",
+     "root": 45.458,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-020.ogg",
+     "root": 60.111,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-021.ogg",
+     "root": 72.111,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-022.ogg",
+     "root": 84.111,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-023.ogg",
+     "root": 48.151,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-024.ogg",
+     "root": 62.634,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-025.ogg",
+     "root": 74.634,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-026.ogg",
+     "root": 86.634,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-027.ogg",
+     "root": 50.548,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-028.ogg",
+     "root": 64.906,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-029.ogg",
+     "root": 76.906,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-030.ogg",
+     "root": 88.906,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-031.ogg",
+     "root": 52.653,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-032.ogg",
+     "root": 67.47,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-033.ogg",
+     "root": 79.47,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-034.ogg",
+     "root": 91.47,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-035.ogg",
+     "root": 55.334,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-036.ogg",
+     "root": 69.66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-037.ogg",
+     "root": 81.66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "gambang-038.ogg",
+     "root": 57.571,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.15,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "kenong",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "kenong-000.ogg",
+     "root": 73.46,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-001.ogg",
+     "root": 62.938,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-002.ogg",
+     "root": 64.448,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-003.ogg",
+     "root": 68.469,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-004.ogg",
+     "root": 69.423,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-005.ogg",
+     "root": 70.99,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-006.ogg",
+     "root": 72.006,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-007.ogg",
+     "root": 74.321,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-008.ogg",
+     "root": 62.434,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-009.ogg",
+     "root": 64.739,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-010.ogg",
+     "root": 67.237,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kenong-011.ogg",
+     "root": 69.387,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 0.6,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "kempul",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "kempul-000.ogg",
+     "root": 49.359,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-001.ogg",
+     "root": 50.773,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-002.ogg",
+     "root": 40.457,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-003.ogg",
+     "root": 56.485,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-004.ogg",
+     "root": 57.455,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-005.ogg",
+     "root": 58.542,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-006.ogg",
+     "root": 47.835,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-007.ogg",
+     "root": 35.835,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-008.ogg",
+     "root": 50.506,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-009.ogg",
+     "root": 37.972,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-010.ogg",
+     "root": 40.744,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-011.ogg",
+     "root": 51.573,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kempul-012.ogg",
+     "root": 57.283,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "release": 1.2,
+   "velTrack": 0.8,
+   "tuned": true
+  },
+  {
+   "id": "gong",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "gong-000.ogg",
+     "root": 43.291,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 80
+    },
+    {
+     "file": "gong-001.ogg",
+     "root": 39.571,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 81,
+     "hiVel": 127
+    },
+    {
+     "file": "gong-002.ogg",
+     "root": 35.558,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 80
+    },
+    {
+     "file": "gong-003.ogg",
+     "root": 35.636,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 81,
+     "hiVel": 127
+    }
+   ],
+   "release": 2.5,
+   "velTrack": 0.5,
+   "tuned": true
+  },
+  {
+   "id": "kendang",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "kendang-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "kendang-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "kendang-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "kendang-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    },
+    {
+     "file": "kendang-004.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 4
+    },
+    {
+     "file": "kendang-005.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 5
+    },
+    {
+     "file": "kendang-006.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 6
+    },
+    {
+     "file": "kendang-007.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 7
+    }
+   ],
+   "oneShot": true,
+   "velTrack": 0.7,
+   "rows": [
+    "Dhah",
+    "Tak",
+    "Tung",
+    "Ket",
+    "Dlang",
+    "Lung",
+    "Tong",
+    "Dhung"
+   ]
+  },
+  {
+   "id": "kethuk",
+   "license": "Artistic License 2.0",
+   "credit": "Javanese gamelan of Casa da Musica (Porto), sample library by Digitopia",
+   "source": "https://github.com/Digitopia/CDM-GAMELAN-SAMPLE-LIBRARY",
+   "zones": [
+    {
+     "file": "kethuk-000.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 0
+    },
+    {
+     "file": "kethuk-001.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 1
+    },
+    {
+     "file": "kethuk-002.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 2
+    },
+    {
+     "file": "kethuk-003.ogg",
+     "root": 60.0,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "row": 3
+    }
+   ],
+   "oneShot": true,
+   "velTrack": 0.7,
+   "rows": [
+    "Kethuk",
+    "Kempyang",
+    "Kethuk Damped",
+    "Kempyang Damped"
+   ]
+  }
+ ],
+ "impulses": []
+}
