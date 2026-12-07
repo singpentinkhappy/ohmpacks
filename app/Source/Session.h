@@ -157,7 +157,8 @@ public:
     enum class ExportKind { Mixdown, Stems, Midi, GarageBand, Kepatihan, MusicXml };
     struct ExportOptions {
         ExportKind kind = ExportKind::Mixdown;
-        juce::String format = "wav"; // wav, aiff, flac, ogg
+        juce::String format = "wav"; // wav, aiff, flac, ogg, mp3
+        int mp3Kbps = 320;           // MP3 constant bit rate
         int bits = 24;               // 16, 24, or 32 (32-bit float WAV, 32-bit AIFF)
         double sampleRate = 48000;
         std::string loudness;        // a master target id ("spotify"...), empty = as mixed

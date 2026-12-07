@@ -8,6 +8,7 @@
 #include "TouchView.h"
 #include "ComposeView.h"
 #include "EffectsView.h"
+#include "Mp3Encoder.h"
 #include "Session.h"
 #include "ExportView.h"
 #include "VocalEditors.h"
@@ -21,6 +22,7 @@
 #include "ohm/Takes.h"
 #include "ohm/Vocal.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -631,6 +633,33 @@ int runSelfTest()
             check(ok && std::fabs(sr - c.sr) < 1 && std::fabs(static_cast<double>(frames) - secs * c.sr) < c.sr * 0.1 &&
                       (std::string(c.fmt) == "ogg" || b == c.bits),
                   ("export " + juce::String(c.fmt) + " " + juce::String(c.bits) + "-bit " + juce::String(c.sr) + " Hz " + err).toRawUTF8());
+        }
+        {
+            // MP3 through the LAME library that ships beside the desktop app.
+           #if JUCE_WINDOWS || JUCE_MAC || JUCE_LINUX
+            check(mp3::available(), ("the LAME library for MP3 is found " + mp3::libraryPath() + " " + mp3::version()).toRawUTF8());
+           #endif
+            if (mp3::available()) {
+                Session::ExportOptions o;
+                o.format = "mp3";
+                o.mp3Kbps = 320;
+                o.sampleRate = 96000; // above what MP3 carries: LAME resamples to 48 kHz
+                const juce::File f = dir.getChildFile("mix" + Session::exportExtension(o));
+                juce::MemoryBlock bytes;
+                const bool ok = s.exportSong(f, o, err) && f.loadFileAsData(bytes);
+                const auto* d = static_cast<const unsigned char*>(bytes.getData());
+                size_t at = 0; // skip the ID3v2 tag
+                if (bytes.getSize() > 10 && d[0] == 'I' && d[1] == 'D' && d[2] == '3')
+                    at = 10 + ((size_t(d[6]) << 21) | (size_t(d[7]) << 14) | (size_t(d[8]) << 7) | size_t(d[9]));
+                const bool frame = bytes.getSize() > at + 200 && d[at] == 0xFF && (d[at + 1] & 0xE0) == 0xE0 &&
+                                   ((d[at + 2] >> 2) & 3) == 1;  // MPEG-1 sample rate index 1 = 48 kHz
+                const char tagId[] = "Info"; // the LAME tag of a constant bit rate file
+                const bool infoTag = bytes.getSize() > at + 200 && std::search(d + at, d + at + 200, tagId, tagId + 4) != d + at + 200;
+                const double expected = secs * 320000.0 / 8.0;
+                const double size = static_cast<double>(bytes.getSize());
+                check(ok && frame && infoTag && size > expected * 0.85 && size < expected * 1.15,
+                      ("export mp3 320 kbps, 48 kHz with a LAME tag (" + juce::String(juce::roundToInt(size / 1024.0)) + " KB) " + err).toRawUTF8());
+            }
         }
         {
             Session::ExportOptions o;

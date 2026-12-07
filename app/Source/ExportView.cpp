@@ -1,4 +1,5 @@
 #include "ExportView.h"
+#include "Mp3Encoder.h"
 #include "Platform.h"
 
 #include "ohm/Assist.h"
@@ -8,7 +9,8 @@
 
 namespace {
 const double rates[] = {44100, 48000, 88200, 96000, 176400, 192000};
-const char* formats[] = {"wav", "aiff", "flac", "ogg"};
+const char* formats[] = {"wav", "aiff", "flac", "ogg", "mp3"};
+const int bitRates[] = {128, 192, 256, 320};
 } // namespace
 
 ExportView::ExportView(Session& s) : session(s)
@@ -29,6 +31,11 @@ ExportView::ExportView(Session& s) : session(s)
     format.addItem("AIFF", 2);
     format.addItem("FLAC (lossless)", 3);
     format.addItem("OGG Vorbis", 4);
+    format.addItem(mp3::available() ? juce::String("MP3") : juce::String("MP3 (needs the LAME library, not on this device)"), 5);
+    format.setItemEnabled(5, mp3::available());
+    for (int k : bitRates) kbps.addItem(juce::String(k) + " kbps" + (k == 320 ? " (best)" : k == 128 ? " (small)" : ""), k);
+    kbps.setSelectedId(320, juce::dontSendNotification);
+    addChildComponent(kbps);
     bits.addItem("16-bit", 16);
     bits.addItem("24-bit", 24);
     bits.addItem("32-bit float", 32);
@@ -44,6 +51,7 @@ ExportView::ExportView(Session& s) : session(s)
     loudness.setSelectedId(1, juce::dontSendNotification);
     dither.setToggleState(true, juce::dontSendNotification);
     stemFx.setToggleState(true, juce::dontSendNotification);
+    kbps.onChange = [this] { refresh(); };
     for (auto* c : {&what, &format, &bits, &rate, &loudness}) {
         c->onChange = [this] { refresh(); };
         addAndMakeVisible(c);
@@ -70,8 +78,9 @@ Session::ExportOptions ExportView::options() const
 {
     Session::ExportOptions o;
     o.kind = static_cast<Session::ExportKind>(std::max(0, what.getSelectedId() - 1));
-    o.format = formats[std::clamp(format.getSelectedId() - 1, 0, 3)];
+    o.format = formats[std::clamp(format.getSelectedId() - 1, 0, 4)];
     o.bits = bits.getSelectedId();
+    o.mp3Kbps = kbps.getSelectedId();
     o.sampleRate = rates[std::clamp(rate.getSelectedId() - 1, 0, 5)];
     const int l = loudness.getSelectedId() - 2;
     if (l >= 0 && l < static_cast<int>(ohm::masterTargets().size())) o.loudness = ohm::masterTargets()[static_cast<size_t>(l)].id;
@@ -87,12 +96,17 @@ void ExportView::refresh()
     const bool audio = o.kind == Session::ExportKind::Mixdown || o.kind == Session::ExportKind::Stems;
     const bool gb = o.kind == Session::ExportKind::GarageBand;
     format.setEnabled(audio);
+    const bool mp3 = o.format == "mp3";
+    bits.setVisible(!mp3);
+    kbps.setVisible(mp3);
+    kbps.setEnabled(audio);
+    bitsLabel.setText(mp3 ? "Bit rate" : "Bit depth", juce::dontSendNotification);
     bits.setEnabled(audio && o.format != "ogg");
     bits.setItemEnabled(32, o.format == "wav" || o.format == "aiff");
     if (o.format == "flac" && o.bits == 32) bits.setSelectedId(24, juce::dontSendNotification);
     rate.setEnabled(audio || gb);
     loudness.setEnabled(o.kind == Session::ExportKind::Mixdown || gb);
-    dither.setEnabled((audio && o.format != "ogg" && o.bits < 32) || gb);
+    dither.setEnabled((audio && o.format != "ogg" && !mp3 && o.bits < 32) || gb);
     stemFx.setEnabled(o.kind == Session::ExportKind::Stems || gb);
     oneTrack.setEnabled(o.kind == Session::ExportKind::Midi);
     info.setText(describe(), juce::dontSendNotification);
@@ -108,7 +122,9 @@ juce::String ExportView::describe() const
         return "The whole song as it plays, master chain included, " + juce::String(secs, 1) + " s with the tail." +
                (o.loudness.empty() ? juce::String() : "\nGain is set to the loudness target, without limiting: if the peak would pass the ceiling, the gain stops there."
                                                        "\nFor a louder master use Assistant > Master (it adds a limiter).") +
-               (o.format == "ogg" ? "\nOGG is compressed (about 256 kbps); keep a WAV or FLAC master." : juce::String());
+               (o.format == "ogg" ? "\nOGG is compressed (about 256 kbps); keep a WAV or FLAC master." : juce::String()) +
+               (o.format == "mp3" ? "\nMP3 at " + juce::String(o.mp3Kbps) + " kbps, " + juce::String(mp3::outputRate(o.sampleRate) / 1000.0, 1) +
+                                        " kHz (MP3 stops at 48 kHz), encoded by LAME. Keep a WAV or FLAC master." : juce::String());
     case Session::ExportKind::Stems: {
         int n = 0;
         for (const auto& t : p.tracks) n += t.mute ? 0 : 1;
@@ -144,6 +160,7 @@ void ExportView::resized()
     row(whatLabel, what);
     row(formatLabel, format);
     row(bitsLabel, bits);
+    kbps.setBounds(bits.getBounds());
     row(rateLabel, rate);
     row(loudLabel, loudness);
     for (auto* b : {&dither, &stemFx, &oneTrack}) {

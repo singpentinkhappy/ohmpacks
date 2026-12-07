@@ -102,7 +102,9 @@ jobs:
         shell: bash
         env:
           WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
-        run: installer/windows/sign.sh build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe
+        run: |
+          installer/windows/sign.sh build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe
+          installer/windows/sign.sh build/app/OHMPACKS_artefacts/Release/libmp3lame.dll
 
       - name: Package app (keeps the executable bit and the macOS bundle)
         shell: bash
@@ -118,9 +120,9 @@ jobs:
               "$GITHUB_WORKSPACE/installer/macos/sign.sh" OHMPACKS.app
               ditto -c -k --keepParent OHMPACKS.app "$GITHUB_WORKSPACE/dist/OHMPACKS-macos.zip" ;;
             linux)
-              tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS Sounds ;;
+              tar czf "$GITHUB_WORKSPACE/dist/OHMPACKS-linux.tar.gz" OHMPACKS libmp3lame.so LAME Sounds ;;
             windows)
-              7z a -tzip "$GITHUB_WORKSPACE/dist/OHMPACKS-windows.zip" OHMPACKS.exe Sounds ;;
+              7z a -tzip "$GITHUB_WORKSPACE/dist/OHMPACKS-windows.zip" OHMPACKS.exe libmp3lame.dll LAME Sounds ;;
           esac
           ls -la "$GITHUB_WORKSPACE/dist"
 
@@ -174,7 +176,9 @@ jobs:
           cp app/Resources/icon-256.png ohmpacks.png
           mkdir -p AppDir/usr/share/ohmpacks
           cp -r build/app/OHMPACKS_artefacts/Release/Sounds AppDir/usr/share/ohmpacks/Sounds
+          cp -r build/app/OHMPACKS_artefacts/Release/LAME AppDir/usr/share/ohmpacks/LAME
           ./linuxdeploy --appdir AppDir -e build/app/OHMPACKS_artefacts/Release/OHMPACKS \
+            -l build/app/OHMPACKS_artefacts/Release/libmp3lame.so \
             -d installer/linux/ohmpacks.desktop -i ohmpacks.png --output appimage
           chmod +x dist/OHMPACKS-linux-x86_64.AppImage
           # Check it: run the app from the AppImage.

@@ -27,5 +27,9 @@ if(OHM_BUILD_APP)
         GIT_TAG        8.0.4
         GIT_SHALLOW    TRUE)
     FetchContent_MakeAvailable(JUCE)
+    # LAME for MP3 export: a separate shared library next to the desktop app.
+    if(NOT IOS AND NOT ANDROID)
+        add_subdirectory(third_party/lame)
+    endif()
     add_subdirectory(app)
 endif()
