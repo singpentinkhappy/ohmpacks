@@ -27,6 +27,7 @@
 #include "ohm/Vocal.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -2322,6 +2323,10 @@ static void testSoundPacks()
     CHECK(ohm::findInstrument("drums")->sampled);
     lib.addPack(pack);                              // re-adding retires the decoded ones
     CHECK(!ohm::findInstrument("upright-piano")->sampled && asked.size() == 1 && asked[0] == "upright-piano");
+    // A cancelled decode leaves the instrument undecoded, not failed: it loads later.
+    std::atomic<bool> cancel{true};
+    lib.preload({"upright-piano"}, &cancel);
+    CHECK(!lib.isLoaded("upright-piano"));
     lib.preload({"upright-piano"});
     CHECK(lib.isLoaded("upright-piano") && ohm::findInstrument("upright-piano")->sampled);
     lib.setDeferredLoading(nullptr);

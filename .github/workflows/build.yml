@@ -241,6 +241,9 @@ jobs:
             # Show where the app is stuck, if it still runs.
             app=$(pgrep -f 'OHMPACKS.app/OHMPACKS' | head -1)
             [ -n "$app" ] && sample "$app" 3 -mayDie 2>/dev/null | grep -E "Thread_|Session|ohm::|juce::" | head -80
+            # Or why it crashed: the simulator writes crash reports on the Mac.
+            report=$(ls -t ~/Library/Logs/DiagnosticReports/OHMPACKS* 2>/dev/null | head -1)
+            [ -n "$report" ] && head -c 20000 "$report"
             exit 1
           fi
 

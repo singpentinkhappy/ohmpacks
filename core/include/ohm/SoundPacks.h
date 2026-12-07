@@ -6,6 +6,7 @@
 
 #include "ohm/Instruments.h"
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -74,7 +75,9 @@ public:
     // The pointer stays valid for the life of the program.
     const Instrument* instrument(std::string_view instrumentId);
     // Decodes the samples of these instruments now (e.g. on a background thread).
-    void preload(const std::vector<std::string>& instrumentIds);
+    // When cancel is given and becomes true, decoding stops between two files and
+    // the instrument stays undecoded (it is tried again on next use).
+    void preload(const std::vector<std::string>& instrumentIds, const std::atomic<bool>* cancel = nullptr);
     // Apps that must not decode on the UI thread set this: instrument() then returns
     // only what is already decoded and asks for the rest through the callback (called
     // with the library locked: queue the work, do not load inside it). Empty = decode
@@ -89,8 +92,8 @@ public:
 private:
     SoundLibrary() = default;
     bool findSource(std::string_view id, std::string& dir, PackInstrument& out) const;
-    std::shared_ptr<const Instrument> build(const std::string& dir, const PackInstrument& pi);
-    const Instrument* load(std::string_view id, bool allowDecode);
+    std::shared_ptr<const Instrument> build(const std::string& dir, const PackInstrument& pi, const std::atomic<bool>* cancel, bool& cancelled);
+    const Instrument* load(std::string_view id, bool allowDecode, const std::atomic<bool>* cancel = nullptr);
     std::function<void(const std::string&)> deferred_;
 
     mutable std::recursive_mutex mutex_;

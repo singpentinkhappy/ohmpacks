@@ -160,8 +160,10 @@ bool SoundLibrary::hasSamples(std::string_view id) const
     return findSource(id, dir, pi);
 }
 
-std::shared_ptr<const Instrument> SoundLibrary::build(const std::string& dir, const PackInstrument& pi)
+std::shared_ptr<const Instrument> SoundLibrary::build(const std::string& dir, const PackInstrument& pi,
+                                                     const std::atomic<bool>* cancel, bool& cancelled)
 {
+    cancelled = false;
     const Instrument* base = synthesizedInstrument(pi.id);
     if (!base || !loader_) return nullptr;
     auto inst = std::make_shared<Instrument>(*base);
@@ -186,6 +188,7 @@ std::shared_ptr<const Instrument> SoundLibrary::build(const std::string& dir, co
     }
     std::map<std::string, std::shared_ptr<const AudioData>> decoded; // a file used by several zones is read once
     for (const auto& z : pi.zones) {
+        if (cancel && cancel->load()) { cancelled = true; return nullptr; }
         auto& d = decoded[z.file];
         if (!d) d = loader_(joinPath(dir, z.file));
         if (!d || d->frames() < 2) continue;
@@ -227,7 +230,7 @@ bool SoundLibrary::isLoaded(std::string_view id) const
     return loaded_.find(id) != loaded_.end();
 }
 
-const Instrument* SoundLibrary::load(std::string_view id, bool allowDecode)
+const Instrument* SoundLibrary::load(std::string_view id, bool allowDecode, const std::atomic<bool>* cancel)
 {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     if (!enabled_) return nullptr;
@@ -240,16 +243,21 @@ const Instrument* SoundLibrary::load(std::string_view id, bool allowDecode)
         if (deferred_) deferred_(std::string(id));
         return nullptr;
     }
-    auto inst = build(dir, pi);
+    bool cancelled = false;
+    auto inst = build(dir, pi, cancel, cancelled);
+    if (cancelled) return nullptr;
     if (!inst) { failed_[std::string(id)] = true; return nullptr; }
     const Instrument* raw = inst.get();
     loaded_[std::string(id)] = std::move(inst);
     return raw;
 }
 
-void SoundLibrary::preload(const std::vector<std::string>& ids)
+void SoundLibrary::preload(const std::vector<std::string>& ids, const std::atomic<bool>* cancel)
 {
-    for (const auto& id : ids) load(id, true);
+    for (const auto& id : ids) {
+        if (cancel && cancel->load()) return;
+        load(id, true, cancel);
+    }
 }
 
 std::vector<PackImpulse> SoundLibrary::impulses() const
