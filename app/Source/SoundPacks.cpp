@@ -78,12 +78,16 @@ SoundPackManager::SoundPackManager() : juce::Thread("OHMPACKS sound packs")
 SoundPackManager::~SoundPackManager()
 {
     *alive = false;
+    stopping = true;
     signalThreadShouldExit();
     notify();
     SoundPackManager* self = this;
     if (currentManager.compare_exchange_strong(self, nullptr))
         ohm::SoundLibrary::get().setDeferredLoading(nullptr); // other sessions decode on first use
-    stopThread(10000);
+    // Wait for the thread instead of killing it: a killed thread could die while it
+    // holds the sound library's lock, which crashed the app (seen on the iOS
+    // simulator). The decode stops at the next file, so this wait is short.
+    stopThread(-1);
 }
 
 juce::PropertiesFile& SoundPackManager::settings()
@@ -181,7 +185,7 @@ void SoundPackManager::run()
             wait(-1);
             continue;
         }
-        ohm::SoundLibrary::get().preload({next.toStdString()});
+        ohm::SoundLibrary::get().preload({next.toStdString()}, &stopping);
     }
 }
 

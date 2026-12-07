@@ -44,6 +44,7 @@ target_sources(OHMPACKS PRIVATE
     Source/UpdateChecker.cpp
     Source/SoundPacks.cpp
     Source/SoundPacksView.cpp
+    Source/Mp3Encoder.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
@@ -86,4 +87,24 @@ if(EXISTS "${OHM_SOUNDS_DIR}/index.json")
     add_custom_command(TARGET OHMPACKS POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${OHM_SOUNDS_DIR}" "${ohm_sounds_dest}"
         COMMENT "Copying sound packs into the app")
+endif()
+
+# LAME (MP3 export) is loaded at run time from beside the app: next to the
+# executable on Windows and Linux, in Contents/Frameworks on macOS.
+if(TARGET mp3lame)
+    add_dependencies(OHMPACKS mp3lame)
+    if(APPLE)
+        set(ohm_lame_dest "$<TARGET_BUNDLE_CONTENT_DIR:OHMPACKS>/Frameworks")
+        set(ohm_lame_docs "$<TARGET_BUNDLE_CONTENT_DIR:OHMPACKS>/Resources/LAME")
+    else()
+        set(ohm_lame_dest "$<TARGET_FILE_DIR:OHMPACKS>")
+        set(ohm_lame_docs "$<TARGET_FILE_DIR:OHMPACKS>/LAME")
+    endif()
+    set(ohm_lame_src "${CMAKE_SOURCE_DIR}/third_party/lame")
+    add_custom_command(TARGET OHMPACKS POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${ohm_lame_dest}" "${ohm_lame_docs}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:mp3lame>" "${ohm_lame_dest}/"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ohm_lame_src}/NOTICE.txt" "${ohm_lame_src}/COPYING"
+                "${ohm_lame_src}/LICENSE" "${ohm_lame_src}/README" "${ohm_lame_docs}/"
+        COMMENT "Copying the LAME library (MP3 export) and its license into the app")
 endif()

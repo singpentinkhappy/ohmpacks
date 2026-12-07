@@ -1,0 +1,18 @@
+MP3 export in OHMPACKS uses LAME (https://lame.sourceforge.io), the LAME MP3
+encoder library, version 3.100. LAME is free software under the GNU Library
+General Public License version 2 (LGPL), see COPYING in this folder.
+
+LAME is not built into OHMPACKS. It is a separate library next to the app:
+  Windows: libmp3lame.dll beside OHMPACKS.exe
+  macOS:   OHMPACKS.app/Contents/Frameworks/libmp3lame.dylib
+  Linux:   libmp3lame.so beside the OHMPACKS program (AppImage: usr/lib)
+OHMPACKS loads it when it starts an MP3 export. You may replace it with any other
+build of libmp3lame (for example a newer LAME release, or one you modified).
+On Linux a system libmp3lame (package libmp3lame0) is used when none ships with
+the app. Without the library the MP3 choice is turned off and nothing else changes.
+
+The LAME source code used for this build is unmodified LAME 3.100
+(lame-3.100.tar.gz, sha256
+ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e) and is kept in
+the OHMPACKS repository under third_party/lame, together with the build file
+(CMakeLists.txt, config.h) used to make the library.

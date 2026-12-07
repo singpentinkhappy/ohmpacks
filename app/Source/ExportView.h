@@ -23,7 +23,7 @@ private:
     Session& session;
     juce::Label whatLabel{{}, "Export"}, formatLabel{{}, "Format"}, bitsLabel{{}, "Bit depth"}, rateLabel{{}, "Sample rate"},
         loudLabel{{}, "Loudness"}, info;
-    juce::ComboBox what, format, bits, rate, loudness;
+    juce::ComboBox what, format, bits, kbps, rate, loudness;
     juce::ToggleButton dither{"Dither"}, stemFx{"Stems keep track effects"}, oneTrack{"MIDI as one track (type 0)"};
     juce::TextButton exportButton{"Export..."};
     std::unique_ptr<juce::FileChooser> chooser;

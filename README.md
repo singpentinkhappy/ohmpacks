@@ -201,7 +201,7 @@ What the desktop app does now:
   File > Import Audio as New Tracks (stems from GarageBand or any DAW, each on its own track at bar 1).
   Files can also be dropped on the window, and `.ohm` songs open with a double-click once installed.
 - **Export** (File > Export...):
-  - Song mixdown as WAV, AIFF, FLAC or OGG Vorbis; 16, 24 or 32-bit float; 44.1 to 192 kHz; TPDF
+  - Song mixdown as WAV, AIFF, FLAC, OGG Vorbis or MP3; 16, 24 or 32-bit float; 44.1 to 192 kHz; TPDF
     dither; optional loudness target (Spotify -14, Apple Music -16, YouTube, TikTok, CD, Club) with
     the true peak kept under the ceiling.
   - Stems: one file per track, all from bar 1 and the same length, with or without track effects.
@@ -212,7 +212,9 @@ What the desktop app does now:
   - Kepatihan notation for gamelan songs: gatra of 4 beats, gong in ( ), kenong with ^.
   - Score: MusicXML for MuseScore, Sibelius, Dorico and Finale (key, tempo, sections, lyrics, ties;
     pelog and maqam steps keep their cents as a decimal alteration).
-  - MP3 is not in this release (it needs an encoder licence check); use OGG or FLAC.
+  - MP3 at 128, 192, 256 or 320 kbps (constant bit rate, 44.1 or 48 kHz, title tag and a LAME tag
+    for the exact length and gapless playback), mixdown and stems. Encoded by LAME, which ships as a
+    separate library beside the app on Windows, macOS and Linux (not yet on iPhone, iPad and Android).
 
 Code layout:
 
@@ -241,3 +243,8 @@ See `docs/roadmap.md` and the master prompt in `docs/master-prompt.md`.
 
 JUCE 8 is dual-licensed (AGPLv3 or a commercial JUCE licence). A closed-source commercial
 release of OHMPACKS needs a JUCE licence. Decide before the first public release.
+
+MP3 export uses [LAME](https://lame.sourceforge.io) 3.100 (LGPL-2.0), unmodified, built from
+`third_party/lame` as a separate shared library (`libmp3lame.dll` / `.dylib` / `.so`) that the app
+loads at run time and that can be replaced. Its license and a notice ship in the app's `LAME` folder
+(`third_party/lame/NOTICE.txt`).

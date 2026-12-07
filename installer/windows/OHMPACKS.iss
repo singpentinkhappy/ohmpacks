@@ -31,6 +31,8 @@ Name: "assoc"; Description: "Open .ohm songs with OHMPACKS"; GroupDescription: "
 
 [Files]
 Source: "{#SourceDir}\OHMPACKS.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\libmp3lame.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\LAME\*"; DestDir: "{app}\LAME"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\Sounds\*"; DestDir: "{app}\Sounds"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

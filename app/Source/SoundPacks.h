@@ -60,5 +60,6 @@ private:
     juce::CriticalSection queueLock;
     juce::StringArray queue;
     std::atomic<bool> decoding{false};
+    std::atomic<bool> stopping{false}; // stops a decode in progress when this manager goes away
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 };

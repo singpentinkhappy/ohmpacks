@@ -1,5 +1,6 @@
 #include "Session.h"
 
+#include "Mp3Encoder.h"
 #include "Theme.h"
 
 #include "ohm/Capture.h"
@@ -553,8 +554,14 @@ bool Session::load(const juce::File& source, juce::String& error)
 
 namespace {
 bool writeAudioFile(const juce::File& target, const juce::String& format, double sr, int bits, const std::vector<float>& l,
-                    const std::vector<float>& r, juce::String& error)
+                    const std::vector<float>& r, juce::String& error, const juce::String& title = {}, int kbps = 320)
 {
+    if (format == "mp3") {
+        mp3::Options mo;
+        mo.title = title;
+        mo.kbps = kbps;
+        return mp3::encode(target, sr, l, r, mo, error);
+    }
     std::unique_ptr<juce::AudioFormat> fmt;
     if (format == "aiff") fmt = std::make_unique<juce::AiffAudioFormat>();
     else if (format == "flac") fmt = std::make_unique<juce::FlacAudioFormat>(), bits = std::min(bits, 24);
@@ -607,7 +614,7 @@ bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce:
     loadRecordedInstruments(); // an export never falls back to the synthesized sound
     refreshCustomInstruments();
     const juce::String ext = o.format == "aiff" ? ".aif" : "." + o.format;
-    const bool fixedPoint = o.format != "ogg" && o.bits < 32;
+    const bool fixedPoint = o.format != "ogg" && o.format != "mp3" && o.bits < 32;
     auto finish = [&](std::vector<float>& l, std::vector<float>& r, double sr, bool master) {
         if (master && !o.loudness.empty())
             if (const auto* t = ohm::findMasterTarget(o.loudness)) ohm::normalizeLoudness(l, r, sr, t->lufs, t->truePeak);
@@ -620,7 +627,7 @@ bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce:
         std::vector<float> l, r;
         ohm::renderSong(project, pool, &custom, o.sampleRate, l, r);
         finish(l, r, o.sampleRate, true);
-        if (!writeAudioFile(target, o.format, o.sampleRate, o.bits, l, r, error)) return false;
+        if (!writeAudioFile(target, o.format, o.sampleRate, o.bits, l, r, error, theme::utf8(project.title), o.mp3Kbps)) return false;
         note(target);
         return true;
     }
@@ -672,7 +679,7 @@ bool Session::exportSong(const juce::File& target, const ExportOptions& o, juce:
             const juce::String name = juce::String(n++).paddedLeft('0', 2) + " " + theme::utf8(ohm::safeFileName(st.name)) + sext;
             if (o.dither && (gb || fixedPoint)) ohm::addDither(st.left, st.right, std::min(bits, 24), static_cast<unsigned>(n));
             const juce::File f = stemDir.getChildFile(name);
-            if (!writeAudioFile(f, fmt, sr, bits, st.left, st.right, error)) return false;
+            if (!writeAudioFile(f, fmt, sr, bits, st.left, st.right, error, theme::utf8(st.name), o.mp3Kbps)) return false;
             note(f);
             stemNames.push_back((gb ? "Stems/" : "") + name.toStdString());
         }
