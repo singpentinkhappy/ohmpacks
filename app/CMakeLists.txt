@@ -42,6 +42,7 @@ target_sources(OHMPACKS PRIVATE
     Source/ExportView.cpp
     Source/Platform.cpp
     Source/UpdateChecker.cpp
+    Source/UpdateInstaller.cpp
     Source/SoundPacks.cpp
     Source/SoundPacksView.cpp
     Source/Mp3Encoder.cpp
@@ -68,6 +69,7 @@ target_link_libraries(OHMPACKS
         ohm_core
         juce::juce_audio_utils
         juce::juce_dsp
+        juce::juce_cryptography
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

@@ -23,7 +23,11 @@ publishes the same files on the Releases page:
   with your own Apple ID.
 
 The app checks for a newer release once a day and offers the right installer (File > Check for
-Updates...). Signed and notarized builds are set up with repository secrets: see
+Updates...). On Windows (installed with the setup), macOS and the Linux AppImage, **Install and
+Restart** downloads it, checks it against the SHA-256 checksum GitHub lists for the release, and
+installs it when OHMPACKS closes (on macOS the new app's signature is checked too), then opens the new
+version. Your song is saved first if it has changes. Phones, tablets and the Linux tar.gz get the
+download page. Signed and notarized builds are set up with repository secrets: see
 [docs/signing.md](docs/signing.md).
 
 On phones and tablets the app fills the screen (phones get the Sketch layout, tablets the full one).
@@ -32,7 +36,7 @@ OHMPACKS) and then open the share sheet, so a song or mixdown can go to Files, G
 or email. Open and Import read from Files, iCloud Drive or Google Drive. Unsaved work is autosaved when
 the app goes to the background.
 
-## Status: Phase 7c (update check, signing)
+## Status: Phase 7c (in-app updates, signing, MP3)
 
 What the desktop app does now:
 

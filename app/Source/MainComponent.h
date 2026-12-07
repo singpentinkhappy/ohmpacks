@@ -15,6 +15,7 @@
 #include "PianoRoll.h"
 #include "Session.h"
 #include "UpdateChecker.h"
+#include "UpdateInstaller.h"
 #include "Theme.h"
 #include "TimelineView.h"
 #include "TypingPanel.h"
@@ -66,6 +67,7 @@ private:
     void exportAudio();
     void showSoundPacks();
     void checkForUpdates(bool manual);
+    void installUpdate(const ohm::ReleaseInfo& info);
     void importMidi();
     void importStems();
     void importAudio();
@@ -77,6 +79,9 @@ private:
     theme::LookAndFeel lnf;
     Session session;
     UpdateChecker updates;
+    UpdateInstaller updateInstaller;
+    std::unique_ptr<juce::AlertWindow> updateProgressWindow;
+    double updateProgress = 0.0;
     juce::TooltipWindow tooltips{this, 600};
 
     // Transport bar.
