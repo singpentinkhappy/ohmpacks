@@ -73,22 +73,25 @@ void Session::publish()
 void Session::edit(const std::function<void(ohm::Project&)>& change, bool recordUndo)
 {
     if (recordUndo) history.push(project);
+    const size_t trackCount = project.tracks.size();
     change(project);
+    if (project.tracks.size() != trackCount) hasRegion = false; // the selected rows changed
     ++editVersion;
     selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1));
     dirty = true;
+    checkRegion();
     publish();
     sendChangeMessage();
 }
 
 void Session::undo()
 {
-    if (history.undo(project)) { ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+    if (history.undo(project)) { checkRegion(); ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
 }
 
 void Session::redo()
 {
-    if (history.redo(project)) { ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
+    if (history.redo(project)) { checkRegion(); ++editVersion; selected = std::clamp(selected, 0, std::max(0, static_cast<int>(project.tracks.size()) - 1)); dirty = true; publish(); sendChangeMessage(); }
 }
 
 void Session::select(int index)
@@ -160,6 +163,123 @@ void Session::duplicateTrack(int index)
         p.tracks.insert(p.tracks.begin() + index + 1, std::move(t));
     });
     select(index + 1);
+}
+
+// ------------------------------------------------------------------ region editing
+
+void Session::setRegion(const ohm::Selection& sel)
+{
+    hasRegion = sel.valid(project);
+    if (hasRegion) region = sel;
+    arrangeFocused = true;
+    sendChangeMessage();
+}
+
+void Session::clearRegion()
+{
+    if (!hasRegion) return;
+    hasRegion = false;
+    sendChangeMessage();
+}
+
+void Session::copyRegion()
+{
+    checkRegion();
+    if (hasRegion) clipboard = ohm::copySelection(project, region);
+}
+
+void Session::cutRegion()
+{
+    checkRegion();
+    if (!hasRegion) return;
+    clipboard = ohm::copySelection(project, region);
+    const auto sel = region;
+    edit([&](ohm::Project& p) { ohm::deleteSelection(p, sel); });
+}
+
+void Session::deleteRegion()
+{
+    checkRegion();
+    if (!hasRegion) return;
+    const auto sel = region;
+    edit([&](ohm::Project& p) { ohm::deleteSelection(p, sel); });
+}
+
+void Session::duplicateRegion()
+{
+    checkRegion();
+    if (!hasRegion) return;
+    ohm::Selection next = region;
+    const auto sel = region;
+    edit([&](ohm::Project& p) { next = ohm::duplicateSelection(p, sel); });
+    setRegion(next);
+}
+
+void Session::pasteAt(int track, double beat)
+{
+    if (clipboard.empty() || project.tracks.empty()) return;
+    ohm::Selection next;
+    edit([&](ohm::Project& p) { next = ohm::pasteClipboard(p, clipboard, track, beat); });
+    setRegion(next);
+}
+
+int Session::splitAtPlayhead()
+{
+    checkRegion();
+    const double beat = engine.position();
+    ohm::Project probe = project;
+    const ohm::Selection* sel = hasRegion ? &region : nullptr;
+    if (ohm::splitAt(probe, beat, sel) == 0) return 0;
+    int count = 0;
+    edit([&](ohm::Project& p) { count = ohm::splitAt(p, beat, sel); });
+    return count;
+}
+
+int Session::splitRegionEdges()
+{
+    checkRegion();
+    if (!hasRegion) return 0;
+    const auto sel = region;
+    ohm::Project probe = project;
+    if (ohm::splitAt(probe, sel.from, &sel) + ohm::splitAt(probe, sel.to, &sel) == 0) return 0;
+    int count = 0;
+    edit([&](ohm::Project& p) { count = ohm::splitAt(p, sel.from, &sel) + ohm::splitAt(p, sel.to, &sel); });
+    return count;
+}
+
+void Session::insertSpace(double at, double beats)
+{
+    edit([&](ohm::Project& p) { ohm::insertTime(p, at, beats); });
+}
+
+void Session::deleteRegionTime()
+{
+    checkRegion();
+    if (!hasRegion) return;
+    const auto sel = region;
+    edit([&](ohm::Project& p) { ohm::deleteTime(p, sel.from, sel.to); });
+    clearRegion();
+}
+
+void Session::selectAll()
+{
+    if (project.tracks.empty()) return;
+    setRegion({0, static_cast<int>(project.tracks.size()) - 1, 0.0, project.lengthInBeats()});
+}
+
+void Session::loopRegion()
+{
+    checkRegion();
+    if (!hasRegion) return;
+    const auto sel = region;
+    edit([&](ohm::Project& p) { p.loop = true; p.loopStart = sel.from; p.loopEnd = sel.to; });
+}
+
+double Session::clipFileSeconds(const ohm::AudioClip& clip) const
+{
+    if (clip.isComped()) return 0.0; // takes differ in length
+    const auto it = pool.find(clip.file);
+    return it != pool.end() && it->second ? it->second->seconds() : 0.0;
 }
 
 uint32_t Session::liveNoteOn(int track, int degree, float velocity)
@@ -234,6 +354,7 @@ void Session::moveTrack(int index, int delta)
     const int to = index + delta;
     if (index < 0 || to < 0 || index >= static_cast<int>(project.tracks.size()) || to >= static_cast<int>(project.tracks.size())) return;
     edit([&](ohm::Project& p) { std::swap(p.tracks[static_cast<size_t>(index)], p.tracks[static_cast<size_t>(to)]); });
+    hasRegion = false;
     selected = to;
     sendChangeMessage();
 }
@@ -405,12 +526,14 @@ void Session::newProject()
     pool.clear();
     overviews.clear();
     history.clear();
+    hasRegion = false;
     file = juce::File();
     dirty = false;
     selected = 0;
     engine.setPosition(0.0);
     addInstrumentTrack("piano");
     history.clear();
+    hasRegion = false;
     dirty = false;
     sendChangeMessage();
 }
@@ -541,6 +664,7 @@ bool Session::load(const juce::File& source, juce::String& error)
     pool = std::move(newPool);
     overviews.clear();
     history.clear();
+    hasRegion = false;
     selected = 0;
     file = source.hasFileExtension("ohm") ? source : juce::File();
     dirty = false;

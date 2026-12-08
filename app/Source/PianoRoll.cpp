@@ -145,6 +145,8 @@ public:
     void mouseDown(const juce::MouseEvent& e) override
     {
         mode = Mode::None;
+        session.arrangeFocused = false; // edit keys come here now
+        session.clearRegion();
         ohm::Track* t = session.selectedTrack();
         if (e.y < viewTop + kRuler) { session.setPosition(ohm::snapBeat(beatAt(static_cast<float>(e.x)), 1.0)); return; }
         if (!t || t->kind != ohm::Track::Kind::Instrument) return;

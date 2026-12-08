@@ -46,6 +46,79 @@ static void captureFailed(const juce::String& why)
                                      .withTitle("Capture Anything").withMessage(why).withButton("OK"), nullptr);
 }
 
+// ------------------------------------------------------------------ edit commands
+
+static constexpr int kEditBase = 900;
+
+static juce::String shortcut(int key, bool shift = false)
+{
+    return juce::KeyPress(key, juce::ModifierKeys::commandModifier | (shift ? juce::ModifierKeys::shiftModifier : 0), 0).getTextDescriptionWithIcons();
+}
+
+// The arrange view's edit commands; `here` adds the commands that act where the mouse is.
+static void addEditItems(juce::PopupMenu& m, Session& s, bool here)
+{
+    const bool sel = s.hasRegion;
+    auto item = [&](int id, const juce::String& text, bool enabled, const juce::String& keys = {}) {
+        juce::PopupMenu::Item it(text);
+        it.itemID = kEditBase + id;
+        it.isEnabled = enabled;
+        it.shortcutKeyDescription = keys;
+        m.addItem(std::move(it));
+    };
+    item(1, "Cut", sel, shortcut('X'));
+    item(2, "Copy", sel, shortcut('C'));
+    item(3, "Paste at Playhead", s.canPaste(), shortcut('V'));
+    if (here) item(4, "Paste Here", s.canPaste());
+    item(5, "Duplicate", sel, shortcut('D'));
+    item(6, "Delete", sel, juce::KeyPress(juce::KeyPress::backspaceKey).getTextDescriptionWithIcons());
+    m.addSeparator();
+    item(7, "Split Clips at Playhead", true, shortcut('T'));
+    item(8, "Split Clips at Selection Edges", sel);
+    m.addSeparator();
+    item(9, "Loop Selection", sel);
+    item(10, "Select All", !s.project.tracks.empty(), shortcut('A'));
+    m.addSeparator();
+    item(11, here ? "Insert an Empty Bar Here" : "Insert an Empty Bar at the Playhead", true);
+    if (sel) {
+        const double beats = s.region.length();
+        const juce::String len = std::fmod(beats, 4.0) < 1e-6 ? juce::String(static_cast<int>(beats / 4.0)) + (beats > 4.0 ? " bars" : " bar")
+                                                              : juce::String(beats, 2) + " beats";
+        item(12, "Insert Empty Space Before the Selection (" + len + ")", true);
+        item(13, "Delete the Selection's Time (close the gap)", true);
+    }
+}
+
+static void runEditItem(Session& s, int r, int track, double beat)
+{
+    switch (r - kEditBase) {
+        case 1: s.cutRegion(); break;
+        case 2: s.copyRegion(); break;
+        case 3: s.pasteAtPlayhead(); break;
+        case 4: s.pasteAt(track, std::max(0.0, ohm::snapBeat(beat, s.grid > 0 ? s.grid : 0.25))); break;
+        case 5: s.duplicateRegion(); break;
+        case 6: s.deleteRegion(); break;
+        case 7: s.splitAtPlayhead(); break;
+        case 8: s.splitRegionEdges(); break;
+        case 9: s.loopRegion(); break;
+        case 10: s.selectAll(); break;
+        case 11: s.insertSpace(std::floor((beat >= 0 ? beat : s.engine.position()) / 4.0 + 1e-9) * 4.0, 4.0); break;
+        case 12: if (s.hasRegion) s.insertSpace(s.region.from, s.region.length()); break;
+        case 13: s.deleteRegionTime(); break;
+        default: break;
+    }
+}
+
+// The edit menu; beat < 0 = not opened from a place on the lanes.
+static void editMenu(Session& s, juce::Component* target, int track, double beat)
+{
+    juce::PopupMenu m;
+    addEditItems(m, s, beat >= 0);
+    auto options = juce::PopupMenu::Options();
+    if (target) options = options.withTargetComponent(target);
+    m.showMenuAsync(options, [&s, track, beat](int r) { if (r >= kEditBase) runEditItem(s, r, track, beat); });
+}
+
 // ------------------------------------------------------------------ header
 
 class TimelineView::Header final : public juce::Component {
@@ -321,106 +394,234 @@ public:
                 }
             }
         }
+        if (session.hasRegion) { // the arrange selection
+            const auto& r = session.region;
+            const juce::Rectangle<float> box(xAt(r.from), static_cast<float>(r.firstTrack * kLaneHeight) + 1.0f, xAt(r.to) - xAt(r.from),
+                                             static_cast<float>((r.lastTrack - r.firstTrack + 1) * kLaneHeight) - 2.0f);
+            g.setColour(theme::ink.withAlpha(0.10f));
+            g.fillRect(box);
+            g.setColour(theme::ink.withAlpha(0.75f));
+            g.drawRect(box, 1.5f);
+        }
     }
 
-    // Audio clips can be dragged along the timeline; right-click deletes.
-    void mouseDown(const juce::MouseEvent& e) override
+    // Clicking a clip selects its range; dragging it moves it (Option/Alt copies),
+    // across tracks too; its edges trim. Dragging over empty lanes selects a range
+    // over one or more tracks; dragging inside the selection moves or copies it.
+    // Right-click for the clip's vocal tools and the edit commands.
+    enum class Mode { None, Select, Move, TrimLeft, TrimRight };
+
+    int clipAt(int track, float x) const
     {
-        dragClip = -1;
-        const int track = e.y / kLaneHeight;
-        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return;
-        session.select(track);
+        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return -1;
         const auto& clips = session.project.tracks[static_cast<size_t>(track)].clips;
-        const double beat = beatAt(static_cast<float>(e.x));
+        const double beat = beatAt(x);
         for (int c = static_cast<int>(clips.size()) - 1; c >= 0; --c) {
             const auto& clip = clips[static_cast<size_t>(c)];
-            if (beat >= clip.start && beat <= clip.start + clip.length) {
-                if (e.mods.isPopupMenu()) {
-                    juce::PopupMenu m;
-                    juce::PopupMenu fix;
-                    fix.addItem(10, "Natural   keeps vibrato and ornaments (luk, gregel, cengkok)");
-                    fix.addItem(11, "Medium");
-                    fix.addItem(12, "Hard Tune   the robotic effect");
-                    m.addSubMenu("Vocal Fix (in the song's scale)", fix);
-                    juce::PopupMenu harm;
-                    for (int k : {2, 4, -2, -3}) harm.addItem(20 + k, (k > 0 ? "+" : "") + juce::String(k) + " scale steps " + (k > 0 ? "above" : "below"));
-                    m.addSubMenu("Add Harmony", harm);
-                    m.addItem(30, "Double (second take)");
-                    m.addItem(42, "Pitch Editor...   move, straighten and reshape each note");
-                    juce::PopupMenu clean;
-                    clean.addItem(50, "Clean Up Vocal   all of the below in one go");
-                    clean.addSeparator();
-                    clean.addItem(51, "Noise Reduction");
-                    clean.addItem(52, "De-esser");
-                    clean.addItem(53, "Breath Reduction");
-                    clean.addItem(54, "Plosive Removal");
-                    clean.addItem(55, "Mouth Click Removal");
-                    m.addSubMenu("Clean Up", clean);
-                    m.addSeparator();
-                    const bool comped = clip.isComped();
-                    m.addItem(40, comped ? "Takes and Comping... (" + juce::String(clip.takes.size()) + " takes)" : juce::String("Takes and Comping..."), comped);
-                    m.addItem(41, "Best Takes   comp automatically", comped);
-                    m.addSeparator();
-                    m.addItem(2, "Capture Anything: Make an Instrument from this Recording");
-                    m.addSeparator();
-                    m.addItem(1, "Delete clip");
-                    m.showMenuAsync(juce::PopupMenu::Options(), [this, track, c](int r) {
-                        if (r == 1) session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); });
-                        juce::String err;
-                        bool ok = true;
-                        if (r == 2) { if (!session.captureFromClip(track, c, err)) captureFailed(err); return; }
-                        if (r >= 10 && r <= 12) ok = session.vocalFix(track, c, static_cast<Session::VocalFix>(r - 10), err);
-                        if (r >= 16 && r <= 24) ok = session.addHarmony(track, c, r - 20, err);
-                        if (r == 30) ok = session.doubleVocal(track, c, err);
-                        if (r == 40) vocaleditors::openTakes(session, track, c);
-                        if (r == 41) session.applyBestTakes(track, c);
-                        if (r == 42) vocaleditors::openPitchEditor(session, track, c);
-                        if (r >= 50 && r <= 55) {
-                            juce::String summary;
-                            ok = session.cleanUp(track, c, static_cast<Session::CleanUp>(r - 50), err, summary);
-                            if (ok && summary.isNotEmpty())
-                                juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
-                                                                 .withTitle("Clean Up").withMessage(summary).withButton("OK"), nullptr);
-                        }
-                        if (!ok && err.isNotEmpty())
-                            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
-                                                             .withTitle("Vocal").withMessage(err).withButton("OK"), nullptr);
-                    });
-                    return;
-                }
-                dragClip = c; dragTrack = track; grabOffset = beat - clip.start;
-                session.beginGesture();
+            if (beat >= clip.start && beat <= clip.start + clip.length) return c;
+        }
+        return -1;
+    }
+    bool inRegion(int track, double beat) const
+    {
+        const auto& r = session.region;
+        return session.hasRegion && track >= r.firstTrack && track <= r.lastTrack && beat >= r.from && beat <= r.to;
+    }
+    Mode edgeAt(int track, int clip, float x) const
+    {
+        const auto& c = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)];
+        const float x1 = xAt(c.start), x2 = xAt(c.start + c.length);
+        const float grip = std::min(7.0f, (x2 - x1) / 4.0f);
+        if (x - x1 <= grip) return Mode::TrimLeft;
+        if (x2 - x <= grip) return Mode::TrimRight;
+        return Mode::None;
+    }
+    void selectClip(int track, int clip)
+    {
+        const auto& c = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)];
+        session.setRegion({track, track, c.start, c.start + c.length});
+    }
+    int trackAtY(int y) const
+    {
+        return std::clamp(y / kLaneHeight, 0, std::max(0, static_cast<int>(session.project.tracks.size()) - 1));
+    }
+    // Selections and moves snap to beats; clip edges to the piano roll's grid.
+    static double snapToBeat(double beat) { return std::max(0.0, ohm::snapBeat(beat, 1.0)); }
+    double snap(double beat) const { return std::max(0.0, ohm::snapBeat(beat, session.grid > 0 ? session.grid : 0.25)); }
+
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        mode = Mode::None;
+        dragged = false;
+        session.arrangeFocused = true;
+        const int track = e.y / kLaneHeight;
+        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) { session.clearRegion(); return; }
+        session.select(track);
+        const double beat = beatAt(static_cast<float>(e.x));
+        const int c = clipAt(track, static_cast<float>(e.x));
+        if (e.mods.isPopupMenu()) {
+            if (c >= 0) {
+                if (!inRegion(track, beat)) selectClip(track, c);
+                clipMenu(track, c, beat);
+            } else {
+                if (!inRegion(track, beat)) session.clearRegion();
+                editMenu(session, nullptr, track, beat);
+            }
+            return;
+        }
+        anchorTrack = track;
+        anchorBeat = beat;
+        if (c >= 0) {
+            const Mode edge = edgeAt(track, c, static_cast<float>(e.x));
+            if (edge != Mode::None) {
+                mode = edge;
+                trimClip = c;
+                selectClip(track, c);
+                base = session.project;
                 return;
             }
+            if (!inRegion(track, beat)) selectClip(track, c);
+            mode = Mode::Move;
+        } else if (inRegion(track, beat)) {
+            mode = Mode::Move;
+        } else {
+            mode = Mode::Select;
+            return;
         }
-        session.setPosition(ohm::snapBeat(beat, 1.0));
+        base = session.project;
+        baseRegion = session.region;
     }
     // Double-click a clip: its takes when it has some, else the pitch editor.
     void mouseDoubleClick(const juce::MouseEvent& e) override
     {
         const int track = e.y / kLaneHeight;
-        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return;
-        const auto& clips = session.project.tracks[static_cast<size_t>(track)].clips;
-        const double beat = beatAt(static_cast<float>(e.x));
-        for (int c = static_cast<int>(clips.size()) - 1; c >= 0; --c) {
-            const auto& clip = clips[static_cast<size_t>(c)];
-            if (beat < clip.start || beat > clip.start + clip.length) continue;
-            if (clip.isComped()) vocaleditors::openTakes(session, track, c);
-            else vocaleditors::openPitchEditor(session, track, c);
-            return;
-        }
+        const int c = clipAt(track, static_cast<float>(e.x));
+        if (c < 0) return;
+        if (session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)].isComped()) vocaleditors::openTakes(session, track, c);
+        else vocaleditors::openPitchEditor(session, track, c);
     }
     void mouseDrag(const juce::MouseEvent& e) override
     {
-        if (dragClip < 0) return;
-        const double start = std::max(0.0, ohm::snapBeat(beatAt(static_cast<float>(e.x)) - grabOffset, session.grid));
-        session.edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(dragTrack)].clips[static_cast<size_t>(dragClip)].start = start; }, false);
+        if (mode == Mode::None || (!dragged && e.getDistanceFromDragStart() < 4)) return;
+        const double beat = beatAt(static_cast<float>(e.x));
+        const int track = trackAtY(e.y);
+        if (mode == Mode::Select) {
+            dragged = true;
+            const double a = snapToBeat(std::min(anchorBeat, beat)), z = snapToBeat(std::max(anchorBeat, beat));
+            if (z - a >= ohm::kMinRegionBeats) session.setRegion({std::min(anchorTrack, track), std::max(anchorTrack, track), a, z});
+            return;
+        }
+        if (!dragged) { session.beginGesture(); dragged = true; }
+        if (mode == Mode::Move) {
+            const int dt = track - anchorTrack;
+            const double db = snapToBeat(baseRegion.from + (beat - anchorBeat)) - baseRegion.from;
+            const bool copy = e.mods.isAltDown();
+            ohm::Selection next = baseRegion;
+            session.edit([&](ohm::Project& p) { p = base; next = ohm::moveSelection(p, baseRegion, dt, db, copy); }, false);
+            session.setRegion(next);
+            session.select(next.firstTrack);
+            return;
+        }
+        // Trim one edge of a clip.
+        const auto& orig = base.tracks[static_cast<size_t>(anchorTrack)].clips[static_cast<size_t>(trimClip)];
+        const double seconds = session.clipFileSeconds(orig);
+        const double edge = snap(beat);
+        ohm::AudioClip result;
+        session.edit([&](ohm::Project& p) {
+            p = base;
+            auto& c = p.tracks[static_cast<size_t>(anchorTrack)].clips[static_cast<size_t>(trimClip)];
+            if (mode == Mode::TrimLeft) ohm::trimClip(c, edge, orig.start + orig.length, p.bpm, seconds);
+            else ohm::trimClip(c, orig.start, edge, p.bpm, seconds);
+            result = c;
+        }, false);
+        session.setRegion({anchorTrack, anchorTrack, result.start, result.start + result.length});
+    }
+    void mouseUp(const juce::MouseEvent& e) override
+    {
+        if (!dragged && (mode == Mode::Select || (mode == Mode::Move && clipAt(anchorTrack, static_cast<float>(e.x)) < 0))) {
+            session.clearRegion();
+            session.setPosition(ohm::snapBeat(anchorBeat, 1.0));
+        }
+        mode = Mode::None;
+        dragged = false;
+        base = {};
+    }
+    void mouseMove(const juce::MouseEvent& e) override
+    {
+        const int track = e.y / kLaneHeight;
+        const int c = clipAt(track, static_cast<float>(e.x));
+        if (c >= 0 && edgeAt(track, c, static_cast<float>(e.x)) != Mode::None) setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+        else if (c >= 0 || inRegion(track, beatAt(static_cast<float>(e.x)))) setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+        else setMouseCursor(juce::MouseCursor::NormalCursor);
     }
 
 private:
+    void clipMenu(int track, int c, double beat)
+    {
+        const auto& clip = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)];
+        juce::PopupMenu m;
+        addEditItems(m, session, true);
+        m.addSeparator();
+        juce::PopupMenu fix;
+        fix.addItem(10, "Natural   keeps vibrato and ornaments (luk, gregel, cengkok)");
+        fix.addItem(11, "Medium");
+        fix.addItem(12, "Hard Tune   the robotic effect");
+        m.addSubMenu("Vocal Fix (in the song's scale)", fix);
+        juce::PopupMenu harm;
+        for (int k : {2, 4, -2, -3}) harm.addItem(20 + k, (k > 0 ? "+" : "") + juce::String(k) + " scale steps " + (k > 0 ? "above" : "below"));
+        m.addSubMenu("Add Harmony", harm);
+        m.addItem(30, "Double (second take)");
+        m.addItem(42, "Pitch Editor...   move, straighten and reshape each note");
+        juce::PopupMenu clean;
+        clean.addItem(50, "Clean Up Vocal   all of the below in one go");
+        clean.addSeparator();
+        clean.addItem(51, "Noise Reduction");
+        clean.addItem(52, "De-esser");
+        clean.addItem(53, "Breath Reduction");
+        clean.addItem(54, "Plosive Removal");
+        clean.addItem(55, "Mouth Click Removal");
+        m.addSubMenu("Clean Up", clean);
+        m.addSeparator();
+        const bool comped = clip.isComped();
+        m.addItem(40, comped ? "Takes and Comping... (" + juce::String(clip.takes.size()) + " takes)" : juce::String("Takes and Comping..."), comped);
+        m.addItem(41, "Best Takes   comp automatically", comped);
+        m.addSeparator();
+        m.addItem(2, "Capture Anything: Make an Instrument from this Recording");
+        m.addSeparator();
+        m.addItem(1, "Delete clip");
+        m.showMenuAsync(juce::PopupMenu::Options(), [this, track, c, beat](int r) {
+            if (r >= kEditBase) { runEditItem(session, r, track, beat); return; }
+            if (track >= static_cast<int>(session.project.tracks.size()) || c >= static_cast<int>(session.project.tracks[static_cast<size_t>(track)].clips.size())) return;
+            if (r == 1) { session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); }); session.clearRegion(); }
+            juce::String err;
+            bool ok = true;
+            if (r == 2) { if (!session.captureFromClip(track, c, err)) captureFailed(err); return; }
+            if (r >= 10 && r <= 12) ok = session.vocalFix(track, c, static_cast<Session::VocalFix>(r - 10), err);
+            if (r >= 16 && r <= 24) ok = session.addHarmony(track, c, r - 20, err);
+            if (r == 30) ok = session.doubleVocal(track, c, err);
+            if (r == 40) vocaleditors::openTakes(session, track, c);
+            if (r == 41) session.applyBestTakes(track, c);
+            if (r == 42) vocaleditors::openPitchEditor(session, track, c);
+            if (r >= 50 && r <= 55) {
+                juce::String summary;
+                ok = session.cleanUp(track, c, static_cast<Session::CleanUp>(r - 50), err, summary);
+                if (ok && summary.isNotEmpty())
+                    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                                                     .withTitle("Clean Up").withMessage(summary).withButton("OK"), nullptr);
+            }
+            if (!ok && err.isNotEmpty())
+                juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                                                 .withTitle("Vocal").withMessage(err).withButton("OK"), nullptr);
+        });
+    }
+
     Session& session;
-    int dragClip = -1, dragTrack = -1;
-    double grabOffset = 0;
+    Mode mode = Mode::None;
+    bool dragged = false;
+    int anchorTrack = 0, trimClip = -1;
+    double anchorBeat = 0;
+    ohm::Project base;          // the song when the drag started
+    ohm::Selection baseRegion;  // the selection when the drag started
 };
 
 // ------------------------------------------------------------------ view
@@ -643,4 +844,29 @@ void TimelineView::newSampler()
             juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
                                              .withTitle("Could not make the sampler").withMessage(err).withButton("OK"), nullptr);
     });
+}
+
+void TimelineView::showEditMenu(juce::Component* target) { editMenu(session, target, session.selected, -1.0); }
+
+bool TimelineView::handleKey(const juce::KeyPress& key)
+{
+    if (!session.arrangeFocused && !session.hasRegion) return false;
+    const auto mods = key.getModifiers();
+    const int code = key.getKeyCode();
+    const bool sel = session.hasRegion;
+    if (!mods.isCommandDown()) {
+        if (sel && (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey)) { session.deleteRegion(); return true; }
+        if (sel && code == juce::KeyPress::escapeKey) { session.clearRegion(); return true; }
+        return false;
+    }
+    if (mods.isShiftDown() || mods.isAltDown()) return false;
+    switch (juce::CharacterFunctions::toUpperCase(static_cast<juce::juce_wchar>(code))) {
+        case 'X': if (!sel) return false; session.cutRegion(); return true;
+        case 'C': if (!sel) return false; session.copyRegion(); return true;
+        case 'V': if (!session.canPaste()) return false; session.pasteAtPlayhead(); return true;
+        case 'D': if (!sel) return false; session.duplicateRegion(); return true;
+        case 'T': session.splitAtPlayhead(); return true;
+        case 'A': session.selectAll(); return true;
+        default: return false;
+    }
 }

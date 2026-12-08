@@ -42,6 +42,11 @@ What the desktop app does now:
 
 - **Arrange view**: instrument and audio tracks, track colours, rename/duplicate/delete, mute, solo,
   volume, live meters. Ruler: click to move the playhead, drag to set the loop.
+- **Region editing** in the arrange view: drag over the lanes to select a range on one or more tracks
+  (click a clip to select it), drag it to move it (also to another track), Option/Alt-drag to copy,
+  drag a clip's edge to trim. Edit menu or Ctrl/Cmd+X/C/V (paste at the playhead), Ctrl/Cmd+D
+  (duplicate after), Ctrl/Cmd+T (split clips at the playhead), Ctrl/Cmd+A, Backspace; insert an empty
+  bar, insert space or delete a range of time (everything after moves, sections and loop too).
 - **Transport**: play/stop (Space), rewind (Enter), record, loop, metronome, tempo, song length,
   bar.beat display.
 - **Key and scale for the whole song**: Major, Minor, Pelog, Slendro, Maqam Hijaz/Rast, Raga Bhairav,
