@@ -12,7 +12,15 @@
 | 7 | Export (WAV/MP3/FLAC/stems/MIDI/GarageBand package), installers, auto-update | 7a done: export dialog (WAV/AIFF/FLAC/OGG, 16/24/32-bit float, 44.1-192 kHz, loudness targets, dither), stems, MIDI type 0/1 with pitch bends for microtonal parts, Export for GarageBand package, Kepatihan notation. 7b done: MIDI import, stems import, drag and drop, MusicXML score, installers (Windows setup with .ohm association, macOS DMG, Linux AppImage) checked by CI, releases on v* tags. 7c: update check (daily, GitHub releases, per-platform installer, skip version), CI signing for macOS (Developer ID, hardened runtime, notarization, stapling), Windows (signtool) and Android (fixed key) when secrets are set, see docs/signing.md. MP3 export through LAME (a separate LGPL library beside the desktop app). In-app updates: "Install and Restart" downloads the installer, checks it against the SHA-256 GitHub lists for the release asset, and installs it after the app quits (Windows silent setup, macOS app swap after a signature check, Linux AppImage swap). Later: MP3 on iPhone, iPad and Android, delta updates |
 
 Phase 1b (done): draw music, MIDI keyboard input, note selection and copy/paste, velocity lane, track
-reordering, count-in, autosave. Still open from phase 1: region editing in the arrange view (split,
-move and copy clips), which comes with phase 2.
+reordering, count-in, autosave.
+
+Phase 1c (done): region editing in the arrange view. Drag over the lanes to select a range on one or
+more tracks (clicking a clip selects it); drag the selection to move it, across tracks too, and hold
+Option/Alt to copy it; drag a clip's edge to trim it. Cut, Copy, Paste (at the playhead or where you
+right-click), Duplicate, Delete, Split Clips at Playhead or at the selection's edges, Loop Selection,
+Select All, Insert an Empty Bar, Insert Empty Space and Delete the Selection's Time (later notes,
+clips, sections with their chords and the loop move with it). Edit menu in the toolbar and the usual
+shortcuts (Cmd/Ctrl X, C, V, D, T, A, Backspace, Esc). Every edit is one undo step. Later: zoom and
+horizontal scroll in the arrange view, clip fades, named regions for instrument tracks.
 
 The browser prototype already demonstrates parts of phases 1 to 5 and is the reference for UI behaviour.

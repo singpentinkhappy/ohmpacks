@@ -1,4 +1,5 @@
 // Minimal self-contained tests for ohm_core (no framework needed).
+#include "ohm/Arrange.h"
 #include "ohm/Assist.h"
 #include "ohm/Dsp.h"
 #include "ohm/Editing.h"
@@ -2344,6 +2345,128 @@ static void testSoundPacks()
     lib.setLoader(nullptr);
 }
 
+static void testArrange()
+{
+    using ohm::Track;
+    ohm::Project p;
+    p.bpm = 120.0; // half a second per beat
+    p.bars = 8;
+    Track keys; keys.id = "t1"; keys.kind = Track::Kind::Instrument;
+    for (int i = 0; i < 8; ++i) keys.notes.push_back({i * 1.0, 1.0, i, 0.8, ""});
+    keys.notes.push_back({7.5, 4.0, 3, 0.8, ""}); // rings over bar 3
+    Track vox; vox.id = "t2"; vox.kind = Track::Kind::Audio;
+    ohm::AudioClip clip; clip.file = "audio/a.wav"; clip.start = 4.0; clip.length = 8.0; clip.offset = 1.0;
+    vox.clips.push_back(clip);
+    p.tracks = {keys, vox};
+    p.sections = {{"Intro", 0.0, 16.0, {0, 3, 4, 0}}, {"Verse", 16.0, 16.0, {}}};
+
+    // Split a plain clip: the right half reads further into the file.
+    {
+        ohm::AudioClip a = clip, b;
+        CHECK(ohm::splitClip(a, 2.0, 120.0, b));
+        CHECK(near(a.length, 2.0, 1e-9) && near(b.start, 6.0, 1e-9) && near(b.length, 6.0, 1e-9) && near(b.offset, 2.0, 1e-9));
+        CHECK(!ohm::splitClip(a, 0.0, 120.0, b) && !ohm::splitClip(a, 2.0, 120.0, b));
+    }
+    // Split a comped clip: each half keeps the takes playing in its part.
+    {
+        ohm::AudioClip c = clip;
+        ohm::addTake(c, {"audio/b.wav", 1.0});
+        ohm::swipeComp(c, 4.0, 8.0, 0); // take 1 from beat 4
+        ohm::AudioClip r;
+        CHECK(ohm::splitClip(c, 6.0, 120.0, r));
+        CHECK(c.comp.size() == 2 && c.comp[0].take == 1 && c.comp[1].take == 0 && near(c.comp[1].at, 4.0, 1e-9));
+        CHECK(r.comp.size() == 1 && r.comp[0].take == 0 && near(r.takes[0].offset, 4.0, 1e-9) && near(r.offset, 4.0, 1e-9));
+        CHECK(r.file == "audio/a.wav");
+    }
+    // Trim: the left edge reads the file from later on; it cannot move before the file's start.
+    {
+        ohm::AudioClip c = clip;
+        ohm::trimClip(c, 5.0, 12.0, 120.0);
+        CHECK(near(c.start, 5.0, 1e-9) && near(c.offset, 1.5, 1e-9) && near(c.length, 7.0, 1e-9));
+        ohm::trimClip(c, 0.0, 12.0, 120.0);
+        CHECK(near(c.start, 2.0, 1e-9) && near(c.offset, 0.0, 1e-9) && near(c.length, 10.0, 1e-9));
+        ohm::trimClip(c, 2.0, 40.0, 120.0, 6.0); // a 6 s file: 12 beats at most
+        CHECK(near(c.length, 12.0, 1e-9));
+    }
+    // Copy bar 2 of both tracks, paste it at bar 5.
+    ohm::Selection sel{0, 1, 4.0, 8.0};
+    const auto cb = ohm::copySelection(p, sel);
+    CHECK(cb.tracks.size() == 2 && near(cb.length, 4.0, 1e-9));
+    CHECK(cb.tracks[0].notes.size() == 5 && near(cb.tracks[0].notes.back().length, 0.5, 1e-9)); // cut at the range end
+    CHECK(cb.tracks[1].clips.size() == 1 && near(cb.tracks[1].clips[0].start, 0.0, 1e-9) && near(cb.tracks[1].clips[0].length, 4.0, 1e-9));
+    {
+        ohm::Project q = p;
+        const auto pasted = ohm::pasteClipboard(q, cb, 0, 16.0);
+        CHECK(pasted.firstTrack == 0 && pasted.lastTrack == 1 && near(pasted.from, 16.0, 1e-9) && near(pasted.to, 20.0, 1e-9));
+        CHECK(q.tracks[0].notes.size() == 14 && q.tracks[1].clips.size() == 2 && near(q.tracks[1].clips[1].offset, 1.0, 1e-9));
+        // Pasting past the end makes the song longer.
+        ohm::pasteClipboard(q, cb, 0, 40.0);
+        CHECK(q.bars == 11);
+        // Audio is not pasted on an instrument track.
+        ohm::Clipboard one; one.length = 4.0; one.tracks = {cb.tracks[1]};
+        const size_t before = q.tracks[0].notes.size();
+        ohm::pasteClipboard(q, one, 0, 0.0);
+        CHECK(q.tracks[0].notes.size() == before - 4 && q.tracks[0].clips.empty()); // the range was cleared, nothing landed
+    }
+    // Delete: notes starting inside go, a note ringing into the range is shortened, the clip is cut in two.
+    {
+        ohm::Project q = p;
+        ohm::deleteSelection(q, {0, 1, 6.0, 8.0});
+        CHECK(q.tracks[0].notes.size() == 6 && near(q.tracks[0].notes[5].length, 1.0, 1e-9));
+        CHECK(q.tracks[1].clips.size() == 2 && near(q.tracks[1].clips[0].length, 2.0, 1e-9)
+              && near(q.tracks[1].clips[1].start, 8.0, 1e-9) && near(q.tracks[1].clips[1].offset, 3.0, 1e-9));
+    }
+    // Duplicate the first bar of the keys: it lands right after, replacing what was there.
+    {
+        ohm::Project q = p;
+        const auto d = ohm::duplicateSelection(q, {0, 0, 0.0, 4.0});
+        CHECK(near(d.from, 4.0, 1e-9) && near(d.to, 8.0, 1e-9));
+        int inBar2 = 0;
+        for (const auto& n : q.tracks[0].notes) if (n.start >= 4.0 && n.start < 8.0) { ++inBar2; CHECK(n.degree == static_cast<int>(n.start) - 4); }
+        CHECK(inBar2 == 4);
+    }
+    // Move the clip region a bar later; moving audio onto the instrument track keeps it on its own track.
+    {
+        ohm::Project q = p;
+        const auto m = ohm::moveSelection(q, {1, 1, 4.0, 12.0}, -1, 4.0, false);
+        CHECK(m.firstTrack == 1 && near(m.from, 8.0, 1e-9));
+        CHECK(q.tracks[1].clips.size() == 1 && near(q.tracks[1].clips[0].start, 8.0, 1e-9) && near(q.tracks[1].clips[0].offset, 1.0, 1e-9));
+        CHECK(q.tracks[0].notes.size() == p.tracks[0].notes.size());
+        // Copy (Option-drag) keeps the original.
+        ohm::moveSelection(q, {1, 1, 8.0, 16.0}, 0, 8.0, true);
+        CHECK(q.tracks[1].clips.size() == 2);
+    }
+    // Split at the playhead on every track.
+    {
+        ohm::Project q = p;
+        CHECK(ohm::splitAt(q, 6.0) == 1 && q.tracks[1].clips.size() == 2);
+        CHECK(ohm::splitAt(q, 6.0) == 0);
+    }
+    // Insert two bars at bar 3: later notes, the clip's second half, sections and the loop move.
+    {
+        ohm::Project q = p;
+        q.loop = true; q.loopStart = 8.0; q.loopEnd = 16.0;
+        ohm::insertTime(q, 8.0, 8.0);
+        CHECK(q.bars == 10 && near(q.loopStart, 16.0, 1e-9) && near(q.loopEnd, 24.0, 1e-9));
+        CHECK(q.tracks[1].clips.size() == 2 && near(q.tracks[1].clips[1].start, 16.0, 1e-9) && near(q.tracks[1].clips[1].offset, 3.0, 1e-9));
+        CHECK(near(q.sections[0].length, 24.0, 1e-9) && q.sections[0].chords.size() == 6 && q.sections[0].chords[2] == 3);
+        CHECK(near(q.sections[1].start, 24.0, 1e-9));
+        // And delete them again: back where it was.
+        ohm::deleteTime(q, 8.0, 16.0);
+        CHECK(q.bars == 8 && near(q.sections[0].length, 16.0, 1e-9) && q.sections[0].chords == p.sections[0].chords);
+        CHECK(near(q.sections[1].start, 16.0, 1e-9) && near(q.loopStart, 8.0, 1e-9) && near(q.loopEnd, 16.0, 1e-9));
+        CHECK(near(q.tracks[1].clips[1].start, 8.0, 1e-9));
+        CHECK(q.tracks[0].notes.size() == p.tracks[0].notes.size());
+    }
+    // Deleting a whole section's bars removes the section.
+    {
+        ohm::Project q = p;
+        ohm::deleteTime(q, 0.0, 16.0);
+        CHECK(q.sections.size() == 1 && q.sections[0].name == "Verse" && near(q.sections[0].start, 0.0, 1e-9));
+        CHECK(q.tracks[0].notes.empty() && q.tracks[1].clips.empty() && q.bars == 4);
+    }
+}
+
 int main()
 {
     testTunings();
@@ -2354,6 +2477,7 @@ int main()
     testProjectRoundTrip();
     testLockfree();
     testEditing();
+    testArrange();
     testInstruments();
     testPhysicalModels();
     testSynthEngines();

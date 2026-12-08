@@ -9,6 +9,7 @@ add_library(ohm_core STATIC
     src/Wavetables.cpp
     src/Engine.cpp
     src/Editing.cpp
+    src/Arrange.cpp
     src/Ensemble.cpp
     src/Capture.cpp
     src/Vocal.cpp

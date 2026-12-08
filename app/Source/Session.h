@@ -6,6 +6,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_events/juce_events.h>
 
+#include "ohm/Arrange.h"
 #include "ohm/Editing.h"
 #include "ohm/Engine.h"
 #include "ohm/Composer.h"
@@ -95,6 +96,28 @@ public:
     void removeTrack(int index);
     void duplicateTrack(int index);
     void moveTrack(int index, int delta);
+    // ---- arrange view: region editing (each a single undo step) ----
+    // The arrange selection: a time range over neighbouring tracks. Clicking a
+    // clip selects its range; dragging over the lanes selects any range.
+    ohm::Selection region;
+    bool hasRegion = false;
+    bool arrangeFocused = false; // the last click was in the arrange view (edit keys go there)
+    void setRegion(const ohm::Selection& sel);
+    void clearRegion();
+    bool canPaste() const { return !clipboard.empty(); }
+    void cutRegion();
+    void copyRegion();
+    void deleteRegion();
+    void duplicateRegion();
+    void pasteAt(int track, double beat);
+    void pasteAtPlayhead() { pasteAt(selected, ohm::snapBeat(engine.position(), grid > 0 ? grid : 0.25)); }
+    int splitAtPlayhead();          // the selected tracks' clips, or every track's
+    int splitRegionEdges();         // cut the clips at the selection's start and end
+    void insertSpace(double at, double beats);
+    void deleteRegionTime();        // remove the selection's time from the whole song
+    void selectAll();
+    void loopRegion();
+    double clipFileSeconds(const ohm::AudioClip& clip) const; // 0 = unknown
     // Adds the tracks of an ensemble part (bonang, imbal, kotekan...) played from
     // the melody on track `source`, right below it. One undo step.
     void generateEnsemble(int source, ohm::EnsembleStyle style);
@@ -197,6 +220,8 @@ private:
     std::string uniqueAudioName(const juce::String& stem) const;
 
     ohm::History history;
+    ohm::Clipboard clipboard; // arrange view Cut/Copy
+    void checkRegion() { if (hasRegion && !region.valid(project)) hasRegion = false; }
     juce::AudioFormatManager formats;
     std::map<std::string, std::vector<float>> overviews;
     ohm::CustomInstruments custom;

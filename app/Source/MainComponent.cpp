@@ -18,7 +18,7 @@ MainComponent::MainComponent()
     juce::LookAndFeel::setDefaultLookAndFeel(&lnf);
     setWantsKeyboardFocus(true);
 
-    for (auto* b : {&fileButton, &saveButton, &undoButton, &redoButton, &rewindButton, &playButton, &recordButton, &loopButton, &metroButton, &settingsButton, &composeButton}) {
+    for (auto* b : {&fileButton, &editButton, &saveButton, &undoButton, &redoButton, &rewindButton, &playButton, &recordButton, &loopButton, &metroButton, &settingsButton, &composeButton}) {
         b->setWantsKeyboardFocus(false);
         addAndMakeVisible(b);
     }
@@ -30,6 +30,7 @@ MainComponent::MainComponent()
     recordButton.setClickingTogglesState(false);
 
     fileButton.onClick = [this] { showFileMenu(); };
+    editButton.onClick = [this] { timeline.showEditMenu(&editButton); };
     saveButton.onClick = [this] { saveProject(false); };
     undoButton.onClick = [this] { session.undo(); };
     redoButton.onClick = [this] { session.redo(); };
@@ -50,6 +51,7 @@ MainComponent::MainComponent()
     composeButton.setColour(juce::TextButton::buttonColourId, theme::brass.withAlpha(0.25f));
 
     fileButton.setTooltip("New, open, save, import audio, export WAV");
+    editButton.setTooltip("Cut, copy, paste, duplicate and split in the tracks area; insert or delete bars");
     saveButton.setTooltip("Save as .ohm (Ctrl/Cmd+S)");
     rewindButton.setTooltip("Stop and go to the start (Enter)");
     playButton.setTooltip("Play / stop (Space)");
@@ -389,7 +391,7 @@ void MainComponent::resized()
     const bool phone = getWidth() < 760;
     if (phone != phoneLayout) {
         phoneLayout = phone;
-        for (auto* c : std::initializer_list<juce::Component*>{&undoButton, &redoButton, &metroButton, &keyBox, &scaleBox, &bars, &timeline, &saveButton, &rewindButton, &lcd})
+        for (auto* c : std::initializer_list<juce::Component*>{&editButton, &undoButton, &redoButton, &metroButton, &keyBox, &scaleBox, &bars, &timeline, &saveButton, &rewindButton, &lcd})
             c->setVisible(!phone);
         setupTabs(phone);
         composeButton.setButtonText(phone ? "AI" : "AI Compose");
@@ -416,7 +418,7 @@ void MainComponent::resized()
     bar.removeFromRight(8);
     // The rest shrinks a little on narrow windows (the scale box gives most).
     const bool narrow = bar.getWidth() < 1040;
-    place(fileButton, 48); place(saveButton, 50, narrow ? 6 : 10);
+    place(fileButton, 48); place(editButton, 46); place(saveButton, 50, narrow ? 6 : 10);
     place(undoButton, narrow ? 46 : 50); place(redoButton, narrow ? 46 : 50, narrow ? 8 : 14);
     place(rewindButton, 32); place(playButton, narrow ? 52 : 58); place(recordButton, 46); place(loopButton, 48); place(metroButton, 50, narrow ? 6 : 10);
     place(lcd, narrow ? 146 : 160, narrow ? 6 : 10);
@@ -434,6 +436,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
     const int code = key.getKeyCode();
+    if (!phoneLayout && timeline.handleKey(key)) return true;
     if (mods.isCommandDown()) {
         if (tabs.getCurrentContentComponent() == &pianoRoll && pianoRoll.handleKey(key)) return true;
         if (code == 'Z' || code == 'z') { if (mods.isShiftDown()) session.redo(); else session.undo(); return true; }

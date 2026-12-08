@@ -85,7 +85,7 @@ private:
     juce::TooltipWindow tooltips{this, 600};
 
     // Transport bar.
-    juce::TextButton fileButton{"File"}, saveButton{"Save"}, undoButton{"Undo"}, redoButton{"Redo"}, rewindButton{"|<"},
+    juce::TextButton fileButton{"File"}, editButton{"Edit"}, saveButton{"Save"}, undoButton{"Undo"}, redoButton{"Redo"}, rewindButton{"|<"},
         playButton{"Play"}, recordButton{"Rec"}, loopButton{"Loop"}, metroButton{"Click"}, settingsButton{"Audio"},
         composeButton{"AI Compose"};
     juce::Slider bpm, bars;

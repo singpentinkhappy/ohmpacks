@@ -102,6 +102,36 @@ int runSelfTest()
             check(peak > 0.05f && peak < 1.0f, "WAV has sound and does not clip");
         }
 
+        // Arrange view region editing: copy and paste a bar, duplicate and split a clip, undo.
+        {
+            auto countIn = [&](double from, double to) {
+                int n = 0;
+                for (const auto& note : b.project.tracks[0].notes) if (note.start >= from && note.start < to) ++n;
+                return n;
+            };
+            const size_t notes0 = b.project.tracks[0].notes.size();
+            const int firstBar = countIn(0.0, 4.0);
+            b.setRegion({0, 0, 0.0, 4.0});
+            b.copyRegion();
+            b.pasteAt(0, 16.0);
+            check(firstBar > 0 && countIn(16.0, 20.0) == firstBar && b.hasRegion && std::fabs(b.region.from - 16.0) < 1e-9 && std::fabs(b.region.to - 20.0) < 1e-9,
+                  "arrange: copy a bar and paste it at bar 5");
+            b.undo();
+            check(b.project.tracks[0].notes.size() == notes0, "arrange: undo the paste");
+            const int at = static_cast<int>(b.project.tracks.size()) - 1;
+            b.setRegion({at, at, 2.0, 3.5});
+            b.duplicateRegion();
+            const auto& clips = b.project.tracks[static_cast<size_t>(at)].clips;
+            check(clips.size() == 2 && std::fabs(clips[1].start - 3.5) < 1e-9 && std::fabs(b.region.from - 3.5) < 1e-9, "arrange: duplicate a clip right after itself");
+            b.clearRegion();
+            b.setPosition(2.5);
+            check(b.splitAtPlayhead() == 1 && b.project.tracks[static_cast<size_t>(at)].clips.size() == 3, "arrange: split a clip at the playhead");
+            b.undo();
+            b.undo();
+            check(b.project.toJson() == a.project.toJson(), "arrange: undo back to the saved song");
+            b.dirty = false;
+        }
+
         // Autosave and crash recovery (keeps any real autosave of the user's aside).
         const juce::File autosave = Session::autosaveFile();
         const juce::File kept = autosave.getSiblingFile("autosave-selftest-backup.ohm");
