@@ -6,20 +6,60 @@ Without them every build still works, just unsigned.
 
 ## macOS: Developer ID + notarization (no "unidentified developer" warning)
 
-Needs a paid Apple Developer account.
+Needs a paid Apple Developer account (99 USD a year).
+
+Required for signing:
 
 | Secret | What to put in it |
 | --- | --- |
-| `MACOS_CERT_P12_B64` | Your "Developer ID Application" certificate exported from Keychain Access as .p12, then `base64 -i cert.p12` |
+| `MACOS_CERT_P12_B64` | Your "Developer ID Application" certificate (developer.apple.com > Certificates > +), exported from Keychain Access together with its private key as .p12, then `base64 -i cert.p12 \| pbcopy` |
 | `MACOS_CERT_PASS` | The password you gave the .p12 export |
-| `APPLE_ID` | The Apple ID email of the developer account |
-| `APPLE_TEAM_ID` | The 10-character Team ID (developer.apple.com > Membership) |
-| `APPLE_APP_PASSWORD` | An app-specific password from appleid.apple.com > Sign-In and Security |
 
-The app is signed with the hardened runtime (`installer/macos/OHMPACKS.entitlements`
-keeps the microphone working), notarized, and the ticket is stapled to both the
-app and the disk image. With only the first two secrets the app is signed but not
-notarized.
+Then, for notarization, **one** of these two sets:
+
+Option A, Apple ID (simplest):
+
+| Secret | What to put in it |
+| --- | --- |
+| `APPLE_ID` | The Apple ID email of the developer account |
+| `APPLE_TEAM_ID` | The 10-character Team ID (developer.apple.com > Account > Membership details) |
+| `APPLE_APP_PASSWORD` | An app-specific password from account.apple.com > Sign-In and Security > App-Specific Passwords (not your normal password) |
+
+Option B, App Store Connect API key (no Apple ID password, survives password changes):
+
+| Secret | What to put in it |
+| --- | --- |
+| `APPLE_API_KEY_P8_B64` | appstoreconnect.apple.com > Users and Access > Integrations > App Store Connect API > + (role Developer), download `AuthKey_XXXX.p8` once, then `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
+| `APPLE_API_KEY_ID` | The key's Key ID shown in that list |
+| `APPLE_API_ISSUER_ID` | The Issuer ID shown above the list |
+
+If both are set, the API key is used.
+
+What CI does (`installer/macos/sign.sh`):
+
+1. Signs the library in `Contents/Frameworks` (LAME), then the app, with the
+   hardened runtime and a secure timestamp. `installer/macos/OHMPACKS.entitlements`
+   keeps the microphone working under the hardened runtime.
+2. Sends the app to Apple's notary service, waits for the verdict, staples the
+   ticket to the app, and checks it with `spctl` (the zip download).
+3. Builds the disk image from the stapled app, signs it, notarizes it, staples it,
+   then mounts it and runs the app's self-test from it.
+4. If Apple rejects a submission, Apple's log is printed and the build fails, so a
+   release never ships an app that macOS would block.
+5. The run's summary page says, for each file, whether it was ad-hoc signed,
+   signed, or signed + notarized + stapled.
+
+Pull request builds are signed but not notarized (about ten minutes saved per run);
+builds of `main`, `v*` tags and manual runs (Actions > Build > Run workflow) are
+notarized. A manual run is the way to test the secrets before tagging a release.
+
+Without any of these secrets nothing fails: the app gets an ad-hoc signature and
+opens after right-click > Open (or System Settings > Privacy & Security > Open Anyway)
+the first time. With only the certificate secrets the app is signed but not notarized,
+which macOS still warns about.
+
+The in-app updater (File > Check for Updates) only installs a new `OHMPACKS.app`
+whose signature verifies, so keep signing on once it is on.
 
 ## Windows: code signing (fewer SmartScreen warnings)
 

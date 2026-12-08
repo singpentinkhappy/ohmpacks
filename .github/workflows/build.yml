@@ -87,8 +87,12 @@ jobs:
             security set-key-partition-list -S apple-tool:,apple: -k "$kcpass" "$kc" > /dev/null
             security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
             identity=$(security find-identity -v -p codesigning "$kc" | grep -o '"Developer ID Application[^"]*"' | head -1 | tr -d '"')
-            echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
-            echo "macOS signing identity: $identity"
+            if [ -z "$identity" ]; then
+              echo "::warning::MACOS_CERT_P12_B64 holds no 'Developer ID Application' certificate: the app gets an ad-hoc signature"
+            else
+              echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+              echo "macOS signing identity: $identity"
+            fi
           elif [ "${{ matrix.name }}" = windows ] && [ -n "$WINDOWS_CERT_PFX_B64" ]; then
             echo "$WINDOWS_CERT_PFX_B64" | base64 --decode > "$RUNNER_TEMP/cert.pfx"
             echo "WINDOWS_CERT_FILE=$RUNNER_TEMP/cert.pfx" >> "$GITHUB_ENV"
@@ -112,6 +116,12 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_API_KEY_P8_B64: ${{ secrets.APPLE_API_KEY_P8_B64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          # Pull requests are signed but not sent to Apple (saves ~10 minutes a run);
+          # main, v* tags and manual runs are notarized when the secrets exist.
+          OHM_NOTARIZE: ${{ github.event_name == 'pull_request' && '0' || '1' }}
         run: |
           cd build/app/OHMPACKS_artefacts/Release
           mkdir -p "$GITHUB_WORKSPACE/dist"
@@ -133,6 +143,12 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_API_KEY_P8_B64: ${{ secrets.APPLE_API_KEY_P8_B64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          # Pull requests are signed but not sent to Apple (saves ~10 minutes a run);
+          # main, v* tags and manual runs are notarized when the secrets exist.
+          OHM_NOTARIZE: ${{ github.event_name == 'pull_request' && '0' || '1' }}
         run: |
           mkdir -p dmg
           ditto build/app/OHMPACKS_artefacts/Release/OHMPACKS.app dmg/OHMPACKS.app
@@ -146,6 +162,11 @@ jobs:
             sleep 5
           done
           "$mnt/OHMPACKS.app/Contents/MacOS/OHMPACKS" --self-test
+          codesign --verify --deep --strict "$mnt/OHMPACKS.app"
+          if [ -n "${MACOS_SIGN_IDENTITY:-}" ] && [ "$OHM_NOTARIZE" = 1 ] && xcrun stapler validate dist/OHMPACKS-macos.dmg; then
+            # The app inside the image carries its own ticket too (works offline).
+            xcrun stapler validate "$mnt/OHMPACKS.app"
+          fi
           hdiutil detach "$mnt"
 
       - name: Installer (Windows setup)
