@@ -39,6 +39,14 @@ int compareVersions(const std::string& a, const std::string& b)
     return 0;
 }
 
+bool isSha256(const std::string& hex)
+{
+    if (hex.size() != 64) return false;
+    for (char c : hex)
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+    return true;
+}
+
 const char* installerAssetName(const std::string& platform)
 {
     if (platform == "windows") return "OHMPACKS-windows-setup.exe";
@@ -63,8 +71,13 @@ bool parseLatestRelease(const std::string& json, const std::string& platform, Re
     if (out.notes.size() > 1200) out.notes = out.notes.substr(0, 1200) + "...";
     const std::string wanted = installerAssetName(platform);
     for (const auto& asset : j["assets"].items())
-        if (!wanted.empty() && asset["name"].string() == wanted)
+        if (!wanted.empty() && asset["name"].string() == wanted) {
             out.downloadUrl = asset["browser_download_url"].string();
+            out.size = static_cast<long long>(asset["size"].number(0));
+            // GitHub gives every release asset a digest: "sha256:<hex>".
+            const std::string digest = asset["digest"].string();
+            if (digest.rfind("sha256:", 0) == 0 && isSha256(digest.substr(7))) out.sha256 = digest.substr(7);
+        }
     return true;
 }
 

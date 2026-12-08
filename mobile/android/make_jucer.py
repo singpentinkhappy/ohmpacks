@@ -20,6 +20,7 @@ MODULES = [
     "juce_core", "juce_events", "juce_data_structures", "juce_graphics",
     "juce_gui_basics", "juce_gui_extra", "juce_audio_basics", "juce_audio_devices",
     "juce_audio_formats", "juce_audio_processors", "juce_audio_utils", "juce_dsp",
+    "juce_cryptography",
 ]
 
 # Same switches as app/CMakeLists.txt, plus the Android share sheet.

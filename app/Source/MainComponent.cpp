@@ -630,15 +630,55 @@ void MainComponent::checkForUpdates(bool manual)
         // iPhone/iPad builds are sideloaded, so they open the release page instead of a file.
         const juce::URL target(theme::utf8(info.downloadUrl.empty() || juce::String(UpdateChecker::platformName()) == "ios"
                                                ? info.pageUrl : info.downloadUrl));
+        // Installed copies on Windows, macOS and the Linux AppImage update themselves.
+        const bool inPlace = UpdateInstaller::canInstall(info);
         juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
                                          .withTitle("OHMPACKS " + version + " is available")
                                          .withMessage(message)
-                                         .withButton("Download").withButton("Skip This Version").withButton("Later"),
-                                     [safe, target, version](int choice) {
-            if (choice == 1) target.launchInDefaultBrowser();
+                                         .withButton(inPlace ? "Install and Restart" : "Download")
+                                         .withButton("Skip This Version").withButton("Later"),
+                                     [safe, target, version, inPlace, info](int choice) {
+            if (choice == 1 && inPlace && safe) safe->installUpdate(info);
+            else if (choice == 1) target.launchInDefaultBrowser();
             else if (choice == 2 && safe) safe->updates.skipVersion(version); // Later and Escape return 0
         });
     });
+}
+
+void MainComponent::installUpdate(const ohm::ReleaseInfo& info)
+{
+    if (updateInstaller.busy()) return;
+    const juce::String version = theme::utf8(info.version);
+    updateProgress = 0.0;
+    updateProgressWindow = std::make_unique<juce::AlertWindow>("Downloading OHMPACKS " + version,
+                                                               "The update is checked against GitHub's checksum before it is installed.",
+                                                               juce::MessageBoxIconType::NoIcon);
+    updateProgressWindow->addProgressBarComponent(updateProgress);
+    updateProgressWindow->addButton("Cancel", 0);
+    juce::Component::SafePointer<MainComponent> safe(this);
+    updateProgressWindow->enterModalState(true, juce::ModalCallbackFunction::create([safe](int) {
+        if (safe) safe->updateInstaller.cancel(); // Cancel (a finished download closes the window itself)
+    }), false);
+    updateInstaller.start(info,
+        [safe](float p) { if (safe) safe->updateProgress = p; },
+        [safe, version](bool ok, juce::File installer, juce::String error) {
+            if (!safe) return;
+            if (auto* w = safe->updateProgressWindow.get()) {
+                w->exitModalState(1);
+                w->setVisible(false);
+            }
+            if (!ok) {
+                if (error != "Download cancelled.") safe->showError("Update not installed", error);
+                return;
+            }
+            // Save first if needed, then hand over to the installer and quit.
+            safe->confirmDiscard([safe, installer](bool go) {
+                if (!go || !safe) return;
+                juce::String err;
+                if (!UpdateInstaller::launchInstall(installer, err)) { safe->showError("Update not installed", err); return; }
+                juce::JUCEApplication::getInstance()->quit();
+            });
+        });
 }
 
 void MainComponent::importAudio()

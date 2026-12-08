@@ -23,6 +23,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
 ChangesAssociations=yes
+CloseApplications=yes
+RestartApplications=no
 WizardStyle=modern
 
 [Tasks]
@@ -48,3 +50,11 @@ Root: HKA; Subkey: "Software\Classes\OHMPACKS.Song\shell\open\command"; ValueTyp
 
 [Run]
 Filename: "{app}\OHMPACKS.exe"; Description: "{cm:LaunchProgram,OHMPACKS}"; Flags: nowait postinstall skipifsilent
+; An update started from inside OHMPACKS runs silently with /relaunch=1 and opens the app again.
+Filename: "{app}\OHMPACKS.exe"; Flags: nowait skipifnotsilent; Check: RelaunchWanted
+
+[Code]
+function RelaunchWanted: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

@@ -14,12 +14,17 @@ struct ReleaseInfo {
     std::string version;     // "0.8.0" (tag without the leading v)
     std::string pageUrl;     // the release page on GitHub
     std::string downloadUrl; // the installer for this platform, or empty
+    std::string sha256;      // its SHA-256 (lowercase hex) from GitHub's asset digest, or empty
+    long long size = 0;      // its size in bytes, 0 when unknown
     std::string notes;       // release notes (Markdown), shortened
 };
 
 // platform: "windows", "macos", "linux", "android" or "ios".
 // Returns false when the text is not a published (non-draft, non-prerelease) release.
 bool parseLatestRelease(const std::string& json, const std::string& platform, ReleaseInfo& out);
+
+// True for a 64-character lowercase hex SHA-256.
+bool isSha256(const std::string& hex);
 
 // The release asset name each platform downloads, as CI publishes them.
 const char* installerAssetName(const std::string& platform);

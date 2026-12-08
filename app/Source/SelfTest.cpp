@@ -13,6 +13,9 @@
 #include "ExportView.h"
 #include "VocalEditors.h"
 #include "UpdateChecker.h"
+#include "UpdateInstaller.h"
+
+#include <juce_cryptography/juce_cryptography.h>
 #include "ohm/Assist.h"
 #include "ohm/Export.h"
 #include "ohm/Effects.h"
@@ -853,6 +856,28 @@ int runSelfTest()
                     .withExtraHeaders("User-Agent: OHMPACKS-update-check").withConnectionTimeoutMs(10000).withStatusCode(&status));
             check(in != nullptr && (status == 200 || status == 404), "GitHub latest-release request answers");
         }
+    }
+
+    {
+        // In-app update: the download is kept only when it matches GitHub's SHA-256.
+        const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("ohm-update-test");
+        tmp.createDirectory();
+        const juce::File source = tmp.getChildFile("source.bin"), got = tmp.getChildFile("got.bin");
+        juce::MemoryBlock data;
+        for (int i = 0; i < 300000; ++i) data.append(&i, 1);
+        source.replaceWithData(data.getData(), data.getSize());
+        const juce::String sha = juce::SHA256(source).toHexString();
+        juce::String e1, e2;
+        float last = 0;
+        const bool good = UpdateInstaller::downloadAndVerify(juce::URL(source), sha, source.getSize(), got,
+                                                             [&](float p) { last = p; return true; }, e1);
+        check(good && got.getSize() == source.getSize() && last > 0.99f, ("an update download passes its checksum " + e1).toRawUTF8());
+        const bool bad = UpdateInstaller::downloadAndVerify(juce::URL(source), juce::String::repeatedString("0", 64), 0, got, {}, e2);
+        check(!bad && !got.exists() && e2.contains("checksum"), "a download with the wrong checksum is thrown away");
+        ohm::ReleaseInfo noDigest;
+        noDigest.downloadUrl = "https://example.com/x";
+        check(!UpdateInstaller::canInstall(noDigest), "no checksum, no in-place install");
+        tmp.deleteRecursively();
     }
 
     std::cout << (failures == 0 ? "All self-tests passed" : "Self-test FAILED") << std::endl;
