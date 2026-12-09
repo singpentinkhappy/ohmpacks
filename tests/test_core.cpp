@@ -2458,6 +2458,40 @@ static void testArrange()
         CHECK(near(q.tracks[1].clips[1].start, 8.0, 1e-9));
         CHECK(q.tracks[0].notes.size() == p.tracks[0].notes.size());
     }
+    // Clip fades: saved in the song, kept inside the clip, cleared on the cut side of a split, played by the engine.
+    {
+        ohm::AudioClip f = clip;
+        f.fadeIn = 2.0; f.fadeOut = 3.0;
+        ohm::AudioClip r;
+        CHECK(ohm::splitClip(f, 4.0, 120.0, r));
+        CHECK(near(f.fadeIn, 2.0, 1e-9) && near(f.fadeOut, 0.0, 1e-9) && near(r.fadeIn, 0.0, 1e-9) && near(r.fadeOut, 3.0, 1e-9));
+        ohm::trimClip(r, 10.0, 12.0, 120.0); // 2 beats left: the fade out shrinks to fit
+        CHECK(near(r.length, 2.0, 1e-9) && near(r.fadeOut, 2.0, 1e-9));
+        CHECK(near(f.fadeGain(0.0), 0.0, 1e-6) && near(f.fadeGain(1.0), std::sin(0.25 * 3.14159265358979), 1e-6) && near(f.fadeGain(3.0), 1.0, 1e-6));
+        ohm::Project q = p;
+        q.tracks[1].clips[0].fadeIn = 1.5;
+        q.tracks[1].clips[0].fadeOut = 0.5;
+        ohm::Project back;
+        CHECK(ohm::Project::fromJson(q.toJson(), back) && near(back.tracks[1].clips[0].fadeIn, 1.5, 1e-12) && near(back.tracks[1].clips[0].fadeOut, 0.5, 1e-12));
+        // A steady signal fades in over the first beat (half a second at 120 BPM).
+        ohm::Project e;
+        e.bpm = 120.0;
+        ohm::Track a; a.id = "t1"; a.kind = Track::Kind::Audio;
+        ohm::AudioClip ac; ac.file = "audio/dc.wav"; ac.start = 0.0; ac.length = 4.0; ac.fadeIn = 1.0;
+        a.clips = {ac};
+        a.reverbSend = 0.0;
+        e.tracks = {a};
+        ohm::AudioPool pool;
+        auto dc = std::make_shared<ohm::AudioData>(); dc->left.assign(48000 * 3, 0.5f);
+        pool["audio/dc.wav"] = dc;
+        std::vector<float> L, R;
+        ohm::Engine::renderOffline(ohm::compileSong(e, pool), 48000.0, 1.5, L, R);
+        CHECK(L.size() >= 72000);
+        if (L.size() >= 72000) {
+            const float early = std::fabs(L[2400]), mid = std::fabs(L[12000]), full = std::fabs(L[48000]);
+            CHECK(early < mid && mid < full && full > 0.05f);
+        }
+    }
     // Deleting a whole section's bars removes the section.
     {
         ohm::Project q = p;

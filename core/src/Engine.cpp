@@ -151,7 +151,7 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
                 auto it = pool.find(play.file(c));
                 if (it == pool.end() || !it->second) continue;
                 st.clips.push_back({c.start + play.from, c.start + play.to, play.offsetSeconds, static_cast<float>(c.gain), it->second,
-                                    play.fadeIn, play.fadeOut});
+                                    play.fadeIn, play.fadeOut, c.start, c.start + c.length, c.fadeIn, c.fadeOut});
             }
     }
     cache.chains = std::move(keep);
@@ -348,6 +348,10 @@ void Engine::renderChunk(const Song* song, int offset, int n, bool playing, cons
                         g *= static_cast<float>(std::sin(1.5707963267948966 * (beat - clip.start) / clip.fadeIn));
                     if (clip.fadeOut > 0 && beat > clip.end - clip.fadeOut)
                         g *= static_cast<float>(std::cos(1.5707963267948966 * std::min(1.0, (beat - (clip.end - clip.fadeOut)) / clip.fadeOut)));
+                    if (clip.clipFadeIn > 0 && beat < clip.clipStart + clip.clipFadeIn)
+                        g *= static_cast<float>(std::sin(1.5707963267948966 * std::max(0.0, (beat - clip.clipStart) / clip.clipFadeIn)));
+                    if (clip.clipFadeOut > 0 && beat > clip.clipEnd - clip.clipFadeOut)
+                        g *= static_cast<float>(std::cos(1.5707963267948966 * std::min(1.0, (beat - (clip.clipEnd - clip.clipFadeOut)) / clip.clipFadeOut)));
                     const float fr = static_cast<float>(src - static_cast<double>(i0));
                     const float l = d.left[i0] + fr * (d.left[i0 + 1] - d.left[i0]);
                     const float r = stereo ? d.right[i0] + fr * (d.right[i0 + 1] - d.right[i0]) : l;

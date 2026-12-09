@@ -401,6 +401,7 @@ public:
                         g.drawVerticalLine(static_cast<int>(x) + px, mid - a, mid + a + 1);
                     }
                 }
+                drawFades(g, clip, box, c);
                 if (clip.isComped() || !clip.unedited.empty()) {
                     juce::String tag;
                     if (clip.isComped()) tag << static_cast<int>(clip.takes.size()) << " takes";
@@ -426,7 +427,55 @@ public:
     // across tracks too; its edges trim. Dragging over empty lanes selects a range
     // over one or more tracks; dragging inside the selection moves or copies it.
     // Right-click for the clip's vocal tools and the edit commands.
-    enum class Mode { None, Select, Move, TrimLeft, TrimRight };
+    enum class Mode { None, Select, Move, TrimLeft, TrimRight, FadeIn, FadeOut };
+
+    // Fades: the faded part is shaded above the curve; a dot on the clip's top
+    // edge marks each fade's end and drags to change it.
+    void drawFades(juce::Graphics& g, const ohm::AudioClip& clip, juce::Rectangle<float> box, juce::Colour c) const
+    {
+        auto shade = [&](bool in) {
+            const double len = in ? clip.fadeIn : clip.fadeOut;
+            if (len <= 0.0) return;
+            const float xa = in ? box.getX() : xAt(clip.start + clip.length - len), xb = in ? xAt(clip.start + len) : box.getRight();
+            juce::Path curve, area;
+            constexpr int steps = 24;
+            for (int k = 0; k <= steps; ++k) {
+                const double f = static_cast<double>(k) / steps;
+                const float gain = static_cast<float>(in ? std::sin(1.5707963267948966 * f) : std::cos(1.5707963267948966 * f));
+                const juce::Point<float> pt(xa + (xb - xa) * static_cast<float>(f), box.getBottom() - gain * box.getHeight());
+                if (k == 0) { curve.startNewSubPath(pt); area.startNewSubPath(xa, box.getY()); }
+                curve.lineTo(pt);
+                area.lineTo(pt);
+            }
+            area.lineTo(xb, box.getY());
+            area.closeSubPath();
+            g.setColour(theme::bg.withAlpha(0.6f));
+            g.fillPath(area);
+            g.setColour(c.withAlpha(0.9f));
+            g.strokePath(curve, juce::PathStrokeType(1.2f));
+        };
+        shade(true);
+        shade(false);
+        g.setColour(c.brighter(0.5f));
+        for (const float hx : {fadeHandleX(clip, true), fadeHandleX(clip, false)})
+            g.fillEllipse(hx - 3.5f, box.getY() + 1.5f, 7.0f, 7.0f);
+    }
+    float fadeHandleX(const ohm::AudioClip& clip, bool in) const
+    {
+        return in ? std::max(xAt(clip.start) + 4.0f, xAt(clip.start + clip.fadeIn))
+                  : std::min(xAt(clip.start + clip.length) - 4.0f, xAt(clip.start + clip.length - clip.fadeOut));
+    }
+    // FadeIn / FadeOut when the point is on a fade handle (top strip of the clip).
+    Mode fadeHandleAt(int track, int clip, juce::Point<int> pos) const
+    {
+        const auto& c = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)];
+        if (pos.y - track * kLaneHeight > 4 + 12) return Mode::None;
+        const float x = static_cast<float>(pos.x);
+        const float in = fadeHandleX(c, true), out = fadeHandleX(c, false);
+        if (std::fabs(x - in) <= 7.0f && std::fabs(x - in) <= std::fabs(x - out)) return Mode::FadeIn;
+        if (std::fabs(x - out) <= 7.0f) return Mode::FadeOut;
+        return Mode::None;
+    }
 
     int clipAt(int track, float x) const
     {
@@ -489,6 +538,14 @@ public:
         anchorTrack = track;
         anchorBeat = beat;
         if (c >= 0) {
+            const Mode fade = fadeHandleAt(track, c, e.getPosition());
+            if (fade != Mode::None) {
+                mode = fade;
+                trimClip = c;
+                selectClip(track, c);
+                base = session.project;
+                return;
+            }
             const Mode edge = edgeAt(track, c, static_cast<float>(e.x));
             if (edge != Mode::None) {
                 mode = edge;
@@ -542,6 +599,18 @@ public:
             session.select(next.firstTrack);
             return;
         }
+        if (mode == Mode::FadeIn || mode == Mode::FadeOut) {
+            const auto& o = base.tracks[static_cast<size_t>(anchorTrack)].clips[static_cast<size_t>(trimClip)];
+            const double len = std::max(0.0, mode == Mode::FadeIn ? beat - o.start : o.start + o.length - beat);
+            session.edit([&](ohm::Project& p) {
+                p = base;
+                auto& c = p.tracks[static_cast<size_t>(anchorTrack)].clips[static_cast<size_t>(trimClip)];
+                if (mode == Mode::FadeIn) { c.fadeIn = len; c.fadeOut = std::min(c.fadeOut, c.length - std::min(len, c.length)); }
+                else c.fadeOut = len;
+                c.clampFades();
+            }, false);
+            return;
+        }
         // Trim one edge of a clip.
         const auto& orig = base.tracks[static_cast<size_t>(anchorTrack)].clips[static_cast<size_t>(trimClip)];
         const double seconds = session.clipFileSeconds(orig);
@@ -570,7 +639,8 @@ public:
     {
         const int track = e.y / kLaneHeight;
         const int c = clipAt(track, static_cast<float>(e.x));
-        if (c >= 0 && edgeAt(track, c, static_cast<float>(e.x)) != Mode::None) setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+        if (c >= 0 && fadeHandleAt(track, c, e.getPosition()) != Mode::None) setMouseCursor(juce::MouseCursor::CrosshairCursor);
+        else if (c >= 0 && edgeAt(track, c, static_cast<float>(e.x)) != Mode::None) setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
         else if (c >= 0 || inRegion(track, beatAt(static_cast<float>(e.x)))) setMouseCursor(juce::MouseCursor::DraggingHandCursor);
         else setMouseCursor(juce::MouseCursor::NormalCursor);
     }
@@ -591,6 +661,14 @@ private:
         for (int k : {2, 4, -2, -3}) harm.addItem(20 + k, (k > 0 ? "+" : "") + juce::String(k) + " scale steps " + (k > 0 ? "above" : "below"));
         m.addSubMenu("Add Harmony", harm);
         m.addItem(30, "Double (second take)");
+        juce::PopupMenu fades;
+        fades.addItem(60, "Fade In (1 beat)");
+        fades.addItem(61, "Fade Out (1 beat)");
+        fades.addItem(62, "Fade In and Out (1 beat each)");
+        fades.addItem(64, "Short Fades   only take the click off the edges");
+        fades.addSeparator();
+        fades.addItem(63, "Remove Fades", clip.fadeIn > 0 || clip.fadeOut > 0);
+        m.addSubMenu("Fades   (or drag the dots on the clip's top corners)", fades);
         m.addItem(42, "Pitch Editor...   move, straighten and reshape each note");
         juce::PopupMenu clean;
         clean.addItem(50, "Clean Up Vocal   all of the below in one go");
@@ -613,6 +691,19 @@ private:
             if (r >= kEditBase) { runEditItem(session, r, track, beat); return; }
             if (track >= static_cast<int>(session.project.tracks.size()) || c >= static_cast<int>(session.project.tracks[static_cast<size_t>(track)].clips.size())) return;
             if (r == 1) { session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); }); session.clearRegion(); }
+            if (r >= 60 && r <= 64) {
+                session.edit([&](ohm::Project& p) {
+                    auto& cl = p.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)];
+                    const double spb = 60.0 / std::max(1.0, p.bpm);
+                    if (r == 60 || r == 62) cl.fadeIn = 1.0;
+                    if (r == 61 || r == 62) cl.fadeOut = 1.0;
+                    if (r == 63) cl.fadeIn = cl.fadeOut = 0.0;
+                    if (r == 64) cl.fadeIn = cl.fadeOut = 0.01 / spb; // 10 ms
+                    if (r == 62 && cl.length < 2.0) cl.fadeIn = cl.fadeOut = cl.length / 2.0;
+                    cl.clampFades();
+                });
+                return;
+            }
             juce::String err;
             bool ok = true;
             if (r == 2) { if (!session.captureFromClip(track, c, err)) captureFailed(err); return; }

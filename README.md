@@ -49,6 +49,7 @@ What the desktop app does now:
   bar, insert space or delete a range of time (everything after moves, sections and loop too).
 - **Zoom and scroll** the arrange view: Zoom slider, Cmd/Ctrl + wheel or pinch (around the mouse),
   Cmd/Ctrl + / - / 0, Shift + wheel or sideways swipe and the scroll bar; the view follows the playhead.
+- **Clip fades**: drag the dots on an audio clip's top corners, or use the clip menu's Fades.
 - **Transport**: play/stop (Space), rewind (Enter), record, loop, metronome, tempo, song length,
   bar.beat display.
 - **Key and scale for the whole song**: Major, Minor, Pelog, Slendro, Maqam Hijaz/Rast, Raga Bhairav,

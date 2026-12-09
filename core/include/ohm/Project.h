@@ -5,6 +5,7 @@
 #include "ohm/Json.h"
 #include "ohm/Tuning.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -53,6 +54,9 @@ struct AudioClip {
     double length = 4.0;   // beats
     double offset = 0.0;   // seconds skipped at the start of the file
     double gain = 1.0;
+    // Fades at the clip's edges, in beats (0 = none). Equal-power curves;
+    // together they never exceed the clip's length.
+    double fadeIn = 0.0, fadeOut = 0.0;
     // Take lanes: with two or more takes the comp decides what plays, and
     // file/offset follow the take of the first comp segment.
     std::vector<Take> takes;
@@ -61,6 +65,20 @@ struct AudioClip {
     std::string unedited;
     std::vector<NoteEdit> noteEdits;
     bool isComped() const noexcept { return takes.size() >= 2 && !comp.empty(); }
+    // Keeps the fades inside the clip (fade in wins when they overlap).
+    void clampFades() noexcept
+    {
+        fadeIn = std::clamp(fadeIn, 0.0, length);
+        fadeOut = std::clamp(fadeOut, 0.0, length - fadeIn);
+    }
+    // The fades' gain at `at` beats from the clip start.
+    float fadeGain(double at) const noexcept
+    {
+        double g = 1.0;
+        if (fadeIn > 0.0 && at < fadeIn) g *= std::sin(1.5707963267948966 * std::clamp(at / fadeIn, 0.0, 1.0));
+        if (fadeOut > 0.0 && at > length - fadeOut) g *= std::cos(1.5707963267948966 * std::clamp((at - (length - fadeOut)) / fadeOut, 0.0, 1.0));
+        return static_cast<float>(g);
+    }
 };
 
 // One insert effect on a track: its catalog id ("overdrive", "amp", "delay"...),
