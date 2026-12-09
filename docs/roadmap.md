@@ -20,7 +20,11 @@ Option/Alt to copy it; drag a clip's edge to trim it. Cut, Copy, Paste (at the p
 right-click), Duplicate, Delete, Split Clips at Playhead or at the selection's edges, Loop Selection,
 Select All, Insert an Empty Bar, Insert Empty Space and Delete the Selection's Time (later notes,
 clips, sections with their chords and the loop move with it). Edit menu in the toolbar and the usual
-shortcuts (Cmd/Ctrl X, C, V, D, T, A, Backspace, Esc). Every edit is one undo step. Later: zoom and
-horizontal scroll in the arrange view, clip fades, named regions for instrument tracks.
+shortcuts (Cmd/Ctrl X, C, V, D, T, A, Backspace, Esc). Every edit is one undo step. Zoom and scroll in
+the arrange view: a Zoom slider under the track headers (double-click shows the whole song),
+Cmd/Ctrl + mouse wheel or trackpad pinch zooms around the mouse, Cmd/Ctrl + and - zoom, Cmd/Ctrl 0
+shows the whole song, Shift + wheel or a sideways swipe and the scroll bar move along the song, the
+ruler adds beat ticks and bar.beat numbers when zoomed in, drags scroll at the edges, and the view
+turns the page to follow the playhead while playing. Later: clip fades, named regions for instrument tracks.
 
 The browser prototype already demonstrates parts of phases 1 to 5 and is the reference for UI behaviour.
