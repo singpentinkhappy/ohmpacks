@@ -91,7 +91,9 @@ What the desktop app does now:
   sung line appears as notes over the song's scale steps. Drag a note to move it (it snaps to the
   scale, Alt = free), double-click to flatten its pitch drift, set its vibrato (none to double) and
   level. Timing mode moves a note earlier or later (drag it sideways) and makes it longer or shorter
-  (drag its right edge); the gaps between the notes give or take the time. Formant and Voice pitch
+  (drag its right edge); the gaps between the notes give or take the time. Align to Guide lines the
+  notes (selected, or all) up with another vocal track that plays under the clip, such as the lead
+  for a double or a reference take. Formant and Voice pitch
   change the whole clip's voice, with presets for a lower (male) or higher (female) voice, Child,
   Giant, Darker and Brighter. Edits are kept with the clip and can be changed again later from the
   original take.

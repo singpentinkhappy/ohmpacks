@@ -377,6 +377,16 @@ public:
             addAndMakeVisible(sl);
             addAndMakeVisible(lab);
         };
+        button(align, "Line the notes (the selected ones, or all) up with another vocal track that plays here", [this] {
+            juce::PopupMenu m;
+            const int t = session.project.indexOf(trackId);
+            const auto guides = session.guideTracks(t, clipIndex);
+            if (guides.empty()) m.addItem(1, "No other audio track plays under this clip", false, false);
+            for (int gt : guides) m.addItem(100 + gt, "Align to " + theme::utf8(session.project.tracks[static_cast<size_t>(gt)].name));
+            m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&align), [this](int id) {
+                if (id >= 100) alignTo(id - 100);
+            });
+        });
         slider(formant, formantLabel, "Formant", 12.0, "Formants in semitones: negative = bigger, darker voice; positive = smaller, brighter. The notes stay where they are.");
         slider(voicePitch, pitchLabel, "Voice pitch", 12.0, "Moves every note of the clip together, in semitones");
         showVoice();
@@ -393,15 +403,17 @@ public:
         auto rows = getLocalBounds().removeFromTop(76);
         auto top = rows.removeFromTop(38).reduced(8, 6);
         auto second = rows.reduced(8, 4);
-        timing.setBounds(second.removeFromLeft(90));
+        timing.setBounds(second.removeFromLeft(80));
+        second.removeFromLeft(6);
+        align.setBounds(second.removeFromLeft(120));
         second.removeFromLeft(10);
-        voice.setBounds(second.removeFromLeft(220));
+        voice.setBounds(second.removeFromLeft(200));
         second.removeFromLeft(12);
         formantLabel.setBounds(second.removeFromLeft(56));
-        formant.setBounds(second.removeFromLeft(230));
+        formant.setBounds(second.removeFromLeft(200));
         second.removeFromLeft(12);
         pitchLabel.setBounds(second.removeFromLeft(72));
-        voicePitch.setBounds(second.removeFromLeft(230));
+        voicePitch.setBounds(second.removeFromLeft(200));
         for (auto* b : {&snap, &flatten}) { b->setBounds(top.removeFromLeft(118)); top.removeFromLeft(6); }
         vibrato.setBounds(top.removeFromLeft(150));
         top.removeFromLeft(6);
@@ -564,6 +576,26 @@ public:
         return false;
     }
 
+    // Timing edits from a guide vocal on another track; false when it plays nothing here.
+    bool alignTo(int guideTrack)
+    {
+        const int t = session.project.indexOf(trackId);
+        ohm::AudioData guide;
+        juce::String err;
+        if (t < 0 || !session.guideAudio(t, clipIndex, guideTrack, pe, guide, err)) {
+            if (err.isNotEmpty()) warn("Pitch Editor", err);
+            return false;
+        }
+        const auto which = selected.empty() ? std::vector<int>{} : std::vector<int>(selected.begin(), selected.end());
+        pe.edits = ohm::alignToGuide(*pe.audio, pe.pitch, pe.notes, pe.edits, guide, which);
+        timing.setToggleState(true, juce::dontSendNotification);
+        changed();
+        status.setText("Lined up with " + theme::utf8(session.project.tracks[static_cast<size_t>(guideTrack)].name)
+                           + ". Fix any note by hand, then Apply.", juce::dontSendNotification);
+        return true;
+    }
+    const Session::PitchEdit& edit() const { return pe; }
+
     bool applyNow()
     {
         const int t = session.project.indexOf(trackId);
@@ -695,7 +727,7 @@ private:
     std::map<int, double> dragStart;
     int dragNote = -1;
     bool dragging = false, dragStretch = false;
-    juce::TextButton timing{"Timing"};
+    juce::TextButton timing{"Timing"}, align{"Align to Guide..."};
     juce::ComboBox voice;
     juce::Slider formant, voicePitch;
     juce::Label formantLabel, pitchLabel;

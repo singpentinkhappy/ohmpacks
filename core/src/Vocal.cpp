@@ -523,6 +523,117 @@ AudioData transformVoice(const AudioData& in, const PitchTrack& tr, const std::v
     return out;
 }
 
+namespace {
+// Per 10 ms: level (0 = loudest, -1 = 60 dB down), its rise, voicing and pitch.
+struct AlignFrame { double level, rise; bool voiced; double cents; };
+std::vector<AlignFrame> alignFeatures(const AudioData& a, const PitchTrack& tr, size_t frames, double hop)
+{
+    std::vector<AlignFrame> f(frames, AlignFrame {-1.0, 0.0, false, 0.0});
+    if (a.frames() == 0) return f;
+    const auto mono = monoOf(a);
+    const double sr = a.sampleRate;
+    double peak = -120.0;
+    for (size_t i = 0; i < frames; ++i) {
+        const double t = static_cast<double>(i) * hop;
+        const long c = static_cast<long>(t * sr), half = static_cast<long>(0.01 * sr);
+        double e = 0; long cnt = 0;
+        for (long k = c - half; k < c + half; ++k)
+            if (k >= 0 && k < static_cast<long>(mono.size())) { e += static_cast<double>(mono[static_cast<size_t>(k)]) * mono[static_cast<size_t>(k)]; ++cnt; }
+        const double db = 10.0 * std::log10(cnt ? e / static_cast<double>(cnt) + 1e-12 : 1e-12);
+        f[i].level = db;
+        peak = std::max(peak, db);
+        const float hz = !tr.hz.empty() && t < static_cast<double>(tr.hz.size()) * tr.hopSeconds ? tr.hz[tr.frameAt(t)] : 0.0f;
+        f[i].voiced = hz > 0;
+        f[i].cents = hz > 0 ? 1200.0 * std::log2(hz / 440.0) : 0.0;
+    }
+    for (auto& x : f) x.level = std::clamp((x.level - peak) / 60.0, -1.0, 0.0);
+    for (size_t i = 0; i < frames; ++i) f[i].rise = std::max(0.0, f[i].level - (i >= 3 ? f[i - 3].level : -1.0));
+    return f;
+}
+} // namespace
+
+std::vector<NoteEdit> alignToGuide(const AudioData& audio, const PitchTrack& tr, const std::vector<VocalNote>& notes,
+                                   std::vector<NoteEdit> edits, const AudioData& guide, const std::vector<int>& which,
+                                   double strength, double maxShift)
+{
+    edits.resize(notes.size());
+    if (notes.empty() || audio.frames() == 0 || guide.frames() == 0) return edits;
+    constexpr double hop = 0.01;
+    const double total = static_cast<double>(audio.frames()) / audio.sampleRate;
+    const size_t n = static_cast<size_t>(total / hop) + 1;
+    const auto a = alignFeatures(audio, tr, n, hop);
+    const auto g = alignFeatures(guide, trackPitch(guide), n, hop);
+
+    // Dynamic time warping in a band around the diagonal.
+    const long band = std::max(2L, static_cast<long>(std::ceil(maxShift / hop)) + 2);
+    const size_t w = static_cast<size_t>(2 * band + 1);
+    constexpr double kInf = 1e18;
+    std::vector<double> cost(n * w, kInf);
+    std::vector<uint8_t> from(n * w, 0); // 0 diagonal, 1 from (i-1, j), 2 from (i, j-1)
+    auto at = [&](size_t i, long j) -> long { const long d = j - static_cast<long>(i) + band; return d < 0 || d >= static_cast<long>(w) ? -1 : static_cast<long>(i * w) + d; };
+    auto local = [&](size_t i, size_t j) {
+        const auto& x = a[i];
+        const auto& y = g[j];
+        double c = std::fabs(x.level - y.level) + 3.0 * std::fabs(x.rise - y.rise);
+        if (x.voiced != y.voiced) c += 0.4;
+        else if (x.voiced) {
+            double d = std::fmod(std::fabs(x.cents - y.cents), 1200.0);
+            d = std::min(d, 1200.0 - d);
+            c += 0.4 * d / 600.0;
+        }
+        return c;
+    };
+    for (size_t i = 0; i < n; ++i)
+        for (long j = static_cast<long>(i) - band; j <= static_cast<long>(i) + band; ++j) {
+            if (j < 0 || j >= static_cast<long>(n)) continue;
+            const long here = at(i, j);
+            const double c = local(i, static_cast<size_t>(j));
+            if (i == 0 && j == 0) { cost[static_cast<size_t>(here)] = c; continue; }
+            double best = kInf; uint8_t step = 0;
+            if (i > 0 && j > 0) { const long p = at(i - 1, j - 1); if (p >= 0 && cost[static_cast<size_t>(p)] < best) { best = cost[static_cast<size_t>(p)]; step = 0; } }
+            if (i > 0) { const long p = at(i - 1, j); if (p >= 0 && cost[static_cast<size_t>(p)] + 0.05 < best) { best = cost[static_cast<size_t>(p)] + 0.05; step = 1; } }
+            if (j > 0) { const long p = at(i, j - 1); if (p >= 0 && cost[static_cast<size_t>(p)] + 0.05 < best) { best = cost[static_cast<size_t>(p)] + 0.05; step = 2; } }
+            if (best >= kInf) continue;
+            cost[static_cast<size_t>(here)] = best + c;
+            from[static_cast<size_t>(here)] = step;
+        }
+    // Walk back: the guide time of every audio frame (the mean where it holds still).
+    std::vector<double> sum(n, 0.0), cnt(n, 0.0);
+    size_t i = n - 1;
+    long j = static_cast<long>(n) - 1;
+    for (;;) {
+        sum[i] += static_cast<double>(j);
+        cnt[i] += 1.0;
+        if (i == 0 && j == 0) break;
+        const long here = at(i, j);
+        if (here < 0) break;
+        const uint8_t step = from[static_cast<size_t>(here)];
+        if (step == 0) { --i; --j; } else if (step == 1) --i; else --j;
+        if (j < 0) break;
+    }
+    std::vector<double> map(n);
+    for (size_t k = 0; k < n; ++k) map[k] = cnt[k] > 0 ? sum[k] / cnt[k] * hop : static_cast<double>(k) * hop;
+    auto guideTime = [&](double t) {
+        const double pos = std::clamp(t / hop, 0.0, static_cast<double>(n - 1));
+        const size_t k = static_cast<size_t>(pos);
+        const size_t k2 = std::min(n - 1, k + 1);
+        return map[k] + (pos - static_cast<double>(k)) * (map[k2] - map[k]);
+    };
+
+    std::vector<bool> chosen(notes.size(), which.empty());
+    for (int k : which) if (k >= 0 && static_cast<size_t>(k) < notes.size()) chosen[static_cast<size_t>(k)] = true;
+    const double s = std::clamp(strength, 0.0, 1.0);
+    for (size_t k = 0; k < notes.size(); ++k) {
+        if (!chosen[k]) continue;
+        const double b = static_cast<double>(notes[k].begin) * tr.hopSeconds, e = static_cast<double>(notes[k].end) * tr.hopSeconds;
+        const double gb = std::clamp(guideTime(b), b - maxShift, b + maxShift);
+        const double ge = std::clamp(guideTime(e), e - maxShift, e + maxShift);
+        edits[k].moveSeconds = s * (gb - b);
+        edits[k].stretchSeconds = s * ((ge - gb) - (e - b));
+    }
+    return edits;
+}
+
 const std::vector<VoicePreset>& voicePresets()
 {
     static const std::vector<VoicePreset> presets {

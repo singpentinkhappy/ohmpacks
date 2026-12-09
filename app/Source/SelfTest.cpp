@@ -400,6 +400,27 @@ int runSelfTest()
                       && std::fabs(third.edits[1].moveSeconds + 0.05) < 1e-9,
                   "reopening keeps the voice and the timing edits");
         }
+        // Align to a guide: a harmony made from the edited clip carries note 2's 50 ms move.
+        if (s.addHarmony(track, 0, 2, why)) {
+            const int guide = static_cast<int>(s.project.tracks.size()) - 1;
+            const auto guides = s.guideTracks(track, 0);
+            check(std::find(guides.begin(), guides.end(), guide) != guides.end(), "the harmony track is offered as a guide");
+            Session::PitchEdit fourth;
+            ohm::AudioData guideAudio;
+            if (s.beginPitchEdit(track, 0, fourth, why) && s.guideAudio(track, 0, guide, fourth, guideAudio, why)) {
+                for (auto& e : fourth.edits) { e.moveSeconds = 0; e.stretchSeconds = 0; }
+                const auto aligned = ohm::alignToGuide(*fourth.audio, fourth.pitch, fourth.notes, fourth.edits, guideAudio);
+                double worst = 0;
+                for (size_t i = 0; i < aligned.size(); ++i) if (i != 1) worst = std::max(worst, std::fabs(aligned[i].moveSeconds));
+                std::printf("        align: note 2 moved %.3f s, others at most %.3f s\n", aligned.size() > 1 ? aligned[1].moveSeconds : 0.0, worst);
+                check(aligned.size() > 1 && std::fabs(aligned[1].moveSeconds + 0.05) < 0.03 && worst < 0.03, "aligning to the guide finds the moved note");
+            } else {
+                check(false, ("guide audio for the pitch editor " + why).toRawUTF8());
+            }
+            s.undo();
+        } else {
+            check(false, ("harmony for the guide test " + why).toRawUTF8());
+        }
         const juce::File f = dir.getChildFile("takes.ohm");
         auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
         Session& r = *rOwned;

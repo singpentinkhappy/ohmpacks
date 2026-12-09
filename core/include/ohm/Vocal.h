@@ -98,6 +98,15 @@ TimeWarp timeWarpFromEdits(const PitchTrack& track, const std::vector<VocalNote>
 AudioData transformVoice(const AudioData& audio, const PitchTrack& track, const std::vector<float>& ratios,
                          double formantSemitones, const TimeWarp& warp);
 
+// Lines the notes up with a guide vocal (the lead to double, a reference
+// take): timing edits (moveSeconds, stretchSeconds) on `edits`, pitch fields
+// untouched. `guide` plays on the same timeline as `audio` (sample 0 at 0 s).
+// Only the notes listed in `which` move (all when empty); `strength` 0..1
+// says how far; no note moves more than `maxShiftSeconds`.
+std::vector<NoteEdit> alignToGuide(const AudioData& audio, const PitchTrack& track, const std::vector<VocalNote>& notes,
+                                   std::vector<NoteEdit> edits, const AudioData& guide, const std::vector<int>& which = {},
+                                   double strength = 1.0, double maxShiftSeconds = 0.5);
+
 // Gender and character presets for the voice: formants and pitch together.
 struct VoicePreset { const char* name; const char* description; VoiceCharacter voice; };
 const std::vector<VoicePreset>& voicePresets();

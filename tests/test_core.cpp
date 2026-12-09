@@ -866,6 +866,40 @@ static void testVoiceTimingFormant()
     }
 }
 
+static void testAlignToGuide()
+{
+    const double a3 = 220.0, c4 = 261.63, e4 = 329.63;
+    // The guide sings three notes on time; the double comes in late, early and long.
+    const auto guide = voiceTone(3.0, [=](double t) {
+        return t > 0.3 && t < 0.8 ? a3 : t > 1.1 && t < 1.6 ? c4 : t > 2.0 && t < 2.5 ? e4 : 0.0;
+    });
+    const auto take = voiceTone(3.0, [=](double t) {
+        return t > 0.38 && t < 0.86 ? a3 : t > 1.02 && t < 1.52 ? c4 : t > 2.04 && t < 2.68 ? e4 : 0.0;
+    });
+    const auto tr = ohm::trackPitch(take);
+    const auto notes = ohm::detectNotes(tr);
+    CHECK(notes.size() == 3);
+    if (notes.size() != 3) return;
+    auto edits = ohm::matchNoteEdits(tr, notes, {});
+    edits[0].shiftCents = 50.0; // pitch edits stay
+    const auto aligned = ohm::alignToGuide(take, tr, notes, edits, guide);
+    CHECK(aligned.size() == 3 && near(aligned[0].shiftCents, 50.0, 1e-12) && near(aligned[0].at, edits[0].at, 1e-12));
+    CHECK(near(aligned[0].moveSeconds, -0.08, 0.03) && near(aligned[1].moveSeconds, 0.08, 0.03) && near(aligned[2].moveSeconds, -0.04, 0.03));
+    CHECK(near(aligned[2].stretchSeconds, -0.14, 0.04));
+    const auto warp = ohm::timeWarpFromEdits(tr, notes, aligned, 3.0);
+    const auto out = ohm::transformVoice(take, tr, std::vector<float>(tr.hz.size(), 1.0f), 0.0, warp);
+    const auto t2 = ohm::trackPitch(out), tg = ohm::trackPitch(guide);
+    for (double from : {0.0, 0.95, 1.8}) CHECK(near(firstVoiced(t2, from), firstVoiced(tg, from), 0.03));
+    CHECK(near(lastVoiced(t2, 2.95), lastVoiced(tg, 2.95), 0.04));
+    // Only the chosen note, half way.
+    const auto half = ohm::alignToGuide(take, tr, notes, edits, guide, {1}, 0.5);
+    CHECK(near(half[0].moveSeconds, 0.0, 1e-12) && near(half[1].moveSeconds, 0.04, 0.02));
+    // A guide that is silent moves nothing far.
+    ohm::AudioData silent;
+    silent.left.assign(take.frames(), 0.0f);
+    for (const auto& e : ohm::alignToGuide(take, tr, notes, edits, silent)) CHECK(std::fabs(e.moveSeconds) <= 0.5 + 1e-9);
+}
+
 static uint32_t noiseState = 12345u;
 static float whiteNoise()
 {
@@ -2649,6 +2683,7 @@ int main()
     testTakes();
     testPitchEditor();
     testVoiceTimingFormant();
+    testAlignToGuide();
     testCleanup();
     testEffects();
     testMixing();
