@@ -14,8 +14,12 @@ public:
     void initialise(const juce::String& commandLine) override
     {
         if (commandLine.contains("--self-test")) { // headless smoke test for CI
-            setApplicationReturnValue(runSelfTest());
-            quit();
+            // Run it after launch has finished: iOS ends an app whose launch takes
+            // too long, and the self-test takes minutes on a CI simulator.
+            juce::MessageManager::callAsync([this] {
+                setApplicationReturnValue(runSelfTest());
+                quit();
+            });
             return;
         }
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
