@@ -877,6 +877,449 @@
      "row": 4
     }
    ]
+  },
+  "suling": {
+   "pack": "world-extra",
+   "mode": "sustain",
+   "release": 0.25,
+   "vel_track": 0.5,
+   "zones": [
+    {
+     "id": 203363,
+     "start": 43.479,
+     "dur": 0.824,
+     "root": 63.67
+    },
+    {
+     "id": 159676,
+     "start": 23.905,
+     "dur": 2.287,
+     "root": 66.07
+    },
+    {
+     "id": 203363,
+     "start": 39.613,
+     "dur": 0.917,
+     "root": 69.07
+    },
+    {
+     "id": 159676,
+     "start": 5.433,
+     "dur": 2.38,
+     "root": 69.57
+    },
+    {
+     "id": 159676,
+     "start": 10.82,
+     "dur": 1.73,
+     "root": 70.77
+    },
+    {
+     "id": 203363,
+     "start": 26.0,
+     "dur": 1.79,
+     "root": 73.27
+    },
+    {
+     "id": 159676,
+     "start": 33.762,
+     "dur": 2.334,
+     "root": 74.57
+    },
+    {
+     "id": 159676,
+     "start": 17.461,
+     "dur": 0.743,
+     "root": 76.07
+    },
+    {
+     "id": 159676,
+     "start": 29.803,
+     "dur": 0.998,
+     "root": 78.27
+    },
+    {
+     "id": 203363,
+     "start": 103.12,
+     "dur": 0.975,
+     "root": 80.37
+    },
+    {
+     "id": 159676,
+     "start": 30.824,
+     "dur": 0.975,
+     "root": 81.87
+    }
+   ]
+  },
+  "shakuhachi": {
+   "pack": "world-extra",
+   "mode": "sustain",
+   "release": 0.3,
+   "vel_track": 0.5,
+   "zones": [
+    {
+     "id": 499721,
+     "start": 2.183,
+     "dur": 4.2,
+     "root": 59.85
+    },
+    {
+     "id": 444654,
+     "root": 62.07
+    },
+    {
+     "id": 499723,
+     "start": 2.786,
+     "dur": 1.881,
+     "root": 65.85
+    },
+    {
+     "id": 878205,
+     "root": 69.07
+    },
+    {
+     "id": 499720,
+     "start": 2.043,
+     "dur": 4.2,
+     "root": 72.15
+    },
+    {
+     "id": 473843,
+     "root": 73.97
+    }
+   ]
+  },
+  "jegog": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.4,
+   "max_s": 1.5,
+   "zones": [
+    {
+     "id": 531710,
+     "start": 45.615,
+     "dur": 0.569,
+     "root": 35.01
+    },
+    {
+     "id": 531710,
+     "start": 76.365,
+     "dur": 0.389,
+     "root": 37.81
+    },
+    {
+     "id": 531710,
+     "start": 121.469,
+     "dur": 0.737,
+     "root": 53.81
+    },
+    {
+     "id": 531710,
+     "start": 106.777,
+     "dur": 0.604,
+     "root": 57.31
+    },
+    {
+     "id": 531710,
+     "start": 129.149,
+     "dur": 0.744,
+     "root": 59.41
+    },
+    {
+     "id": 531710,
+     "start": 119.06,
+     "dur": 0.708,
+     "root": 60.91
+    },
+    {
+     "id": 531710,
+     "start": 80.863,
+     "dur": 0.546,
+     "root": 64.21
+    },
+    {
+     "id": 531710,
+     "start": 97.646,
+     "dur": 0.76,
+     "root": 65.71
+    }
+   ]
+  },
+  "water": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.2,
+   "max_s": 1.0,
+   "normalize_each": true,
+   "vel_track": 0.6,
+   "zones": [
+    {
+     "id": 533146,
+     "root": 68.5,
+     "exact": true
+    },
+    {
+     "id": 792932,
+     "root": 71.3,
+     "exact": true
+    },
+    {
+     "id": 842164,
+     "start": 0.12,
+     "dur": 0.59,
+     "root": 72.6,
+     "exact": true
+    },
+    {
+     "id": 166325,
+     "start": 0.15,
+     "dur": 0.53,
+     "root": 76.2,
+     "exact": true
+    },
+    {
+     "id": 667386,
+     "start": 0.0,
+     "dur": 0.2,
+     "root": 83.2,
+     "exact": true
+    }
+   ]
+  },
+  "wind": {
+   "pack": "world-extra",
+   "mode": "sustain",
+   "release": 0.8,
+   "vel_track": 0.4,
+   "normalize_each": true,
+   "zones": [
+    {
+     "id": 841982,
+     "start": 12.6,
+     "dur": 4.2,
+     "root": 48,
+     "exact": true
+    },
+    {
+     "id": 361487,
+     "start": 17.35,
+     "dur": 4.2,
+     "root": 64,
+     "exact": true
+    }
+   ]
+  },
+  "whisper": {
+   "pack": "world-extra",
+   "mode": "sustain",
+   "release": 0.25,
+   "vel_track": 0.5,
+   "normalize_each": true,
+   "zones": [
+    {
+     "id": 735631,
+     "start": 0.2,
+     "dur": 1.2,
+     "root": 60,
+     "exact": true
+    },
+    {
+     "id": 520136,
+     "start": 12.2,
+     "dur": 1.0,
+     "root": 72,
+     "exact": true
+    }
+   ]
+  },
+  "stone": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.1,
+   "max_s": 0.6,
+   "normalize_each": true,
+   "vel_track": 0.7,
+   "zones": [
+    {
+     "id": 431019,
+     "root": 48,
+     "exact": true
+    },
+    {
+     "id": 319227,
+     "start": 0.04,
+     "dur": 0.25,
+     "root": 54,
+     "exact": true
+    },
+    {
+     "id": 593486,
+     "start": 0.58,
+     "dur": 0.3,
+     "root": 60,
+     "exact": true
+    },
+    {
+     "id": 703519,
+     "start": 2.35,
+     "dur": 0.45,
+     "root": 66,
+     "exact": true
+    },
+    {
+     "id": 350750,
+     "start": 0.37,
+     "dur": 0.2,
+     "root": 72,
+     "exact": true
+    }
+   ]
+  },
+  "plates": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.3,
+   "max_s": 2.0,
+   "normalize_each": true,
+   "zones": [
+    {
+     "id": 634154,
+     "start": 0.98,
+     "dur": 0.98,
+     "root": 58.5,
+     "exact": true
+    },
+    {
+     "id": 209014,
+     "start": 0.17,
+     "dur": 0.78,
+     "root": 70.6,
+     "exact": true
+    },
+    {
+     "id": 38542,
+     "start": 0.0,
+     "dur": 0.22,
+     "root": 73.7,
+     "exact": true
+    }
+   ]
+  },
+  "bamboo": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.2,
+   "max_s": 1.5,
+   "normalize_each": true,
+   "zones": [
+    {
+     "id": 386888,
+     "start": 0.1,
+     "dur": 0.3,
+     "root": 57,
+     "exact": true
+    },
+    {
+     "id": 588244,
+     "start": 0.0,
+     "dur": 2.0,
+     "root": 68.9,
+     "exact": true
+    }
+   ]
+  },
+  "koto": {
+   "pack": "world-extra",
+   "mode": "pluck",
+   "release": 0.4,
+   "max_s": 4.0,
+   "zones": [
+    {
+     "id": 365242,
+     "start": 186.549,
+     "dur": 1.359,
+     "root": 39.48
+    },
+    {
+     "id": 365242,
+     "start": 2.159,
+     "dur": 0.917,
+     "root": 43.58
+    },
+    {
+     "id": 365242,
+     "start": 749.354,
+     "dur": 0.581,
+     "root": 46.68
+    },
+    {
+     "id": 365242,
+     "start": 410.651,
+     "dur": 3.512,
+     "root": 50.48
+    },
+    {
+     "id": 365242,
+     "start": 361.685,
+     "dur": 1.034,
+     "root": 51.38
+    },
+    {
+     "id": 365242,
+     "start": 656.318,
+     "dur": 1.028,
+     "root": 55.58
+    },
+    {
+     "id": 365242,
+     "start": 84.486,
+     "dur": 0.801,
+     "root": 57.48
+    },
+    {
+     "id": 365242,
+     "start": 114.265,
+     "dur": 0.732,
+     "root": 58.58
+    },
+    {
+     "id": 365242,
+     "start": 694.857,
+     "dur": 0.615,
+     "root": 62.48
+    },
+    {
+     "id": 365242,
+     "start": 692.837,
+     "dur": 2.021,
+     "root": 63.48
+    },
+    {
+     "id": 365242,
+     "start": 337.792,
+     "dur": 0.743,
+     "root": 67.28
+    },
+    {
+     "id": 365242,
+     "start": 300.953,
+     "dur": 4.0,
+     "root": 69.48
+    },
+    {
+     "id": 365242,
+     "start": 311.02,
+     "dur": 1.66,
+     "root": 79.18
+    },
+    {
+     "id": 365242,
+     "start": 306.875,
+     "dur": 0.813,
+     "root": 81.58
+    }
+   ]
   }
  },
  "sounds": {
@@ -1461,6 +1904,180 @@
    "title": "Singing bowl from Nepal - Key A",
    "license": "https://creativecommons.org/licenses/by/4.0/",
    "url": "https://freesound.org/people/sonocrea/sounds/848194/"
+  },
+  "203363": {
+   "user": "RTB45",
+   "title": "Suling Flute - Bali",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/RTB45/sounds/203363/"
+  },
+  "159676": {
+   "user": "lamuk",
+   "title": "Seruling Sunda.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/lamuk/sounds/159676/"
+  },
+  "499721": {
+   "user": "PhonosUPF",
+   "title": "shakuhachi sequence 4",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/PhonosUPF/sounds/499721/"
+  },
+  "444654": {
+   "user": "tarane468",
+   "title": "K1 Shaku-D4",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/tarane468/sounds/444654/"
+  },
+  "499723": {
+   "user": "PhonosUPF",
+   "title": "shakuhachi sequence 5",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/PhonosUPF/sounds/499723/"
+  },
+  "878205": {
+   "user": "tarane468",
+   "title": "Shakuhachi #1 A3",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/tarane468/sounds/878205/"
+  },
+  "499720": {
+   "user": "PhonosUPF",
+   "title": "shakuhachi sequence 3",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/PhonosUPF/sounds/499720/"
+  },
+  "473843": {
+   "user": "tarane468",
+   "title": "Shakuhachi D5.wav",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/tarane468/sounds/473843/"
+  },
+  "531710": {
+   "user": "paulotantastico",
+   "title": "bamboo xylophone.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/paulotantastico/sounds/531710/"
+  },
+  "533146": {
+   "user": "mattfinarelli",
+   "title": "Drop - Water",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/mattfinarelli/sounds/533146/"
+  },
+  "792932": {
+   "user": "qubodup",
+   "title": "Slow Single Water Drop Splash",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/qubodup/sounds/792932/"
+  },
+  "842164": {
+   "user": "AardsReal",
+   "title": "Water Drip Free",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/AardsReal/sounds/842164/"
+  },
+  "166325": {
+   "user": "deleted_user_2104797",
+   "title": "Water_drop_9.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/deleted_user_2104797/sounds/166325/"
+  },
+  "667386": {
+   "user": "MasterSuite",
+   "title": "droplet",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/MasterSuite/sounds/667386/"
+  },
+  "841982": {
+   "user": "kevinklang",
+   "title": "WIND_loop",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/kevinklang/sounds/841982/"
+  },
+  "361487": {
+   "user": "FunWithSound",
+   "title": "Wind Whipping By.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/FunWithSound/sounds/361487/"
+  },
+  "735631": {
+   "user": "SensacionARSM",
+   "title": "Shhhh silence",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/SensacionARSM/sounds/735631/"
+  },
+  "520136": {
+   "user": "sonidistapo",
+   "title": "Shhhhhh",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/sonidistapo/sounds/520136/"
+  },
+  "431019": {
+   "user": "CamoMano",
+   "title": "Stone hit",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/CamoMano/sounds/431019/"
+  },
+  "319227": {
+   "user": "worthahep88",
+   "title": "Single Rock hitting wood 4.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/worthahep88/sounds/319227/"
+  },
+  "593486": {
+   "user": "Scottrex05",
+   "title": "Marble hitting marble.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Scottrex05/sounds/593486/"
+  },
+  "703519": {
+   "user": "_StudentofSound_",
+   "title": "rocks on rocks.WAV",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/_StudentofSound_/sounds/703519/"
+  },
+  "350750": {
+   "user": "aerror",
+   "title": "stonehit1.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/aerror/sounds/350750/"
+  },
+  "634154": {
+   "user": "Erbsland-Music",
+   "title": "Large Ceramic Plate Hit",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Erbsland-Music/sounds/634154/"
+  },
+  "209014": {
+   "user": "OwlStorm",
+   "title": "Ceramic Tink",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/OwlStorm/sounds/209014/"
+  },
+  "38542": {
+   "user": "cognito perceptu",
+   "title": "cereal bowl.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/cognito perceptu/sounds/38542/"
+  },
+  "386888": {
+   "user": "michorvath",
+   "title": "Bamboo hit",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/michorvath/sounds/386888/"
+  },
+  "588244": {
+   "user": "Romeo_Kaleikau",
+   "title": "Bamboo Knock.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Romeo_Kaleikau/sounds/588244/"
+  },
+  "365242": {
+   "user": "RutgerMuller",
+   "title": "Japan_Koto_Improv_Amateur_Session_3.wav",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/RutgerMuller/sounds/365242/"
   }
  }
 }

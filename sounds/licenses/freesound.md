@@ -41,6 +41,11 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "Baglama_Gl" by fcerim, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/fcerim/sounds/717204/
 - "Baglama_D1N" by fcerim, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/fcerim/sounds/719281/
 
+## bamboo
+
+- "Bamboo hit" by michorvath, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/michorvath/sounds/386888/
+- "Bamboo Knock.wav" by Romeo_Kaleikau, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/Romeo_Kaleikau/sounds/588244/
+
 ## bowl
 
 - "Singing bowl.wav" by juskiddink, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/juskiddink/sounds/122650/
@@ -87,6 +92,14 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "Wine Glass High" by +Elias+, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/%2BElias%2B/sounds/716906/
 - "Wine Glass Medium Low" by +Elias+, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/%2BElias%2B/sounds/716907/
 
+## jegog
+
+- "bamboo xylophone.wav" by paulotantastico, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/paulotantastico/sounds/531710/
+
+## koto
+
+- "Japan_Koto_Improv_Amateur_Session_3.wav" by RutgerMuller, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/RutgerMuller/sounds/365242/
+
 ## ney
 
 - "ney.wav" by xserra, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/xserra/sounds/115398/
@@ -100,6 +113,12 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "a2.wav" by hammondman, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/hammondman/sounds/172683/
 - "c3.wav" by hammondman, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/hammondman/sounds/172684/
 
+## plates
+
+- "cereal bowl.wav" by cognito perceptu, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/cognito perceptu/sounds/38542/
+- "Ceramic Tink" by OwlStorm, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/OwlStorm/sounds/209014/
+- "Large Ceramic Plate Hit" by Erbsland-Music, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/Erbsland-Music/sounds/634154/
+
 ## qanun
 
 - "kanun_moderate_Chromatic_moreIsolated.mp3" by barisbozkurt, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/barisbozkurt/sounds/211133/
@@ -112,11 +131,33 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "Rebana L Gong" by RoNz, CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://freesound.org/people/RoNz/sounds/397942/
 - "Rebana R Pak" by RoNz, CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://freesound.org/people/RoNz/sounds/397943/
 
+## shakuhachi
+
+- "K1 Shaku-D4" by tarane468, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/tarane468/sounds/444654/
+- "Shakuhachi D5.wav" by tarane468, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/tarane468/sounds/473843/
+- "shakuhachi sequence 3" by PhonosUPF, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/PhonosUPF/sounds/499720/
+- "shakuhachi sequence 4" by PhonosUPF, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/PhonosUPF/sounds/499721/
+- "shakuhachi sequence 5" by PhonosUPF, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/PhonosUPF/sounds/499723/
+- "Shakuhachi #1 A3" by tarane468, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/tarane468/sounds/878205/
+
 ## sitar
 
 - "sitar j.wav" by JOHNWALLY, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/JOHNWALLY/sounds/32803/
 - "Sitar 01.wav" by zgump, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/zgump/sounds/87435/
 - "Free Style Sitar" by FuzzyTuesday, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/FuzzyTuesday/sounds/754604/
+
+## stone
+
+- "Single Rock hitting wood 4.wav" by worthahep88, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/worthahep88/sounds/319227/
+- "stonehit1.wav" by aerror, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/aerror/sounds/350750/
+- "Stone hit" by CamoMano, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/CamoMano/sounds/431019/
+- "Marble hitting marble.wav" by Scottrex05, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/Scottrex05/sounds/593486/
+- "rocks on rocks.WAV" by _StudentofSound_, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/_StudentofSound_/sounds/703519/
+
+## suling
+
+- "Seruling Sunda.wav" by lamuk, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/lamuk/sounds/159676/
+- "Suling Flute - Bali" by RTB45, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/RTB45/sounds/203363/
 
 ## tabla
 
@@ -139,3 +180,21 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "talempong_pacik_02.wav" by ixnixnixn, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/ixnixnixn/sounds/214999/
 - "talempong_pacik_01.wav" by ixnixnixn, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/ixnixnixn/sounds/215000/
 - "talempong_pacik_05.wav" by ixnixnixn, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/ixnixnixn/sounds/215001/
+
+## water
+
+- "Water_drop_9.wav" by deleted_user_2104797, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/deleted_user_2104797/sounds/166325/
+- "Drop - Water" by mattfinarelli, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/mattfinarelli/sounds/533146/
+- "droplet" by MasterSuite, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/MasterSuite/sounds/667386/
+- "Slow Single Water Drop Splash" by qubodup, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/qubodup/sounds/792932/
+- "Water Drip Free" by AardsReal, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/AardsReal/sounds/842164/
+
+## whisper
+
+- "Shhhhhh" by sonidistapo, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://freesound.org/people/sonidistapo/sounds/520136/
+- "Shhhh silence" by SensacionARSM, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/SensacionARSM/sounds/735631/
+
+## wind
+
+- "Wind Whipping By.wav" by FunWithSound, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/FunWithSound/sounds/361487/
+- "WIND_loop" by kevinklang, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/kevinklang/sounds/841982/
