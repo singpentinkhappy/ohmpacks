@@ -1,0 +1,4 @@
+out/
+stills/
+voice/.cache/
+events.json

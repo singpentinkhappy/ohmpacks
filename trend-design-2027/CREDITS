@@ -1,0 +1,19 @@
+Trend Design 2027 — third-party material in this film
+
+Typeface
+  Archivo (weights 400, 500, 700, 900) — Omnibus-Type, SIL Open Font License 1.1.
+  Files from the @fontsource/archivo npm package; licence in fonts/OFL-Archivo.txt.
+
+Voice
+  Narration: Microsoft Edge neural text-to-speech, voice id-ID-GadisNeural, via the edge-tts client (github.com/rany2/edge-tts, LGPL-3.0/GPL-3.0).
+  Microsoft's terms apply to the generated speech; check them before commercial use.
+
+Music and sound effects
+  Synthesised in code for this film (mix.py), using the Lemo-Opuscar core audio helpers (core/audio/sfx.py). No samples, no stock music.
+
+Picture
+  Drawn in code (Canvas 2D), rendered with headless Chromium. No images, no stock footage.
+
+Tools
+  Lemo-Opuscar style library and core tools (github.com/lemomo-ai/lemo-opuscar), style: Swiss Motion Graphics. See its LICENSE.
+  ffmpeg.
