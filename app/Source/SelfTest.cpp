@@ -27,14 +27,41 @@
 #include "ohm/Vocal.h"
 
 #include <algorithm>
+#include <cstdio>
+#if JUCE_MAC || JUCE_IOS
+ #include <mach/mach.h>
+#elif JUCE_LINUX || JUCE_ANDROID
+ #include <unistd.h>
+#endif
 #include <cmath>
 #include <iostream>
 #include <memory>
 
 namespace {
 int failures = 0;
+// Resident memory in MB (-1 = unknown), printed now and then: the iOS simulator
+// ends an app that uses too much without leaving a crash report.
+long residentMegabytes()
+{
+#if JUCE_MAC || JUCE_IOS
+    mach_task_basic_info info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS)
+        return static_cast<long>(info.resident_size / (1024 * 1024));
+#elif JUCE_LINUX || JUCE_ANDROID
+    long pages = 0, resident = 0;
+    if (FILE* f = std::fopen("/proc/self/statm", "r")) {
+        if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = -1;
+        std::fclose(f);
+        if (resident >= 0) return resident * (sysconf(_SC_PAGESIZE) / 1024) / 1024;
+    }
+#endif
+    return -1;
+}
 void check(bool ok, const char* what)
 {
+    static int count = 0;
+    if (++count % 10 == 0) std::cout << "  [memory " << residentMegabytes() << " MB]" << std::endl;
     std::cout << (ok ? "  ok    " : "  FAIL  ") << what << std::endl;
     if (!ok) ++failures;
 }
