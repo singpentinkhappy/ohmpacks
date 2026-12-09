@@ -5,8 +5,8 @@ Typeface
   Files from the @fontsource/archivo npm package; licence in fonts/OFL-Archivo.txt.
 
 Voice
-  Narration: Microsoft Edge neural text-to-speech, voice id-ID-GadisNeural, via the edge-tts client (github.com/rany2/edge-tts, LGPL-3.0/GPL-3.0).
-  Microsoft's terms apply to the generated speech; check them before commercial use.
+  Narration: Google AI Studio / Gemini API text-to-speech, model gemini-3.8-flash-tts, prebuilt voice "Kore" (AI-generated speech).
+  Google's Gemini API terms apply to the generated audio; check them before commercial use.
 
 Music and sound effects
   Synthesised in code for this film (mix.py), using the Lemo-Opuscar core audio helpers (core/audio/sfx.py). No samples, no stock music.

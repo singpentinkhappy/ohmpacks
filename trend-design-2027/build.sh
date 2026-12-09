@@ -6,8 +6,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 export LIB
 [ -f "$LIB/core/render/video.mjs" ] || { echo "set LIB to the Lemo-Opuscar library folder"; exit 1; }
 PY="$LIB/.venv/bin/python"
-# Indonesian VO (edge-tts, online; cached in voice/.cache)
-"$PY" "$HERE/tools/tts_id.py" "$HERE/lines.json" "$HERE/voice" --rate +6%
+# Indonesian VO: Google AI Studio (Gemini TTS, voice Kore). Needs GEMINI_API_KEY in the environment; cached in voice/.cache
+# (the earlier edge-tts version: tools/tts_id.py lines.json voice --rate +6%)
+"$PY" "$HERE/tools/tts_gemini.py" "$HERE/lines.json" "$HERE/voice"
 "$PY" "$HERE/tools/cues.py"
 "$PY" "$LIB/core/render/srt.py" "$HERE/cues.json" "$HERE/subtitles_id.srt"
 cd "$LIB"

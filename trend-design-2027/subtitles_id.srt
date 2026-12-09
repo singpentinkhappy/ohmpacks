@@ -1,29 +1,29 @@
 1
-00:00:00,500 --> 00:00:05,383
+00:00:00,500 --> 00:00:04,802
 5 tren desain yang bakal menguasai 2027.
 
 2
-00:00:06,000 --> 00:00:12,881
+00:00:06,000 --> 00:00:11,412
 Satu: tipografi raksasa. Huruf jadi bintang utamanya.
 
 3
-00:00:14,000 --> 00:00:19,357
+00:00:14,000 --> 00:00:19,192
 Dua: warna kalem, dengan satu aksen yang menyala.
 
 4
-00:00:20,000 --> 00:00:25,089
+00:00:20,000 --> 00:00:24,652
 Tiga: layout adaptif, pas di setiap layar.
 
 5
-00:00:26,000 --> 00:00:31,457
+00:00:26,000 --> 00:00:30,442
 Empat: desain ramping. Buang yang tidak perlu.
 
 6
-00:00:32,000 --> 00:00:34,905
+00:00:32,000 --> 00:00:34,642
 Dan yang kelima, paling besar:
 
 7
-00:00:36,000 --> 00:00:42,368
+00:00:36,000 --> 00:00:41,452
 sentuhan tangan manusia. Tidak sempurna, justru itu yang dicari.
 
 8

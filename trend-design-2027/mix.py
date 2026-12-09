@@ -135,13 +135,13 @@ for L in lines:
     if y.ndim > 1: y = y.mean(1)
     y = resample_poly(y, SR, sr); y = hp(y, 90); y = sfx.compress(y / (np.abs(y).max() + 1e-9), thr=.3, ratio=3, att=.003, rel=.1)
     y = norm(y, .9); t0 = TL['lines'][L['id']]
-    add(vo, y, t0, .74); s = int(t0 * SR); vad[s:s + len(y)] = 1
+    add(vo, y, t0, .95); s = int(t0 * SR); vad[s:s + len(y)] = 1
 vad = maximum_filter1d(vad, size=int(.16 * SR)); vad = uniform_filter1d(vad, size=int(.25 * SR))
 duck = 1 - .68 * vad
 
 mus = mus * fade[:, None]
 mus = mus / (np.abs(mus).max() + 1e-9) * .8
-mus = mus * duck[:, None] * .70
+mus = mus * duck[:, None] * .62
 mix = mus + vo + fol
 for c in range(2): mix[:, c] = sfx.limit(mix[:, c], .95)
 assert np.isfinite(mix).all()
