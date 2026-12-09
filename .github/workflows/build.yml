@@ -269,6 +269,10 @@ jobs:
             # Or why it crashed: the simulator writes crash reports on the Mac.
             report=$(ls -t ~/Library/Logs/DiagnosticReports/OHMPACKS* 2>/dev/null | head -1)
             [ -n "$report" ] && head -c 20000 "$report"
+            # Or who ended it (memory limit, watchdog): the simulator's own log.
+            xcrun simctl spawn "$udid" log show --last 10m --style compact \
+              --predicate 'eventMessage CONTAINS[c] "ohmpacks" OR process == "OHMPACKS"' 2>/dev/null \
+              | grep -iE "jetsam|memory|limit|kill|terminat|watchdog|exit|signal|crash" | tail -40
             exit 1
           fi
 

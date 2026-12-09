@@ -85,7 +85,11 @@ bool splitClip(AudioClip& clip, double at, double bpm, AudioClip& right)
     shiftComp(right, at);
     syncCompHead(right);
 
+    right.fadeIn = 0.0; // the cut plays straight through
+    right.clampFades();
     clip.length = at;
+    clip.fadeOut = 0.0;
+    clip.clampFades();
     dropCompAfter(clip, at);
     syncCompHead(clip);
     return true;
@@ -113,6 +117,7 @@ void trimClip(AudioClip& clip, double newStart, double newEnd, double bpm, doubl
     double length = std::max(kMinRegionBeats, newEnd - clip.start);
     if (fileSeconds > 0.0) length = std::min(length, std::max(kMinRegionBeats, (fileSeconds - clip.offset) / spb));
     clip.length = length;
+    clip.clampFades();
     dropCompAfter(clip, length);
 }
 

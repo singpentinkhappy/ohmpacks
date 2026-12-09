@@ -25,6 +25,10 @@ the arrange view: a Zoom slider under the track headers (double-click shows the 
 Cmd/Ctrl + mouse wheel or trackpad pinch zooms around the mouse, Cmd/Ctrl + and - zoom, Cmd/Ctrl 0
 shows the whole song, Shift + wheel or a sideways swipe and the scroll bar move along the song, the
 ruler adds beat ticks and bar.beat numbers when zoomed in, drags scroll at the edges, and the view
-turns the page to follow the playhead while playing. Later: clip fades, named regions for instrument tracks.
+turns the page to follow the playhead while playing. Clip fades: drag the dots on an audio clip's top
+corners (or the clip menu's Fades: 1 beat in/out, short 10 ms fades, remove), equal-power curves drawn
+on the clip, saved in the .ohm ("fin"/"fout"), played and exported; splitting leaves the cut without a
+fade and trims keep fades inside the clip. Later: named regions for instrument tracks, crossfades
+between overlapping clips.
 
 The browser prototype already demonstrates parts of phases 1 to 5 and is the reference for UI behaviour.

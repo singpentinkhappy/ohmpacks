@@ -25,7 +25,7 @@ The browser prototype saves the same JSON as `*.ohm.json`.
     {
       "id": "t2", "name": "Vocal take", "kind": "audio", "inst": "audio", "arm": true,
       "vol": 0.8, "pan": 0, "notes": [],
-      "clips": [ {"file": "audio/rec-1.wav", "t": 4, "len": 8, "off": 0.012, "gain": 1} ]
+      "clips": [ {"file": "audio/rec-1.wav", "t": 4, "len": 8, "off": 0.012, "gain": 1, "fin": 0.5, "fout": 1} ]
     }
   ]
 }
@@ -95,3 +95,5 @@ function `vN → vN+1`.
   "vlo", "vhi", "gain"}]}]`. `root` is a MIDI note number (fractional = cents), `lo`/`hi` the key range,
   `vlo`/`vhi` the velocity range (1 to 127). Zone files are WAVs inside the zip, under `samples/`.
   A track plays a sampler with `"inst": "sampler:s1"`.
+
+Audio clips may carry `fin` and `fout`: fade-in and fade-out lengths in beats (equal-power curves; left out when 0).

@@ -164,6 +164,8 @@ Json Project::toJsonValue() const
                 cj.set("len", c.length);
                 cj.set("off", c.offset);
                 cj.set("gain", c.gain);
+                if (c.fadeIn > 0.0) cj.set("fin", c.fadeIn);
+                if (c.fadeOut > 0.0) cj.set("fout", c.fadeOut);
                 if (!c.takes.empty()) {
                     Json takes = Json::array();
                     for (const auto& tk : c.takes) {
@@ -431,6 +433,9 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
             c.length = clampd(cj["len"].number(4.0), 1.0 / 64.0, 1e6);
             c.offset = clampd(cj["off"].number(), 0.0, 1e6);
             c.gain = clampd(cj["gain"].number(1.0), 0.0, 4.0);
+            c.fadeIn = clampd(cj["fin"].number(0.0), 0.0, 1e6);
+            c.fadeOut = clampd(cj["fout"].number(0.0), 0.0, 1e6);
+            c.clampFades();
             for (const auto& tj2 : cj["takes"].items()) {
                 Take tk;
                 tk.file = tj2["file"].string("");

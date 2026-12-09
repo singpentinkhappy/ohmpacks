@@ -44,6 +44,8 @@ struct SongClip {
     float gain;
     std::shared_ptr<const AudioData> data;
     double fadeIn = 0, fadeOut = 0; // beats, equal-power (comp crossfades)
+    // The whole clip's own fades (beats on the timeline; 0 = none).
+    double clipStart = 0, clipEnd = 0, clipFadeIn = 0, clipFadeOut = 0;
 };
 struct SongTrack {
     const Instrument* instrument = nullptr;
