@@ -9,7 +9,8 @@
 #include "Widgets.h"
 
 class TimelineView final : public juce::Component,
-                           private juce::ChangeListener {
+                           private juce::ChangeListener,
+                           private juce::ScrollBar::Listener {
 public:
     explicit TimelineView(Session& session);
     ~TimelineView() override;
@@ -26,7 +27,21 @@ public:
     bool handleKey(const juce::KeyPress& key);
     void showEditMenu(juce::Component* target); // the Edit button
 
-    static constexpr int kHeaderWidth = 236, kRulerHeight = 44, kBarRuler = 24, kLaneHeight = 58;
+    // Zoom (1 = the whole song fits) and the beat at the left edge of the lanes.
+    double zoomLevel() const { return zoom; }
+    void setZoom(double newZoom, double anchorBeat, float anchorX); // keeps anchorBeat under anchorX
+    void zoomBy(double factor, double anchorBeat, float anchorX);
+    void scrollTo(double beat);
+    void scrollBy(double beats);
+    double pixelsPerBeat() const;
+    double visibleBeats() const;
+    double beatAtX(float x) const;
+    float xAtBeat(double beat) const;
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseMagnify(const juce::MouseEvent&, float scale) override;
+
+    static constexpr int kHeaderWidth = 236, kRulerHeight = 44, kBarRuler = 24, kLaneHeight = 58, kScrollHeight = 16;
+    static constexpr double kMaxZoom = 64.0;
 
 private:
     class Header;
@@ -36,8 +51,11 @@ private:
     void newSampler();
     void sectionMenu(int section);
     void captureFile();
-    double beatAtX(float x) const;
-    float xAtBeat(double beat) const;
+    void scrollBarMoved(juce::ScrollBar*, double newRangeStart) override;
+    bool wheel(const juce::MouseEvent&, const juce::MouseWheelDetails&); // true = zoomed or scrolled sideways
+    double laneWidth() const;
+    void clampScroll();
+    void refreshView();
 
     Session& session;
     juce::TextButton addInstrument{"+ Instrument"}, addAudio{"+ Audio"};
@@ -47,4 +65,9 @@ private:
     double dragStartBeat = -1;
     bool draggingLoop = false;
     std::unique_ptr<juce::FileChooser> chooser;
+    juce::ScrollBar hScroll{false};
+    juce::Slider zoomSlider;
+    juce::Label zoomLabel;
+    double zoom = 1.0, leftBeat = 0.0;
+    int knownBars = 0;
 };

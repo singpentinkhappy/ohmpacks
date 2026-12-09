@@ -6,6 +6,7 @@
 #include "AssistantView.h"
 #include "LiveLoopsView.h"
 #include "TouchView.h"
+#include "TimelineView.h"
 #include "ComposeView.h"
 #include "EffectsView.h"
 #include "Mp3Encoder.h"
@@ -100,6 +101,24 @@ int runSelfTest()
             r->read(&buf, 0, buf.getNumSamples(), 0, true, true);
             const float peak = buf.getMagnitude(0, buf.getNumSamples());
             check(peak > 0.05f && peak < 1.0f, "WAV has sound and does not clip");
+        }
+
+        // Arrange view zoom: the whole song fits at 1; zoomed in, a beat stays under the mouse and scrolling stops at the end.
+        {
+            TimelineView view(b);
+            view.setSize(1236, 400);
+            const double fit = view.pixelsPerBeat();
+            check(std::fabs(view.visibleBeats() - b.project.lengthInBeats()) < 1e-6 && std::fabs(view.beatAtX(view.xAtBeat(5.0)) - 5.0) < 1e-6,
+                  "arrange zoom: the whole song fits");
+            const float x = view.xAtBeat(6.0);
+            view.setZoom(8.0, 6.0, x);
+            check(std::fabs(view.pixelsPerBeat() - fit * 8.0) < 1e-6 && std::fabs(view.xAtBeat(6.0) - x) < 0.01f,
+                  "arrange zoom: zoom in keeps the beat under the mouse");
+            view.scrollTo(1.0e6);
+            check(std::fabs(view.beatAtX(static_cast<float>(TimelineView::kHeaderWidth)) + view.visibleBeats() - b.project.lengthInBeats()) < 1e-6,
+                  "arrange zoom: scrolling stops at the end of the song");
+            view.setZoom(1000.0, 0.0, TimelineView::kHeaderWidth);
+            check(std::fabs(view.zoomLevel() - TimelineView::kMaxZoom) < 1e-9, "arrange zoom: limited");
         }
 
         // Arrange view region editing: copy and paste a bar, duplicate and split a clip, undo.

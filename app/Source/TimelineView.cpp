@@ -296,7 +296,7 @@ private:
 
 class TimelineView::Rows final : public juce::Component {
 public:
-    explicit Rows(Session& s) : session(s) {}
+    Rows(Session& s, TimelineView& v) : session(s), view(v) {}
 
     std::vector<std::unique_ptr<Header>> headers;
 
@@ -318,8 +318,17 @@ public:
             headers[i]->setBounds(0, static_cast<int>(i) * kLaneHeight, kHeaderWidth, kLaneHeight);
     }
 
-    float xAt(double beat) const { return kHeaderWidth + static_cast<float>(beat / session.project.lengthInBeats()) * static_cast<float>(getWidth() - kHeaderWidth); }
-    double beatAt(float x) const { return std::max(0.0, (x - kHeaderWidth) / std::max(1.0f, static_cast<float>(getWidth() - kHeaderWidth)) * session.project.lengthInBeats()); }
+    float xAt(double beat) const { return view.xAtBeat(beat); }
+    double beatAt(float x) const { return view.beatAtX(x); }
+
+    // Wheel: Cmd/Ctrl zooms around the mouse, Shift or a sideways swipe scrolls
+    // along the song, a plain wheel scrolls the tracks up and down.
+    void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
+    {
+        if (view.wheel(e, w)) return;
+        juce::Component::mouseWheelMove(e, w);
+    }
+    void mouseMagnify(const juce::MouseEvent& e, float scale) override { view.zoomBy(scale, view.beatAtX(static_cast<float>(e.x)), static_cast<float>(e.x)); }
 
     void paint(juce::Graphics& g) override
     {
@@ -327,11 +336,19 @@ public:
         const float right = static_cast<float>(getWidth());
         g.setColour(theme::bg);
         g.fillRect(kHeaderWidth, 0, getWidth() - kHeaderWidth, getHeight());
-        // Bar lines.
-        for (int bar = 0; bar <= p.bars; ++bar) {
+        g.reduceClipRegion(kHeaderWidth, 0, getWidth() - kHeaderWidth, getHeight()); // scrolled-off parts stay out of the header column
+        // Bar lines, and beat lines when zoomed in far enough to see them.
+        const double ppb = view.pixelsPerBeat();
+        const int firstBar = std::max(0, static_cast<int>(std::floor(view.leftBeat / 4.0)));
+        const int lastBar = std::min(p.bars, static_cast<int>(std::ceil(view.beatAtX(right) / 4.0)) + 1);
+        for (int bar = firstBar; bar <= lastBar; ++bar) {
             const float x = xAt(bar * 4.0);
             g.setColour(theme::line.withAlpha(bar % 4 == 0 ? 0.9f : 0.45f));
             g.drawVerticalLine(static_cast<int>(x), 0.0f, static_cast<float>(getHeight()));
+            if (ppb >= 18.0 && bar < p.bars) {
+                g.setColour(theme::line.withAlpha(0.2f));
+                for (int beat = 1; beat < 4; ++beat) g.drawVerticalLine(static_cast<int>(xAt(bar * 4.0 + beat)), 0.0f, static_cast<float>(getHeight()));
+            }
         }
         if (p.loop) {
             g.setColour(theme::brass.withAlpha(0.06f));
@@ -374,8 +391,8 @@ public:
                     if (peaks.empty() || it == session.pool.end() || !it->second) continue;
                     const double sr = it->second->sampleRate;
                     const float mid = box.getCentreY(), half = box.getHeight() * 0.45f;
-                    const int px0 = std::max(0, static_cast<int>(xAt(clip.start + std::max(0.0, part.from)) - x));
-                    const int px1 = std::min(static_cast<int>(w), static_cast<int>(xAt(clip.start + std::min(clip.length, part.to)) - x));
+                    const int px0 = std::max({0, static_cast<int>(xAt(clip.start + std::max(0.0, part.from)) - x), static_cast<int>(kHeaderWidth - x)});
+                    const int px1 = std::min({static_cast<int>(w), static_cast<int>(xAt(clip.start + std::min(clip.length, part.to)) - x), static_cast<int>(right - x)});
                     for (int px = px0; px < px1; ++px) {
                         const double sec = part.offsetSeconds + (px * secondsPerPixel - part.from * 60.0 / p.bpm);
                         const size_t bin = static_cast<size_t>(std::max(0.0, sec) * sr / 256.0);
@@ -503,6 +520,9 @@ public:
     void mouseDrag(const juce::MouseEvent& e) override
     {
         if (mode == Mode::None || (!dragged && e.getDistanceFromDragStart() < 4)) return;
+        // Near an edge the song scrolls along with the drag.
+        if (e.x > getWidth() - 16) view.scrollBy(view.visibleBeats() * 0.03);
+        else if (e.x < kHeaderWidth + 16 && e.x >= kHeaderWidth - 40) view.scrollBy(-view.visibleBeats() * 0.03);
         const double beat = beatAt(static_cast<float>(e.x));
         const int track = trackAtY(e.y);
         if (mode == Mode::Select) {
@@ -616,6 +636,7 @@ private:
     }
 
     Session& session;
+    TimelineView& view;
     Mode mode = Mode::None;
     bool dragged = false;
     int anchorTrack = 0, trimClip = -1;
@@ -628,7 +649,26 @@ private:
 
 TimelineView::TimelineView(Session& s) : session(s)
 {
-    rows = std::make_unique<Rows>(session);
+    rows = std::make_unique<Rows>(session, *this);
+    hScroll.setAutoHide(false);
+    hScroll.addListener(this);
+    addAndMakeVisible(hScroll);
+    zoomSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    zoomSlider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
+    zoomSlider.setRange(1.0, kMaxZoom, 0.0);
+    zoomSlider.setSkewFactorFromMidPoint(8.0);
+    zoomSlider.setDoubleClickReturnValue(true, 1.0);
+    zoomSlider.setWantsKeyboardFocus(false);
+    zoomSlider.setTooltip("Zoom the tracks in and out (Cmd/Ctrl + mouse wheel, pinch, or Cmd/Ctrl + and -). Double-click to see the whole song.");
+    zoomSlider.onValueChange = [this] {
+        const double centre = leftBeat + visibleBeats() / 2.0;
+        setZoom(zoomSlider.getValue(), centre, kHeaderWidth + static_cast<float>(laneWidth() / 2.0));
+    };
+    addAndMakeVisible(zoomSlider);
+    zoomLabel.setText("Zoom", juce::dontSendNotification);
+    zoomLabel.setFont(juce::FontOptions(11.0f));
+    zoomLabel.setColour(juce::Label::textColourId, theme::mute);
+    addAndMakeVisible(zoomLabel);
     viewport.setViewedComponent(rows.get(), false);
     viewport.setScrollBarsShown(true, false);
     viewport.setWantsKeyboardFocus(false);
@@ -655,6 +695,7 @@ void TimelineView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     if (rows->headers.size() != session.project.tracks.size()) rebuild();
     else { for (auto& h : rows->headers) h->refresh(); rows->repaint(); }
+    if (session.project.bars != knownBars) { knownBars = session.project.bars; clampScroll(); }
     repaint(0, 0, getWidth(), kRulerHeight);
 }
 
@@ -671,19 +712,98 @@ void TimelineView::resized()
     auto corner = ruler.removeFromLeft(kHeaderWidth).withTrimmedTop(kRulerHeight - 30).reduced(4, 2);
     addInstrument.setBounds(corner.removeFromLeft(corner.getWidth() / 2 + 14).reduced(1, 0));
     addAudio.setBounds(corner.reduced(1, 0));
+    auto bottom = r.removeFromBottom(kScrollHeight);
+    auto zoomArea = bottom.removeFromLeft(kHeaderWidth).reduced(6, 0);
+    zoomLabel.setBounds(zoomArea.removeFromLeft(40));
+    zoomSlider.setBounds(zoomArea);
+    hScroll.setBounds(bottom.reduced(0, 2));
     viewport.setBounds(r);
     rows->setSize(viewport.getMaximumVisibleWidth(), std::max(r.getHeight() - 2, static_cast<int>(rows->headers.size()) * kLaneHeight));
+    clampScroll();
     updatePlayhead();
+}
+
+// ---- zoom and scroll ----
+
+double TimelineView::laneWidth() const { return std::max(1.0, static_cast<double>(rows->getWidth() - kHeaderWidth)); }
+
+double TimelineView::pixelsPerBeat() const { return laneWidth() / std::max(1.0, session.project.lengthInBeats()) * zoom; }
+
+double TimelineView::visibleBeats() const { return laneWidth() / pixelsPerBeat(); }
+
+void TimelineView::clampScroll()
+{
+    const double len = session.project.lengthInBeats();
+    zoom = juce::jlimit(1.0, kMaxZoom, zoom);
+    leftBeat = juce::jlimit(0.0, std::max(0.0, len - visibleBeats()), leftBeat);
+    hScroll.setRangeLimits(0.0, len, juce::dontSendNotification);
+    hScroll.setCurrentRange(leftBeat, visibleBeats(), juce::dontSendNotification);
+    hScroll.setSingleStepSize(1.0);
+    zoomSlider.setValue(zoom, juce::dontSendNotification);
+}
+
+void TimelineView::setZoom(double newZoom, double anchorBeat, float anchorX)
+{
+    zoom = juce::jlimit(1.0, kMaxZoom, newZoom);
+    leftBeat = anchorBeat - (anchorX - kHeaderWidth) / pixelsPerBeat();
+    clampScroll();
+    refreshView();
+}
+
+void TimelineView::zoomBy(double factor, double anchorBeat, float anchorX) { setZoom(zoom * factor, anchorBeat, anchorX); }
+
+void TimelineView::scrollTo(double beat)
+{
+    const double before = leftBeat;
+    leftBeat = beat;
+    clampScroll();
+    if (std::fabs(before - leftBeat) > 1e-9) refreshView();
+}
+
+void TimelineView::scrollBy(double beats) { scrollTo(leftBeat + beats); }
+
+void TimelineView::refreshView()
+{
+    rows->repaint();
+    repaint(0, 0, getWidth(), kRulerHeight);
+    updatePlayhead();
+}
+
+void TimelineView::scrollBarMoved(juce::ScrollBar*, double newRangeStart) { scrollTo(newRangeStart); }
+
+bool TimelineView::wheel(const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    if (e.mods.isCommandDown() || e.mods.isCtrlDown()) {
+        const float delta = std::fabs(w.deltaY) > std::fabs(w.deltaX) ? w.deltaY : w.deltaX;
+        if (std::fabs(delta) < 1e-6f) return true;
+        const float x = static_cast<float>(e.getEventRelativeTo(this).x);
+        zoomBy(std::pow(2.0, static_cast<double>(delta) * 2.0), beatAtX(x), x);
+        return true;
+    }
+    const float sideways = e.mods.isShiftDown() ? (std::fabs(w.deltaX) > 0 ? w.deltaX : w.deltaY) : w.deltaX;
+    if (std::fabs(sideways) < 1e-6f || zoom <= 1.0 + 1e-9) return std::fabs(w.deltaX) > std::fabs(w.deltaY);
+    scrollBy(-static_cast<double>(sideways) * visibleBeats() * 0.5);
+    return true;
+}
+
+void TimelineView::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    if (!wheel(e, w)) juce::Component::mouseWheelMove(e, w);
+}
+
+void TimelineView::mouseMagnify(const juce::MouseEvent& e, float scale)
+{
+    zoomBy(scale, beatAtX(static_cast<float>(e.x)), static_cast<float>(e.x));
 }
 
 double TimelineView::beatAtX(float x) const
 {
-    return std::max(0.0, (x - kHeaderWidth) / std::max(1.0f, static_cast<float>(rows->getWidth() - kHeaderWidth)) * session.project.lengthInBeats());
+    return std::max(0.0, leftBeat + (x - kHeaderWidth) / pixelsPerBeat());
 }
 
 float TimelineView::xAtBeat(double beat) const
 {
-    return kHeaderWidth + static_cast<float>(beat / session.project.lengthInBeats()) * static_cast<float>(rows->getWidth() - kHeaderWidth);
+    return kHeaderWidth + static_cast<float>((beat - leftBeat) * pixelsPerBeat());
 }
 
 void TimelineView::paint(juce::Graphics& g)
@@ -693,13 +813,20 @@ void TimelineView::paint(juce::Graphics& g)
     juce::Rectangle<float> ruler(kHeaderWidth, 0, static_cast<float>(getWidth() - kHeaderWidth), kRulerHeight);
     g.setColour(theme::panel);
     g.fillRect(ruler);
+    juce::Graphics::ScopedSaveState clipToRuler(g);
+    g.reduceClipRegion(ruler.toNearestInt());
     if (p.loop) {
         g.setColour(theme::brass.withAlpha(0.35f));
         g.fillRect(juce::Rectangle<float>(xAtBeat(p.loopStart), 3, xAtBeat(p.loopEnd) - xAtBeat(p.loopStart), kBarRuler - 6));
     }
     g.setFont(juce::FontOptions(11.0f));
-    const int every = p.bars > 64 ? 8 : (p.bars > 24 ? 4 : (p.bars > 12 ? 2 : 1));
-    for (int bar = 0; bar < p.bars; ++bar) {
+    // Bar numbers as far apart as the zoom allows; beat ticks (and 1.2, 1.3...) when zoomed in.
+    const double ppb = pixelsPerBeat();
+    int every = 1;
+    while (every < 64 && every * 4.0 * ppb < 34.0) every *= 2;
+    const int firstBar = std::max(0, static_cast<int>(std::floor(leftBeat / 4.0)));
+    const int lastBar = std::min(p.bars - 1, static_cast<int>(std::ceil(beatAtX(static_cast<float>(getWidth())) / 4.0)));
+    for (int bar = firstBar; bar <= lastBar; ++bar) {
         const float x = xAtBeat(bar * 4.0);
         g.setColour(theme::line);
         g.drawVerticalLine(static_cast<int>(x), bar % every == 0 ? 10.0f : 18.0f, static_cast<float>(kBarRuler));
@@ -707,6 +834,16 @@ void TimelineView::paint(juce::Graphics& g)
             g.setColour(theme::mute);
             g.drawText(juce::String(bar + 1), static_cast<int>(x) + 3, 2, 30, 14, juce::Justification::centredLeft);
         }
+        if (ppb >= 18.0)
+            for (int beat = 1; beat < 4; ++beat) {
+                const float bx = xAtBeat(bar * 4.0 + beat);
+                g.setColour(theme::line.withAlpha(0.6f));
+                g.drawVerticalLine(static_cast<int>(bx), 19.0f, static_cast<float>(kBarRuler));
+                if (ppb >= 48.0) {
+                    g.setColour(theme::mute.withAlpha(0.6f));
+                    g.drawText(juce::String(bar + 1) + "." + juce::String(beat + 1), static_cast<int>(bx) + 3, 4, 34, 12, juce::Justification::centredLeft);
+                }
+            }
     }
     // The arrangement strip: the song's sections.
     const float y0 = kBarRuler + 2, h = kRulerHeight - kBarRuler - 5;
@@ -812,8 +949,14 @@ void TimelineView::mouseUp(const juce::MouseEvent&)
 
 void TimelineView::updatePlayhead()
 {
-    const float x = xAtBeat(session.engine.position());
-    playhead.setBounds(static_cast<int>(x), 0, 2, getHeight());
+    const double pos = session.engine.position();
+    // While playing, the view turns the page when the playhead runs off it.
+    if (session.engine.isPlaying() && zoom > 1.0 + 1e-9 && !hScroll.isMouseButtonDown()
+        && (pos > leftBeat + visibleBeats() || pos < leftBeat))
+        scrollTo(pos - visibleBeats() * 0.05);
+    const float x = xAtBeat(pos);
+    playhead.setVisible(x >= kHeaderWidth - 1 && x <= getWidth());
+    playhead.setBounds(static_cast<int>(x), 0, 2, getHeight() - kScrollHeight);
     for (auto& h : rows->headers) h->updateMeter();
 }
 
@@ -850,9 +993,16 @@ void TimelineView::showEditMenu(juce::Component* target) { editMenu(session, tar
 
 bool TimelineView::handleKey(const juce::KeyPress& key)
 {
-    if (!session.arrangeFocused && !session.hasRegion) return false;
     const auto mods = key.getModifiers();
     const int code = key.getKeyCode();
+    if (mods.isCommandDown() && !mods.isAltDown()) { // zoom: Cmd/Ctrl + and -, Cmd/Ctrl 0 shows the whole song
+        const float mid = kHeaderWidth + static_cast<float>(laneWidth() / 2.0);
+        const double centre = leftBeat + visibleBeats() / 2.0;
+        if (code == '=' || code == '+') { zoomBy(1.5, centre, mid); return true; }
+        if (code == '-' || code == '_') { zoomBy(1.0 / 1.5, centre, mid); return true; }
+        if (code == '0') { setZoom(1.0, 0.0, kHeaderWidth); return true; }
+    }
+    if (!session.arrangeFocused && !session.hasRegion) return false;
     const bool sel = session.hasRegion;
     if (!mods.isCommandDown()) {
         if (sel && (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey)) { session.deleteRegion(); return true; }
