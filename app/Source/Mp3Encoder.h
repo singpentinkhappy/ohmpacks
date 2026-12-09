@@ -1,6 +1,7 @@
 #pragma once
 // MP3 export through LAME (libmp3lame, LGPL). LAME is a separate shared library
-// that ships next to the app (libmp3lame.dll / .dylib / .so) and is loaded on
+// that ships next to the app (libmp3lame.dll / .dylib / .so, mp3lame.framework on
+// iPhone and iPad, lib/<abi>/libmp3lame.so in the Android APK) and is loaded on
 // first use, so anyone can swap in their own build of it. Without the library the
 // MP3 choice is simply not offered.
 
