@@ -340,17 +340,68 @@ public:
         };
         vibrato.setWantsKeyboardFocus(false);
         addAndMakeVisible(vibrato);
+
+        // Second row: timing mode and the voice of the whole clip.
+        timing.setClickingTogglesState(true);
+        timing.setColour(juce::TextButton::buttonOnColourId, theme::brass.withAlpha(0.6f));
+        button(timing, "Timing mode: drag a note sideways to move it in time, drag its right edge to make it longer or shorter",
+               [this] { updateStatus(); repaint(); });
+        for (const auto& v : ohm::voicePresets()) voice.addItem(juce::String("Voice: ") + v.name, voice.getNumItems() + 1);
+        voice.setTooltip("Gender and character presets: they move the formants (the colour of the vowels) and the pitch together");
+        voice.setWantsKeyboardFocus(false);
+        voice.onChange = [this] {
+            const int i = voice.getSelectedItemIndex();
+            if (i < 0 || i >= static_cast<int>(ohm::voicePresets().size())) return;
+            pe.voice = ohm::voicePresets()[static_cast<size_t>(i)].voice;
+            showVoice();
+            changed();
+        };
+        addAndMakeVisible(voice);
+        auto slider = [this](juce::Slider& sl, juce::Label& lab, const char* name, double range, const char* tip) {
+            sl.setSliderStyle(juce::Slider::LinearHorizontal);
+            sl.setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 20);
+            sl.setRange(-range, range, 0.5);
+            sl.setDoubleClickReturnValue(true, 0.0);
+            sl.setTextValueSuffix(" st");
+            sl.setTooltip(tip);
+            sl.setWantsKeyboardFocus(false);
+            sl.onValueChange = [this] {
+                pe.voice.formantSemitones = formant.getValue();
+                pe.voice.pitchCents = voicePitch.getValue() * 100.0;
+                showVoice();
+                changed();
+            };
+            lab.setText(name, juce::dontSendNotification);
+            lab.setFont(juce::FontOptions(12.0f));
+            lab.setColour(juce::Label::textColourId, theme::mute);
+            addAndMakeVisible(sl);
+            addAndMakeVisible(lab);
+        };
+        slider(formant, formantLabel, "Formant", 12.0, "Formants in semitones: negative = bigger, darker voice; positive = smaller, brighter. The notes stay where they are.");
+        slider(voicePitch, pitchLabel, "Voice pitch", 12.0, "Moves every note of the clip together, in semitones");
+        showVoice();
         status.setColour(juce::Label::textColourId, theme::mute);
         status.setFont(juce::FontOptions(12.0f));
         addAndMakeVisible(status);
         setWantsKeyboardFocus(true);
         updateStatus();
-        setSize(1040, 560);
+        setSize(1040, 590);
     }
 
     void resized() override
     {
-        auto top = getLocalBounds().removeFromTop(40).reduced(8, 6);
+        auto rows = getLocalBounds().removeFromTop(76);
+        auto top = rows.removeFromTop(38).reduced(8, 6);
+        auto second = rows.reduced(8, 4);
+        timing.setBounds(second.removeFromLeft(90));
+        second.removeFromLeft(10);
+        voice.setBounds(second.removeFromLeft(220));
+        second.removeFromLeft(12);
+        formantLabel.setBounds(second.removeFromLeft(56));
+        formant.setBounds(second.removeFromLeft(230));
+        second.removeFromLeft(12);
+        pitchLabel.setBounds(second.removeFromLeft(72));
+        voicePitch.setBounds(second.removeFromLeft(230));
         for (auto* b : {&snap, &flatten}) { b->setBounds(top.removeFromLeft(118)); top.removeFromLeft(6); }
         vibrato.setBounds(top.removeFromLeft(150));
         top.removeFromLeft(6);
@@ -401,6 +452,10 @@ public:
             g.fillRoundedRectangle(r, 5);
             g.setColour(col.withAlpha(0.9f));
             g.drawRoundedRectangle(r, 5, e.flatten > 0.5 ? 2.0f : 1.0f);
+            if (timing.getToggleState()) { // the stretch handle
+                g.setColour(col.withAlpha(0.9f));
+                g.fillRect(juce::Rectangle<float>(r.getRight() - 3, r.getY() + 2, 2, r.getHeight() - 4));
+            }
         }
         // Pitch: as sung (faint) and as edited.
         auto curve = [&](bool edited, juce::Colour col, float thickness) {
@@ -410,8 +465,8 @@ public:
                 const double t = static_cast<double>(f) * pe.pitch.hopSeconds;
                 if (t < pe.offset || t > pe.offset + pe.seconds || pe.pitch.hz[f] <= 0) { open = false; continue; }
                 double c = 1200.0 * std::log2(pe.pitch.hz[f] / 440.0);
-                if (edited && f < curves.ratios.size()) c += 1200.0 * std::log2(curves.ratios[f]);
-                const juce::Point<float> pt(xAt(t), yAt(c));
+                if (edited && f < curves.ratios.size()) c += 1200.0 * std::log2(curves.ratios[f]) + pe.voice.pitchCents;
+                const juce::Point<float> pt(xAt(edited ? warp.toOutput(t) : t), yAt(c));
                 if (open) path.lineTo(pt); else path.startNewSubPath(pt);
                 open = true;
             }
@@ -434,7 +489,11 @@ public:
         else if (!selected.count(hit)) selected = {hit};
         dragNote = hit;
         dragStart.clear();
-        for (int i : selected) dragStart[i] = pe.edits[static_cast<size_t>(i)].shiftCents;
+        dragStretch = timing.getToggleState() && e.position.x > blob(hit).getRight() - 8 && selected.size() == 1;
+        for (int i : selected) {
+            const auto& ed = pe.edits[static_cast<size_t>(i)];
+            dragStart[i] = !timing.getToggleState() ? ed.shiftCents : dragStretch ? ed.stretchSeconds : ed.moveSeconds;
+        }
         updateStatus();
         repaint();
     }
@@ -442,6 +501,23 @@ public:
     {
         if (dragNote < 0 || !selected.count(dragNote)) return;
         dragging = true;
+        if (timing.getToggleState()) {
+            const auto a = plotArea();
+            double secs = e.getDistanceFromDragStartX() / std::max(1.0f, a.getWidth()) * pe.seconds;
+            if (!e.mods.isAltDown()) secs = std::round(secs / 0.01) * 0.01; // 10 ms steps (Alt = free)
+            for (int i : selected) {
+                auto& ed = pe.edits[static_cast<size_t>(i)];
+                if (dragStretch) {
+                    const auto& n = pe.notes[static_cast<size_t>(i)];
+                    const double len = static_cast<double>(n.end - n.begin) * pe.pitch.hopSeconds;
+                    ed.stretchSeconds = std::max(0.03 - len, dragStart[i] + secs);
+                } else {
+                    ed.moveSeconds = std::clamp(dragStart[i] + secs, -10.0, 10.0);
+                }
+            }
+            changed();
+            return;
+        }
         const double cents = -e.getDistanceFromDragStartY() / pxPerCent();
         // Snap by the grabbed note: the others move by the same amount.
         double moved = dragStart[dragNote] + cents;
@@ -468,6 +544,13 @@ public:
             return true;
         }
         const bool up = k.getKeyCode() == juce::KeyPress::upKey, down = k.getKeyCode() == juce::KeyPress::downKey;
+        const bool left = k.getKeyCode() == juce::KeyPress::leftKey, right = k.getKeyCode() == juce::KeyPress::rightKey;
+        if ((left || right) && !selected.empty()) { // 10 ms, or 1 ms with Alt
+            const double d = (k.getModifiers().isAltDown() ? 0.001 : 0.01) * (right ? 1 : -1);
+            for (int i : selected) pe.edits[static_cast<size_t>(i)].moveSeconds += d;
+            changed();
+            return true;
+        }
         if ((up || down) && !selected.empty()) {
             for (int i : selected) { // one scale step (or 10 cents with Alt)
                 auto& ed = pe.edits[static_cast<size_t>(i)];
@@ -494,7 +577,7 @@ public:
     }
 
 private:
-    juce::Rectangle<float> plotArea() const { return getLocalBounds().withTrimmedTop(44).withTrimmedBottom(26).reduced(8, 0).toFloat(); }
+    juce::Rectangle<float> plotArea() const { return getLocalBounds().withTrimmedTop(80).withTrimmedBottom(26).reduced(8, 0).toFloat(); }
     double pxPerCent() const { return plotArea().getHeight() / std::max(1.0, hi - lo); }
     float yAt(double cents) const { const auto a = plotArea(); return a.getBottom() - static_cast<float>((cents - lo) * pxPerCent()); }
     float xAt(double seconds) const
@@ -506,9 +589,10 @@ private:
     {
         const auto& n = pe.notes[static_cast<size_t>(i)];
         const auto& e = pe.edits[static_cast<size_t>(i)];
-        const float x0 = xAt(static_cast<double>(n.begin) * pe.pitch.hopSeconds), x1 = xAt(static_cast<double>(n.end) * pe.pitch.hopSeconds);
+        const float x0 = xAt(warp.toOutput(static_cast<double>(n.begin) * pe.pitch.hopSeconds));
+        const float x1 = xAt(warp.toOutput(static_cast<double>(n.end) * pe.pitch.hopSeconds));
         const float h = std::clamp(12.0f + static_cast<float>(e.gainDb) * 0.8f, 4.0f, 24.0f);
-        return {x0, yAt(n.cents + e.shiftCents) - h / 2, std::max(3.0f, x1 - x0), h};
+        return {x0, yAt(n.cents + e.shiftCents + pe.voice.pitchCents) - h / 2, std::max(3.0f, x1 - x0), h};
     }
     int noteAt(juce::Point<float> p) const
     {
@@ -546,7 +630,23 @@ private:
         }
         changed();
     }
-    void recompute() { curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits); }
+    void recompute()
+    {
+        curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits);
+        warp = ohm::timeWarpFromEdits(pe.pitch, pe.notes, pe.edits, static_cast<double>(pe.audio->frames()) / pe.audio->sampleRate);
+    }
+    void showVoice()
+    {
+        formant.setValue(pe.voice.formantSemitones, juce::dontSendNotification);
+        voicePitch.setValue(pe.voice.pitchCents / 100.0, juce::dontSendNotification);
+        int match = -1;
+        const auto& presets = ohm::voicePresets();
+        for (size_t i = 0; i < presets.size(); ++i)
+            if (std::fabs(presets[i].voice.formantSemitones - pe.voice.formantSemitones) < 0.01 && std::fabs(presets[i].voice.pitchCents - pe.voice.pitchCents) < 1.0)
+                match = static_cast<int>(i);
+        if (match >= 0) voice.setSelectedItemIndex(match, juce::dontSendNotification);
+        else voice.setText("Voice: Custom", juce::dontSendNotification);
+    }
     void changed()
     {
         recompute();
@@ -568,8 +668,13 @@ private:
             if (e.flatten > 0.5) s << theme::dot << "drift flattened";
             if (std::fabs(e.vibrato - 1.0) > 0.01) s << theme::dot << "vibrato x" << juce::String(e.vibrato, 1);
             if (std::fabs(e.gainDb) > 0.01) s << theme::dot << (e.gainDb > 0 ? "+" : "") << juce::String(juce::roundToInt(e.gainDb)) << " dB";
+            if (std::fabs(e.moveSeconds) > 0.0005) s << theme::dot << juce::String(juce::roundToInt(e.moveSeconds * 1000)) << " ms " << (e.moveSeconds > 0 ? "later" : "earlier");
+            if (std::fabs(e.stretchSeconds) > 0.0005) s << theme::dot << juce::String(juce::roundToInt(std::abs(e.stretchSeconds) * 1000)) << " ms " << (e.stretchSeconds > 0 ? "longer" : "shorter");
         } else if (selected.size() > 1) {
             s << static_cast<int>(selected.size()) << " notes selected. Drag to move them together; the buttons change all of them.";
+        } else if (timing.getToggleState()) {
+            s << "Timing: drag a note sideways to move it (10 ms steps, Alt = free), drag its right edge to make it longer or shorter, "
+              << "Left/Right = 10 ms. The gaps between the notes give or take the time.";
         } else {
             s << static_cast<int>(pe.notes.size()) << " notes. Drag a note to move it (snaps to the scale, Alt = free), double-click to flatten its drift, "
               << "Up/Down = one scale step. The buttons work on the selected notes, or on all when none is selected.";
@@ -582,13 +687,18 @@ private:
     int clipIndex;
     Session::PitchEdit pe;
     ohm::NoteEditCurves curves;
+    ohm::TimeWarp warp;
     std::vector<double> steps;
     std::vector<std::pair<double, juce::String>> labels;
     double rootCents = 0, lo = -1200, hi = 1200;
     std::set<int> selected;
     std::map<int, double> dragStart;
     int dragNote = -1;
-    bool dragging = false;
+    bool dragging = false, dragStretch = false;
+    juce::TextButton timing{"Timing"};
+    juce::ComboBox voice;
+    juce::Slider formant, voicePitch;
+    juce::Label formantLabel, pitchLabel;
     juce::TextButton snap{"Snap to Scale"}, flatten{"Flatten Drift"}, quieter{"-3 dB"}, louder{"+3 dB"}, reset{"Reset"}, apply{"Apply"};
     juce::ComboBox vibrato;
     juce::Label status;

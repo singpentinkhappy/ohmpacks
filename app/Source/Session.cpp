@@ -1228,6 +1228,7 @@ void useAudio(ohm::AudioClip& c, const std::string& file, double offset)
     c.comp.clear();
     c.unedited.clear();
     c.noteEdits.clear();
+    c.voice = {};
 }
 } // namespace
 
@@ -1488,8 +1489,23 @@ bool Session::beginPitchEdit(int track, int clip, PitchEdit& out, juce::String& 
     out.pitch = ohm::trackPitch(*out.audio);
     out.notes = ohm::detectNotes(out.pitch);
     out.edits = ohm::matchNoteEdits(out.pitch, out.notes, c.unedited.empty() ? std::vector<ohm::NoteEdit>{} : c.noteEdits);
+    out.voice = c.unedited.empty() ? ohm::VoiceCharacter {} : c.voice;
     if (out.notes.empty()) { error = "No sung notes were found in this clip."; return false; }
     return true;
+}
+
+ohm::AudioData Session::renderPitchEdit(const PitchEdit& pe)
+{
+    if (!pe.audio) return {};
+    const auto curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits);
+    auto ratios = curves.ratios;
+    const float voiceRatio = static_cast<float>(std::exp2(pe.voice.pitchCents / 1200.0));
+    for (auto& r : ratios) r *= voiceRatio;
+    // Levels first, on the recording's own timeline; then pitch, formants and timing in one pass.
+    ohm::AudioData leveled = *pe.audio;
+    ohm::applyFrameGains(leveled, pe.pitch, curves.gains);
+    const auto warp = ohm::timeWarpFromEdits(pe.pitch, pe.notes, pe.edits, static_cast<double>(pe.audio->frames()) / pe.audio->sampleRate);
+    return ohm::transformVoice(leveled, pe.pitch, ratios, pe.voice.formantSemitones, warp);
 }
 
 bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::String& error)
@@ -1499,10 +1515,9 @@ bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::Str
     std::vector<ohm::NoteEdit> kept;
     for (const auto& e : pe.edits) if (!e.isNeutral()) kept.push_back(e);
     std::string name = pe.source;
-    if (!kept.empty()) {
-        const auto curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits);
-        auto out = std::make_shared<ohm::AudioData>(ohm::shiftPitch(*pe.audio, pe.pitch, curves.ratios));
-        ohm::applyFrameGains(*out, pe.pitch, curves.gains);
+    const bool changed = !kept.empty() || !pe.voice.isNeutral();
+    if (changed) {
+        auto out = std::make_shared<ohm::AudioData>(renderPitchEdit(pe));
         if (out->frames() == 0) { error = "The pitch editor could not render this clip."; return false; }
         name = freshPoolName(pool, pe.source, "notes");
         pool[name] = out;
@@ -1510,7 +1525,7 @@ bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::Str
     edit([&](ohm::Project& p) {
         auto& c = p.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)];
         useAudio(c, name, pe.offset);
-        if (!kept.empty()) { c.unedited = pe.source; c.noteEdits = kept; }
+        if (changed) { c.unedited = pe.source; c.noteEdits = kept; c.voice = pe.voice; }
     });
     return true;
 }

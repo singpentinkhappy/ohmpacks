@@ -85,7 +85,10 @@ public:
         ohm::PitchTrack pitch;
         std::vector<ohm::VocalNote> notes;
         std::vector<ohm::NoteEdit> edits;           // one per note
+        ohm::VoiceCharacter voice;                  // formants and pitch of the whole clip
     };
+    // The edited audio (the whole source; the clip shows `offset..offset+seconds` of it).
+    static ohm::AudioData renderPitchEdit(const PitchEdit& edit);
     bool beginPitchEdit(int track, int clip, PitchEdit& out, juce::String& error);
     bool applyPitchEdit(int track, int clip, const PitchEdit& edit, juce::String& error);
     // Lyrics split into syllables and placed on the track's notes in time order (one undo step).

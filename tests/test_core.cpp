@@ -740,6 +740,132 @@ static void testPitchEditor()
     CHECK(near(rmsOf(out, 1.15, 1.55) / rmsOf(audio, 1.15, 1.55), 0.5, 0.05));
 }
 
+// Where the spectrum's weight sits: mean harmonic number of the first 24 harmonics of `hz`.
+static double harmonicCentroid(const ohm::AudioData& a, double from, double to, double hz)
+{
+    const size_t i0 = static_cast<size_t>(from * a.sampleRate), i1 = std::min(a.frames(), static_cast<size_t>(to * a.sampleRate));
+    double num = 0, den = 0;
+    for (int k = 1; k <= 24; ++k) {
+        const double w = 6.283185307179586 * k * hz / a.sampleRate;
+        double re = 0, im = 0;
+        for (size_t i = i0; i < i1; ++i) {
+            re += a.left[i] * std::cos(w * static_cast<double>(i));
+            im += a.left[i] * std::sin(w * static_cast<double>(i));
+        }
+        const double e = re * re + im * im;
+        num += k * e;
+        den += e;
+    }
+    return den > 0 ? num / den : 0.0;
+}
+
+static double firstVoiced(const ohm::PitchTrack& tr, double from)
+{
+    for (double t = from; t < static_cast<double>(tr.hz.size()) * tr.hopSeconds; t += tr.hopSeconds)
+        if (tr.hz[tr.frameAt(t)] > 0) return t;
+    return 1e9;
+}
+static double lastVoiced(const ohm::PitchTrack& tr, double before)
+{
+    for (double t = before; t > 0; t -= tr.hopSeconds)
+        if (tr.hz[tr.frameAt(t)] > 0) return t;
+    return -1e9;
+}
+
+static void testVoiceTimingFormant()
+{
+    const double a3 = 220.0, e4 = 329.63;
+    const auto audio = voiceTone(2.0, [=](double t) { return t > 0.3 && t < 0.9 ? a3 : (t > 1.2 && t < 1.7 ? e4 : 0.0); });
+    const auto tr = ohm::trackPitch(audio);
+    const auto notes = ohm::detectNotes(tr);
+    CHECK(notes.size() == 2);
+    if (notes.size() != 2) return;
+    const std::vector<float> ones(tr.hz.size(), 1.0f);
+
+    // Warp maths.
+    ohm::TimeWarp w;
+    CHECK(w.isIdentity() && near(w.toInput(1.3), 1.3, 1e-12));
+    w.points = {{0.0, 0.0}, {1.0, 0.5}, {2.0, 2.0}};
+    CHECK(!w.isIdentity() && near(w.toInput(0.5), 0.25, 1e-12) && near(w.toInput(1.5), 1.25, 1e-12));
+    CHECK(near(w.toOutput(1.25), 1.5, 1e-12) && near(w.toOutput(0.25), 0.5, 1e-12));
+
+    std::vector<ohm::NoteEdit> edits(2);
+    CHECK(ohm::timeWarpFromEdits(tr, notes, edits, 2.0).points.empty()); // nothing to do
+    // Note 2 starts 150 ms early.
+    edits[1].moveSeconds = -0.15;
+    CHECK(!edits[1].isNeutral() && edits[1].isPitchNeutral());
+    auto warp = ohm::timeWarpFromEdits(tr, notes, edits, 2.0);
+    CHECK(warp.points.size() >= 4 && near(warp.points.back().first, 2.0, 1e-9) && near(warp.points.back().second, 2.0, 1e-9));
+    CHECK(near(warp.toOutput(0.6), 0.6, 1e-6));                            // note 1 stays
+    CHECK(near(warp.toOutput(1.25), 1.10, 0.01));                          // note 2 moved
+    {
+        const auto out = ohm::transformVoice(audio, tr, ones, 0.0, warp);
+        CHECK(out.frames() == audio.frames());
+        const auto t2 = ohm::trackPitch(out);
+        CHECK(near(firstVoiced(t2, 1.0), 1.05, 0.03));
+        CHECK(near(lastVoiced(t2, 1.95), 1.55, 0.03));
+        CHECK(near(centsAt(t2, 1.15, 1.45), centsAt(tr, 1.3, 1.6), 6.0)); // same pitch
+        CHECK(near(centsAt(t2, 0.4, 0.8), centsAt(tr, 0.4, 0.8), 6.0));
+    }
+    // Note 1 held 200 ms longer: the gap before note 2 shrinks.
+    edits[1] = {};
+    edits[0].stretchSeconds = 0.2;
+    warp = ohm::timeWarpFromEdits(tr, notes, edits, 2.0);
+    {
+        const auto out = ohm::transformVoice(audio, tr, ones, 0.0, warp);
+        const auto t2 = ohm::trackPitch(out);
+        CHECK(near(lastVoiced(t2, 1.15), 1.1, 0.03));
+        CHECK(near(firstVoiced(t2, 1.15), 1.2, 0.03));
+        CHECK(near(centsAt(t2, 0.9, 1.05), centsAt(tr, 0.4, 0.8), 6.0));
+    }
+    // Too far: note 1 moved 2 s later stops at note 2.
+    edits[0] = {};
+    edits[0].moveSeconds = 2.0;
+    warp = ohm::timeWarpFromEdits(tr, notes, edits, 2.0);
+    for (size_t i = 1; i < warp.points.size(); ++i)
+        CHECK(warp.points[i].first >= warp.points[i - 1].first && warp.points[i].second > warp.points[i - 1].second);
+    CHECK(warp.toOutput(0.9) <= warp.toOutput(1.2) + 1e-9);
+
+    // Formants: up = brighter, down = darker; the pitch stays.
+    const double c0 = harmonicCentroid(audio, 0.4, 0.8, a3);
+    const auto up = ohm::transformVoice(audio, tr, ones, 5.0, {});
+    const auto down = ohm::transformVoice(audio, tr, ones, -5.0, {});
+    CHECK(up.frames() == audio.frames() && down.frames() == audio.frames());
+    CHECK(harmonicCentroid(up, 0.4, 0.8, a3) > c0 * 1.15);
+    CHECK(harmonicCentroid(down, 0.4, 0.8, a3) < c0 * 0.9);
+    CHECK(near(centsAt(ohm::trackPitch(up), 0.4, 0.8), centsAt(tr, 0.4, 0.8), 8.0));
+    CHECK(near(centsAt(ohm::trackPitch(down), 0.4, 0.8), centsAt(tr, 0.4, 0.8), 8.0));
+    CHECK(near(rmsOf(up, 0.4, 0.8) / rmsOf(audio, 0.4, 0.8), 1.0, 0.35));
+    // Nothing asked = shiftPitch.
+    const auto same = ohm::transformVoice(audio, tr, ones, 0.0, {});
+    CHECK(same.left == ohm::shiftPitch(audio, tr, ones).left);
+
+    CHECK(ohm::voicePresets().size() >= 5 && ohm::voicePresets()[0].voice.isNeutral());
+
+    // Saved with the clip.
+    ohm::Project p;
+    ohm::Track t;
+    t.kind = ohm::Track::Kind::Audio; t.id = "t1"; t.name = "Vocal"; t.instrument = "audio";
+    ohm::AudioClip c;
+    c.file = "audio/v2.wav"; c.length = 4; c.unedited = "audio/v1.wav";
+    ohm::NoteEdit e;
+    e.at = 1.3; e.moveSeconds = -0.15; e.stretchSeconds = 0.05;
+    c.noteEdits.push_back(e);
+    c.voice.formantSemitones = 3.5; c.voice.pitchCents = 900;
+    t.clips.push_back(c);
+    p.tracks.push_back(t);
+    ohm::Project q;
+    std::string err;
+    CHECK(ohm::Project::fromJson(p.toJson(), q, &err));
+    if (q.tracks.size() == 1 && q.tracks[0].clips.size() == 1 && q.tracks[0].clips[0].noteEdits.size() == 1) {
+        const auto& qc = q.tracks[0].clips[0];
+        CHECK(near(qc.noteEdits[0].moveSeconds, -0.15, 1e-9) && near(qc.noteEdits[0].stretchSeconds, 0.05, 1e-9));
+        CHECK(near(qc.voice.formantSemitones, 3.5, 1e-9) && near(qc.voice.pitchCents, 900, 1e-9));
+    } else {
+        CHECK(false);
+    }
+}
+
 static uint32_t noiseState = 12345u;
 static float whiteNoise()
 {
@@ -2522,6 +2648,7 @@ int main()
     testSinging();
     testTakes();
     testPitchEditor();
+    testVoiceTimingFormant();
     testCleanup();
     testEffects();
     testMixing();

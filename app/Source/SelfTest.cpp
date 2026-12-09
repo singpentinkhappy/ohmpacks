@@ -388,10 +388,22 @@ int runSelfTest()
         Session::PitchEdit again;
         check(s.beginPitchEdit(track, 0, again, why) && again.source == before && std::fabs(again.edits[0].shiftCents - 200.0) < 1e-9,
               "reopening the pitch editor starts from the unedited take with the edits");
+        // Timing and voice: note 2 a little earlier, the male preset on the whole clip.
+        again.edits[1].moveSeconds = -0.05;
+        again.voice = ohm::voicePresets()[1].voice;
+        check(s.applyPitchEdit(track, 0, again, why) && clip0().unedited == before && std::fabs(clip0().voice.formantSemitones - again.voice.formantSemitones) < 1e-9
+                  && s.pool.count(clip0().file) == 1 && s.pool[clip0().file]->frames() == s.pool[before]->frames(),
+              ("timing and formant edits render at the same length " + why).toRawUTF8());
+        {
+            Session::PitchEdit third;
+            check(s.beginPitchEdit(track, 0, third, why) && std::fabs(third.voice.pitchCents - again.voice.pitchCents) < 1e-9
+                      && std::fabs(third.edits[1].moveSeconds + 0.05) < 1e-9,
+                  "reopening keeps the voice and the timing edits");
+        }
         const juce::File f = dir.getChildFile("takes.ohm");
         auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
         Session& r = *rOwned;
-        s.undo(); s.undo(); s.undo(); // back to the comp with its takes
+        s.undo(); s.undo(); s.undo(); s.undo(); // back to the comp with its takes
         check(s.project.tracks[static_cast<size_t>(track)].clips[0].isComped(), "undo goes back to the takes");
         check(s.save(f, why) && r.load(f, why) && r.project.tracks.back().clips[0].takes.size() == 2
                   && r.pool.count(r.project.tracks.back().clips[0].takes[0].file) == 1 && r.pool.count(r.project.tracks.back().clips[0].takes[1].file) == 1,

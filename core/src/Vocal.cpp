@@ -237,7 +237,7 @@ NoteEditCurves noteEditCurves(const PitchTrack& tr, const std::vector<VocalNote>
     for (size_t i = 0; i < notes.size() && i < edits.size(); ++i) {
         const VocalNote& note = notes[i];
         const NoteEdit& e = edits[i];
-        if (e.isNeutral()) continue;
+        if (e.isPitchNeutral()) continue;
         const size_t len = note.end - note.begin;
         std::vector<double> d(len), slow(len);
         for (size_t k = 0; k < len; ++k) {
@@ -357,6 +357,184 @@ AudioData shiftPitch(const AudioData& in, const PitchTrack& tr, const std::vecto
         if (stereo) out.right[i] *= g;
     }
     return out;
+}
+
+
+// ---- Timing and formants.
+
+bool TimeWarp::isIdentity() const noexcept
+{
+    for (const auto& pt : points)
+        if (std::fabs(pt.first - pt.second) > 1e-6) return false;
+    return true;
+}
+
+namespace {
+double mapThrough(const std::vector<std::pair<double, double>>& pts, double x, bool forward) noexcept
+{
+    if (pts.size() < 2) return x;
+    auto from = [&](size_t i) { return forward ? pts[i].first : pts[i].second; };
+    auto to = [&](size_t i) { return forward ? pts[i].second : pts[i].first; };
+    if (x <= from(0)) return to(0) + (x - from(0));
+    const size_t last = pts.size() - 1;
+    if (x >= from(last)) return to(last) + (x - from(last));
+    size_t lo = 0, hi = last;
+    while (hi - lo > 1) {
+        const size_t mid = (lo + hi) / 2;
+        (from(mid) <= x ? lo : hi) = mid;
+    }
+    const double span = from(hi) - from(lo);
+    if (span <= 1e-12) return to(hi);
+    return to(lo) + (x - from(lo)) / span * (to(hi) - to(lo));
+}
+} // namespace
+
+double TimeWarp::toInput(double outputSeconds) const noexcept { return mapThrough(points, outputSeconds, true); }
+double TimeWarp::toOutput(double inputSeconds) const noexcept { return mapThrough(points, inputSeconds, false); }
+
+TimeWarp timeWarpFromEdits(const PitchTrack& tr, const std::vector<VocalNote>& notes, const std::vector<NoteEdit>& edits,
+                           double total)
+{
+    TimeWarp w;
+    bool any = false;
+    for (size_t i = 0; i < notes.size() && i < edits.size(); ++i) any = any || !edits[i].isTimingNeutral();
+    if (!any || total <= 0) return w;
+    constexpr double kMinNote = 0.03;
+    const size_t n = notes.size();
+    std::vector<double> s(n), e(n), so(n), eo(n);
+    for (size_t i = 0; i < n; ++i) {
+        s[i] = static_cast<double>(notes[i].begin) * tr.hopSeconds;
+        e[i] = std::min(total, static_cast<double>(notes[i].end) * tr.hopSeconds);
+        const NoteEdit ed = i < edits.size() ? edits[i] : NoteEdit {};
+        so[i] = s[i] + ed.moveSeconds;
+        eo[i] = std::max(so[i] + kMinNote, e[i] + ed.moveSeconds + ed.stretchSeconds);
+    }
+    // Keep the notes in order and inside the audio: forwards, then backwards.
+    double prev = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        so[i] = std::max(so[i], prev);
+        eo[i] = std::max(eo[i], so[i] + kMinNote);
+        prev = eo[i];
+    }
+    double next = total;
+    for (size_t i = n; i-- > 0;) {
+        eo[i] = std::min(eo[i], next);
+        so[i] = std::max(0.0, std::min(so[i], eo[i] - kMinNote));
+        next = so[i];
+    }
+    w.points.emplace_back(0.0, 0.0);
+    auto add = [&w](double out, double in) {
+        const auto& last = w.points.back();
+        if (in <= last.second + 1e-9 || out < last.first) return; // same moment (touching notes) or squeezed out
+        w.points.emplace_back(out, in);
+    };
+    for (size_t i = 0; i < n; ++i) { add(so[i], s[i]); add(eo[i], e[i]); }
+    if (w.points.back().second < total - 1e-9) w.points.emplace_back(total, total);
+    else w.points.back().first = total;
+    return w;
+}
+
+AudioData transformVoice(const AudioData& in, const PitchTrack& tr, const std::vector<float>& ratios, double formantSemitones,
+                         const TimeWarp& warp)
+{
+    const size_t n = in.frames();
+    const double sr = in.sampleRate;
+    const bool warped = warp.points.size() >= 2 && !warp.isIdentity();
+    const double f = std::exp2(std::clamp(formantSemitones, -12.0, 12.0) / 12.0);
+    if (!warped && std::fabs(f - 1.0) < 1e-6) return shiftPitch(in, tr, ratios);
+
+    AudioData out;
+    out.sampleRate = in.sampleRate;
+    const size_t outN = warped ? static_cast<size_t>(std::llround(std::max(0.0, warp.points.back().first) * sr)) : n;
+    const bool stereo = in.right.size() == n;
+    out.left.assign(outN, 0.0f);
+    if (stereo) out.right.assign(outN, 0.0f);
+    if (n == 0 || outN == 0 || tr.hz.empty()) return out;
+    const auto mono = monoOf(in);
+    const size_t fixedP = static_cast<size_t>(0.005 * sr);
+
+    // The same pitch marks as shiftPitch.
+    struct Mark { size_t at, period; bool voiced; };
+    std::vector<Mark> marks;
+    size_t t = 0;
+    while (t < n) {
+        const float hz = tr.hz[tr.frameAt(static_cast<double>(t) / sr)];
+        if (hz <= 0) { marks.push_back({t, fixedP, false}); t += fixedP; continue; }
+        const size_t p = std::max<size_t>(16, static_cast<size_t>(sr / hz));
+        const bool follows = !marks.empty() && marks.back().voiced;
+        const size_t lo = follows ? marks.back().at + p * 8 / 10 : t;
+        const size_t hi = std::min(n - 1, follows ? marks.back().at + p * 12 / 10 : t + p);
+        if (lo >= n) break;
+        size_t best = lo;
+        for (size_t i = lo; i <= hi; ++i) if (mono[i] > mono[best]) best = i;
+        marks.push_back({best, p, true});
+        t = best + p;
+    }
+    if (marks.empty()) return out;
+    for (size_t i = 0; i + 1 < marks.size(); ++i)
+        if (marks[i].voiced && marks[i + 1].voiced) {
+            const size_t gap = marks[i + 1].at - marks[i].at;
+            if (gap > marks[i].period / 2 && gap < marks[i].period * 3 / 2) marks[i].period = gap;
+        }
+
+    auto sample = [n](const std::vector<float>& v, double pos) -> float {
+        if (pos < 0 || pos > static_cast<double>(n - 1)) return 0.0f;
+        const size_t i = static_cast<size_t>(pos);
+        const size_t j = std::min(n - 1, i + 1);
+        const float fr = static_cast<float>(pos - static_cast<double>(i));
+        return v[i] + fr * (v[j] - v[i]);
+    };
+
+    std::vector<float> wsum(outN, 0.0f);
+    double ts = warped ? 0.0 : static_cast<double>(marks.front().at);
+    size_t mi = 0;
+    while (ts < static_cast<double>(outN)) {
+        const double want = warped ? std::clamp(warp.toInput(ts / sr) * sr, 0.0, static_cast<double>(n - 1)) : ts;
+        while (mi + 1 < marks.size() && std::fabs(static_cast<double>(marks[mi + 1].at) - want) <= std::fabs(static_cast<double>(marks[mi].at) - want)) ++mi;
+        while (mi > 0 && std::fabs(static_cast<double>(marks[mi - 1].at) - want) < std::fabs(static_cast<double>(marks[mi].at) - want)) --mi;
+        const Mark& m = marks[mi];
+        const double ratio = m.voiced ? std::clamp(static_cast<double>(ratios[tr.frameAt(static_cast<double>(m.at) / sr)]), 0.25, 4.0) : 1.0;
+        const double p = static_cast<double>(m.period);
+        const double step = p / ratio;
+        // Voiced: one period, resampled by the formant factor. Unvoiced: noise read where the warp points, unchanged.
+        const double centreIn = m.voiced ? static_cast<double>(m.at) : want;
+        const double ff = m.voiced ? f : 1.0;
+        const double half = std::max(p / ff, step);
+        const long h = static_cast<long>(std::ceil(half));
+        const long centre = static_cast<long>(std::lround(ts));
+        for (long k = -h; k <= h; ++k) {
+            const long dst = centre + k;
+            if (dst < 0 || dst >= static_cast<long>(outN)) continue;
+            const double x = static_cast<double>(k) / half;
+            if (x <= -1.0 || x >= 1.0) continue;
+            const float w = 0.5f + 0.5f * static_cast<float>(std::cos(kPi * x));
+            const double src = centreIn + static_cast<double>(k) * ff;
+            out.left[static_cast<size_t>(dst)] += sample(in.left, src) * w;
+            if (stereo) out.right[static_cast<size_t>(dst)] += sample(in.right, src) * w;
+            wsum[static_cast<size_t>(dst)] += w;
+        }
+        ts += step;
+    }
+    for (size_t i = 0; i < outN; ++i) {
+        const float g = 1.0f / std::max(0.25f, wsum[i]);
+        out.left[i] *= g;
+        if (stereo) out.right[i] *= g;
+    }
+    return out;
+}
+
+const std::vector<VoicePreset>& voicePresets()
+{
+    static const std::vector<VoicePreset> presets {
+        {"As sung", "The voice as it was recorded", {0.0, 0.0}},
+        {"Lower voice (male)", "Pitch down, formants down: a deeper, male-sounding voice", {-3.5, -900.0}},
+        {"Higher voice (female)", "Pitch up, formants up: a lighter, female-sounding voice", {3.5, 900.0}},
+        {"Child", "High and small", {6.0, 1200.0}},
+        {"Giant", "Low and huge", {-7.0, -1200.0}},
+        {"Darker tone", "Same notes, a bigger, darker throat", {-2.5, 0.0}},
+        {"Brighter tone", "Same notes, a smaller, brighter throat", {2.5, 0.0}},
+    };
+    return presets;
 }
 
 } // namespace ohm

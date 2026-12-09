@@ -44,6 +44,7 @@ void addTake(AudioClip& clip, const Take& take)
     clip.comp = {{0.0, static_cast<int>(clip.takes.size()) - 1}};
     clip.unedited.clear(); // the pitch edits belonged to the previous audio
     clip.noteEdits.clear();
+    clip.voice = {};
     syncCompHead(clip);
 }
 

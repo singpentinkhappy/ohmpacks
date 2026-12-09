@@ -42,10 +42,23 @@ struct NoteEdit {
     double flatten = 0.0;    // 0..1: remove the slow pitch drift inside the note
     double vibrato = 1.0;    // 0 = none, 1 = as sung, 2 = twice as deep
     double gainDb = 0.0;
-    bool isNeutral() const noexcept
+    // Timing: the note starts `moveSeconds` later (negative = earlier), and its
+    // end moves by `moveSeconds + stretchSeconds` (the note gets longer or shorter).
+    double moveSeconds = 0.0;
+    double stretchSeconds = 0.0;
+    bool isPitchNeutral() const noexcept
     {
         return std::fabs(shiftCents) < 1e-6 && std::fabs(flatten) < 1e-6 && std::fabs(vibrato - 1.0) < 1e-6 && std::fabs(gainDb) < 1e-6;
     }
+    bool isTimingNeutral() const noexcept { return std::fabs(moveSeconds) < 1e-6 && std::fabs(stretchSeconds) < 1e-6; }
+    bool isNeutral() const noexcept { return isPitchNeutral() && isTimingNeutral(); }
+};
+// The voice of a whole pitch-edited clip: its formants (the vowel colour that
+// says man, woman, child) moved apart from its pitch. Gender presets set both.
+struct VoiceCharacter {
+    double formantSemitones = 0.0; // -12..12: negative = darker, bigger; positive = brighter, smaller
+    double pitchCents = 0.0;       // every note moved together
+    bool isNeutral() const noexcept { return std::fabs(formantSemitones) < 1e-6 && std::fabs(pitchCents) < 1e-6; }
 };
 
 struct AudioClip {
@@ -64,6 +77,7 @@ struct AudioClip {
     // Pitch editor: the audio before editing, and the edits (file is the result).
     std::string unedited;
     std::vector<NoteEdit> noteEdits;
+    VoiceCharacter voice;
     bool isComped() const noexcept { return takes.size() >= 2 && !comp.empty(); }
     // Keeps the fades inside the clip (fade in wins when they overlap).
     void clampFades() noexcept
