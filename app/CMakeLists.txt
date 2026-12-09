@@ -92,8 +92,22 @@ if(EXISTS "${OHM_SOUNDS_DIR}/index.json")
 endif()
 
 # LAME (MP3 export) is loaded at run time from beside the app: next to the
-# executable on Windows and Linux, in Contents/Frameworks on macOS.
-if(TARGET mp3lame)
+# executable on Windows and Linux, in Contents/Frameworks on macOS, and as
+# Frameworks/mp3lame.framework inside the iPhone/iPad app (embedded, not linked).
+if(TARGET mp3lame AND IOS)
+    add_dependencies(OHMPACKS mp3lame)
+    set_target_properties(OHMPACKS PROPERTIES
+        XCODE_EMBED_FRAMEWORKS mp3lame
+        XCODE_EMBED_FRAMEWORKS_CODE_SIGN_ON_COPY ON
+        XCODE_EMBED_FRAMEWORKS_REMOVE_HEADERS_ON_COPY ON
+        XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "@executable_path/Frameworks")
+    set(ohm_lame_src "${CMAKE_SOURCE_DIR}/third_party/lame")
+    add_custom_command(TARGET OHMPACKS POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_DIR:OHMPACKS>/LAME"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ohm_lame_src}/NOTICE.txt" "${ohm_lame_src}/COPYING"
+                "${ohm_lame_src}/LICENSE" "${ohm_lame_src}/README" "$<TARGET_BUNDLE_DIR:OHMPACKS>/LAME/"
+        COMMENT "Copying the LAME license into the app")
+elseif(TARGET mp3lame)
     add_dependencies(OHMPACKS mp3lame)
     if(APPLE)
         set(ohm_lame_dest "$<TARGET_BUNDLE_CONTENT_DIR:OHMPACKS>/Frameworks")

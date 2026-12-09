@@ -283,6 +283,8 @@ jobs:
           app=$(find build-ios/app -maxdepth 4 -name OHMPACKS.app -type d | head -1); echo "$app"
           ditto "$app" Payload/OHMPACKS.app
           lipo -info Payload/OHMPACKS.app/OHMPACKS
+          lipo -info Payload/OHMPACKS.app/Frameworks/mp3lame.framework/mp3lame   # MP3 export (LAME, LGPL)
+          ls Payload/OHMPACKS.app/LAME/COPYING
           plutil -p Payload/OHMPACKS.app/Info.plist | grep -E "CFBundleIdentifier|UIFileSharingEnabled|NSMicrophoneUsageDescription|UIDeviceFamily" -A2
           zip -qry dist/OHMPACKS-ios-unsigned.ipa Payload
           ls -la dist
@@ -362,6 +364,23 @@ jobs:
           ndk=$(grep -oE 'ndkVersionString = "[0-9.]+"' build-android/Builds/Android/app/build.gradle | grep -oE '[0-9.]+')
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
           grep -n ndkVersionString build-android/Builds/Android/app/build.gradle | head -1
+          echo "OHM_NDK=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
+      - name: Build LAME for Android (MP3 export)
+        run: |
+          # A separate libmp3lame.so for each ABI, packed into the APK's lib/<abi>/
+          # (LGPL: it stays a replaceable library), with its license in the assets.
+          jni=build-android/Builds/Android/app/src/main/jniLibs
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cmake -S third_party/lame -B "build-lame-$abi" -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE="$OHM_NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=24 > /dev/null
+            cmake --build "build-lame-$abi" --parallel 4 > /dev/null
+            mkdir -p "$jni/$abi" && cp "build-lame-$abi/libmp3lame.so" "$jni/$abi/"
+          done
+          assets=build-android/Builds/Android/app/src/main/assets/LAME
+          mkdir -p "$assets" && cp third_party/lame/{NOTICE.txt,COPYING,LICENSE,README} "$assets/"
+          ls -la "$jni"/*
 
       - name: Build the APK
         working-directory: build-android/Builds/Android
@@ -376,6 +395,9 @@ jobs:
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --print-certs dist/OHMPACKS-android.apk | head -3
           unzip -l dist/OHMPACKS-android.apk | grep -E "lib/.*/libjuce_jni.so"
+          # MP3 export: LAME for every ABI, and its license.
+          test "$(unzip -l dist/OHMPACKS-android.apk | grep -cE 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libmp3lame.so')" = 3
+          unzip -l dist/OHMPACKS-android.apk | grep -E "assets/LAME/COPYING"
           ls -la dist
 
       - name: Upload app

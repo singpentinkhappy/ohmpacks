@@ -714,8 +714,8 @@ int runSelfTest()
                   ("export " + juce::String(c.fmt) + " " + juce::String(c.bits) + "-bit " + juce::String(c.sr) + " Hz " + err).toRawUTF8());
         }
         {
-            // MP3 through the LAME library that ships beside the desktop app.
-           #if JUCE_WINDOWS || JUCE_MAC || JUCE_LINUX
+            // MP3 through the LAME library that ships beside the app (a framework on iOS).
+           #if JUCE_WINDOWS || JUCE_MAC || JUCE_LINUX || JUCE_IOS
             check(mp3::available(), ("the LAME library for MP3 is found " + mp3::libraryPath() + " " + mp3::version()).toRawUTF8());
            #endif
             if (mp3::available()) {

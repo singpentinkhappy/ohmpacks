@@ -40,6 +40,8 @@ juce::StringArray libraryNames()
 {
    #if JUCE_WINDOWS
     return {"libmp3lame.dll", "mp3lame.dll", "lame_enc.dll"};
+   #elif JUCE_IOS
+    return {"mp3lame.framework/mp3lame"};
    #elif JUCE_MAC
     return {"libmp3lame.dylib", "libmp3lame.0.dylib"};
    #else
@@ -58,6 +60,7 @@ juce::Array<juce::File> searchFolders()
     const auto app = juce::File::getSpecialLocation(juce::File::currentApplicationFile);
     out.add(exe.getParentDirectory());                                              // Windows, Linux, build folders
     out.add(app.getChildFile("Contents").getChildFile("Frameworks"));                // macOS bundle
+    out.add(app.getChildFile("Frameworks"));                                         // iPhone / iPad bundle
     out.add(exe.getParentDirectory().getParentDirectory().getChildFile("lib"));      // AppImage (usr/bin -> usr/lib)
     return out;
 }
@@ -110,8 +113,9 @@ Lame& lame()
         for (const auto& dir : searchFolders())
             for (const auto& name : libraryNames())
                 if (const auto f = dir.getChildFile(name); f.existsAsFile() && tryOpen(f.getFullPathName())) return;
-       #if JUCE_LINUX
-        // A libmp3lame installed with the system (apt install libmp3lame0) works too.
+       #if JUCE_LINUX || JUCE_ANDROID
+        // Android: the library ships in the APK's lib/<abi>/ and loads by name.
+        // Linux: a libmp3lame installed with the system (apt install libmp3lame0) works too.
         for (const auto& name : libraryNames())
             if (tryOpen(name)) return;
        #endif
