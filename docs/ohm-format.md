@@ -97,3 +97,8 @@ function `vN → vN+1`.
   A track plays a sampler with `"inst": "sampler:s1"`.
 
 Audio clips may carry `fin` and `fout`: fade-in and fade-out lengths in beats (equal-power curves; left out when 0).
+
+A clip edited in the Pitch Editor keeps `unedited` (the pool file it was rendered from) and `noteEdits`: one object
+per changed note, `{"at": seconds into the file, "cents", "flatten", "vibrato", "db", "move"?, "stretch"?}`, where
+`move` starts the note that many seconds later (negative = earlier) and `stretch` makes it longer (negative = shorter).
+`"voice": {"formant": semitones, "cents": pitch}` is the whole clip's formant and pitch shift (left out when both are 0).

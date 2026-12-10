@@ -194,9 +194,16 @@ Json Project::toJsonValue() const
                         ej.set("flatten", e.flatten);
                         ej.set("vibrato", e.vibrato);
                         ej.set("db", e.gainDb);
+                        if (!e.isTimingNeutral()) { ej.set("move", e.moveSeconds); ej.set("stretch", e.stretchSeconds); }
                         edits.push(std::move(ej));
                     }
                     cj.set("noteEdits", std::move(edits));
+                    if (!c.voice.isNeutral()) {
+                        Json vj = Json::object();
+                        vj.set("formant", c.voice.formantSemitones);
+                        vj.set("cents", c.voice.pitchCents);
+                        cj.set("voice", std::move(vj));
+                    }
                 }
                 clips.push(std::move(cj));
             }
@@ -461,8 +468,14 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
                     e.flatten = clampd(ej["flatten"].number(), 0.0, 1.0);
                     e.vibrato = clampd(ej["vibrato"].number(1.0), 0.0, 3.0);
                     e.gainDb = clampd(ej["db"].number(), -30.0, 12.0);
+                    e.moveSeconds = clampd(ej["move"].number(), -10.0, 10.0);
+                    e.stretchSeconds = clampd(ej["stretch"].number(), -10.0, 10.0);
                     c.noteEdits.push_back(e);
                 }
+            if (!c.unedited.empty()) {
+                c.voice.formantSemitones = clampd(cj["voice"]["formant"].number(), -12.0, 12.0);
+                c.voice.pitchCents = clampd(cj["voice"]["cents"].number(), -2400.0, 2400.0);
+            }
             t.clips.push_back(std::move(c));
         }
         t.effects = fxFromJson(tj["fx"]);

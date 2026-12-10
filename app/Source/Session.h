@@ -85,9 +85,17 @@ public:
         ohm::PitchTrack pitch;
         std::vector<ohm::VocalNote> notes;
         std::vector<ohm::NoteEdit> edits;           // one per note
+        ohm::VoiceCharacter voice;                  // formants and pitch of the whole clip
     };
+    // The edited audio (the whole source; the clip shows `offset..offset+seconds` of it).
+    static ohm::AudioData renderPitchEdit(const PitchEdit& edit);
     bool beginPitchEdit(int track, int clip, PitchEdit& out, juce::String& error);
     bool applyPitchEdit(int track, int clip, const PitchEdit& edit, juce::String& error);
+    // Other audio tracks that play while this clip does (candidates for a guide vocal).
+    std::vector<int> guideTracks(int track, int clip) const;
+    // What `guideTrack` plays under this clip, on the pitch edit's own timeline
+    // (sample 0 = the start of the edited file).
+    bool guideAudio(int track, int clip, int guideTrack, const PitchEdit& edit, ohm::AudioData& out, juce::String& error);
     // Lyrics split into syllables and placed on the track's notes in time order (one undo step).
     void setLyrics(int track, const std::string& text);
     ohm::Track* selectedTrack();

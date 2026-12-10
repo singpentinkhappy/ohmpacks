@@ -1228,6 +1228,7 @@ void useAudio(ohm::AudioClip& c, const std::string& file, double offset)
     c.comp.clear();
     c.unedited.clear();
     c.noteEdits.clear();
+    c.voice = {};
 }
 } // namespace
 
@@ -1488,8 +1489,23 @@ bool Session::beginPitchEdit(int track, int clip, PitchEdit& out, juce::String& 
     out.pitch = ohm::trackPitch(*out.audio);
     out.notes = ohm::detectNotes(out.pitch);
     out.edits = ohm::matchNoteEdits(out.pitch, out.notes, c.unedited.empty() ? std::vector<ohm::NoteEdit>{} : c.noteEdits);
+    out.voice = c.unedited.empty() ? ohm::VoiceCharacter {} : c.voice;
     if (out.notes.empty()) { error = "No sung notes were found in this clip."; return false; }
     return true;
+}
+
+ohm::AudioData Session::renderPitchEdit(const PitchEdit& pe)
+{
+    if (!pe.audio) return {};
+    const auto curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits);
+    auto ratios = curves.ratios;
+    const float voiceRatio = static_cast<float>(std::exp2(pe.voice.pitchCents / 1200.0));
+    for (auto& r : ratios) r *= voiceRatio;
+    // Levels first, on the recording's own timeline; then pitch, formants and timing in one pass.
+    ohm::AudioData leveled = *pe.audio;
+    ohm::applyFrameGains(leveled, pe.pitch, curves.gains);
+    const auto warp = ohm::timeWarpFromEdits(pe.pitch, pe.notes, pe.edits, static_cast<double>(pe.audio->frames()) / pe.audio->sampleRate);
+    return ohm::transformVoice(leveled, pe.pitch, ratios, pe.voice.formantSemitones, warp);
 }
 
 bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::String& error)
@@ -1499,10 +1515,9 @@ bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::Str
     std::vector<ohm::NoteEdit> kept;
     for (const auto& e : pe.edits) if (!e.isNeutral()) kept.push_back(e);
     std::string name = pe.source;
-    if (!kept.empty()) {
-        const auto curves = ohm::noteEditCurves(pe.pitch, pe.notes, pe.edits);
-        auto out = std::make_shared<ohm::AudioData>(ohm::shiftPitch(*pe.audio, pe.pitch, curves.ratios));
-        ohm::applyFrameGains(*out, pe.pitch, curves.gains);
+    const bool changed = !kept.empty() || !pe.voice.isNeutral();
+    if (changed) {
+        auto out = std::make_shared<ohm::AudioData>(renderPitchEdit(pe));
         if (out->frames() == 0) { error = "The pitch editor could not render this clip."; return false; }
         name = freshPoolName(pool, pe.source, "notes");
         pool[name] = out;
@@ -1510,8 +1525,61 @@ bool Session::applyPitchEdit(int track, int clip, const PitchEdit& pe, juce::Str
     edit([&](ohm::Project& p) {
         auto& c = p.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(clip)];
         useAudio(c, name, pe.offset);
-        if (!kept.empty()) { c.unedited = pe.source; c.noteEdits = kept; }
+        if (changed) { c.unedited = pe.source; c.noteEdits = kept; c.voice = pe.voice; }
     });
+    return true;
+}
+
+std::vector<int> Session::guideTracks(int track, int clip) const
+{
+    std::vector<int> out;
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return out;
+    const auto& clips = project.tracks[static_cast<size_t>(track)].clips;
+    if (clip < 0 || clip >= static_cast<int>(clips.size())) return out;
+    const auto& c = clips[static_cast<size_t>(clip)];
+    for (size_t t = 0; t < project.tracks.size(); ++t) {
+        if (static_cast<int>(t) == track || project.tracks[t].kind != ohm::Track::Kind::Audio) continue;
+        for (const auto& g : project.tracks[t].clips)
+            if (g.start < c.start + c.length && g.start + g.length > c.start) { out.push_back(static_cast<int>(t)); break; }
+    }
+    return out;
+}
+
+bool Session::guideAudio(int track, int clip, int guideTrack, const PitchEdit& pe, ohm::AudioData& out, juce::String& error)
+{
+    if (!pe.audio || track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    if (guideTrack < 0 || guideTrack >= static_cast<int>(project.tracks.size()) || guideTrack == track) return false;
+    const auto& clips = project.tracks[static_cast<size_t>(track)].clips;
+    if (clip < 0 || clip >= static_cast<int>(clips.size())) return false;
+    const double spb = 60.0 / project.bpm;
+    const double clipSong = clips[static_cast<size_t>(clip)].start * spb; // song seconds where pe.offset plays
+    out = {};
+    out.sampleRate = pe.audio->sampleRate;
+    out.left.assign(pe.audio->frames(), 0.0f);
+    bool any = false;
+    const auto& guideClips = project.tracks[static_cast<size_t>(guideTrack)].clips;
+    for (size_t g = 0; g < guideClips.size(); ++g) {
+        ClipSource src;
+        if (!clipSource(guideTrack, static_cast<int>(g), src, error) || !src.audio || src.audio->frames() == 0) continue;
+        const auto& gc = guideClips[g];
+        const double gStart = gc.start * spb, gEnd = (gc.start + gc.length) * spb;
+        const auto& ga = *src.audio;
+        const bool stereo = ga.right.size() == ga.left.size();
+        for (size_t i = 0; i < out.left.size(); ++i) {
+            const double song = clipSong + static_cast<double>(i) / out.sampleRate - pe.offset;
+            if (song < gStart || song >= gEnd) continue;
+            const double pos = (src.offset + song - gStart) * ga.sampleRate;
+            const size_t k = static_cast<size_t>(pos);
+            if (pos < 0 || k + 1 >= ga.frames()) continue;
+            const float fr = static_cast<float>(pos - static_cast<double>(k));
+            float v = ga.left[k] + fr * (ga.left[k + 1] - ga.left[k]);
+            if (stereo) v = 0.5f * (v + ga.right[k] + fr * (ga.right[k + 1] - ga.right[k]));
+            out.left[i] += v * static_cast<float>(gc.gain);
+            any = true;
+        }
+    }
+    if (!any) { error = "That track plays nothing under this clip."; return false; }
+    error.clear();
     return true;
 }
 
