@@ -2180,6 +2180,29 @@ static void testTouch()
     p.scale = "slendro";
     auto b = touchLayoutFor(p, saron);
     CHECK(b.kind == TouchKind::Bars && b.ringsUntilDamped && b.pads.size() == 6 && b.pads[3].label.find('5') != std::string::npos);
+    {
+        Track angklung = keys;
+        angklung.instrument = "angklung";
+        const auto an = touchLayoutFor(p, angklung);
+        CHECK(an.kind == TouchKind::Bars && an.rattles && !an.ringsUntilDamped && !b.rattles);
+        // Shake detection: still and slowly tilted = nothing; a 6 Hz shake = about 12 strokes a second.
+        ShakeDetector sd;
+        int strokes = 0;
+        for (int i = 0; i < 120; ++i) {
+            const double t = i / 60.0, ang = t * 0.8; // tilting the phone over 2 s
+            strokes += sd.feed(t, static_cast<float>(std::sin(ang)), 0.0f, static_cast<float>(std::cos(ang))) > 0 ? 1 : 0;
+        }
+        CHECK(strokes == 0 && !sd.shaking(2.0));
+        float strongest = 0;
+        for (int i = 120; i < 180; ++i) {
+            const double t = i / 60.0;
+            const float f = sd.feed(t, static_cast<float>(std::sin(1.6) + 1.5 * std::sin(6.283185307179586 * 6.0 * t)), 0.0f, static_cast<float>(std::cos(1.6)));
+            strokes += f > 0 ? 1 : 0;
+            strongest = std::max(strongest, f);
+        }
+        CHECK(strokes >= 8 && strokes <= 14 && sd.shaking(3.0) && strongest > 0.5f && strongest <= 1.0f);
+        CHECK(!sd.shaking(3.5));
+    }
     Track kendang = keys;
     kendang.instrument = "kendang";
     auto d = touchLayoutFor(p, kendang);

@@ -15,7 +15,8 @@
 #include <map>
 
 class TouchView final : public juce::Component,
-                        private juce::ChangeListener {
+                        private juce::ChangeListener,
+                        private juce::Timer {
 public:
     explicit TouchView(Session& session);
     ~TouchView() override;
@@ -33,10 +34,16 @@ public:
     void playChord(int index, bool down);
     int chordCount() const { return static_cast<int>(chords.size()); }
     bool recordNotes = false;
+    // Angklung: rattles the bars held down now (a hand's shake, or the tremolo while held).
+    // Returns how many bars sounded.
+    int rattle(float velocity);
+    // Feeds one accelerometer reading (in g) as if from the device; for the self-test too.
+    int motionReading(double seconds, float x, float y, float z); // bars rattled
 
 private:
     struct Voice { uint32_t tag = 0; int pad = -1; int degree = 0; double start = 0; float velocity = 0.8f; };
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
+    void timerCallback() override;
     void rebuild();
     juce::Rectangle<int> playArea() const;
     int padAt(juce::Point<float> p) const;
@@ -63,4 +70,7 @@ private:
     juce::OwnedArray<juce::TextButton> chordButtons;
     int octave = 0;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
+    ohm::ShakeDetector shake;
+    bool motionOn = false;
+    double lastRattle = 0;
 };

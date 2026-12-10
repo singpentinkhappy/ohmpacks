@@ -731,6 +731,21 @@ int runSelfTest()
         tap(touch, touch.padBounds(2).getCentre(), false, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier));
         tap(touch, touch.padBounds(2).getCentre(), true, {});
         check(touch.ringingCount() == 0, "damping stops the bar");
+        // Angklung: a held bar rattles when the phone is shaken, and on its own while held.
+        s.addInstrumentTrack("angklung");
+        s.select(static_cast<int>(s.project.tracks.size()) - 1);
+        s.dispatchPendingMessages();
+        check(touch.layout().kind == ohm::TouchKind::Bars && touch.layout().rattles, "an angklung gets bars that rattle");
+        check(touch.rattle(0.8f) == 0, "nothing held, nothing rattles");
+        tap(touch, touch.padBounds(1).getCentre(), false, {});
+        int shaken = 0;
+        for (int i = 0; i < 60; ++i) { // one second of a 6 Hz shake, 60 readings
+            const double t = 100.0 + i / 60.0;
+            shaken += touch.motionReading(t, static_cast<float>(1.5 * std::sin(6.283185307179586 * 6.0 * t)), 0.0f, 1.0f);
+        }
+        check(shaken >= 8 && shaken <= 14, ("shaking rattles the held angklung bar: " + juce::String(shaken) + " rattles").toRawUTF8());
+        tap(touch, touch.padBounds(1).getCentre(), true, {});
+        check(touch.rattle(0.8f) == 0, "lifting the finger stops the rattle");
         s.addInstrumentTrack("aguitar");
         s.edit([](ohm::Project& p) { p.scale = "major"; });
         const int gtr = static_cast<int>(s.project.tracks.size()) - 1;

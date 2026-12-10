@@ -197,7 +197,8 @@ What the desktop app does now:
 - **Touch** (tab): the selected track played with fingers or the mouse, in the song's tuning. Keys are
   scale-locked (slide for a glissando, lower on a key is louder) with a chord strip of the song's chords.
   Gamelan, bells and metallophones get bars that ring until a second finger damps them (or Damp All);
-  drums and hand drums (kendang, tabla, darbuka) get pads; guitars and plucked strings get the chord's
+  an angklung rattles while a bar is held, and on a phone or tablet shaking the device plays the held
+  bars (harder shakes, louder rattles); drums and hand drums (kendang, tabla, darbuka) get pads; guitars and plucked strings get the chord's
   strings to swipe across (down or up strums). Rec Notes writes what you play into the track while the
   song plays.
 - **Live Loops** (tab): the song's sections are scenes. Tap a scene to loop it; while playing, the change
