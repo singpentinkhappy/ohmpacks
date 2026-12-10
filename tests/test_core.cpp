@@ -1101,7 +1101,7 @@ static void testEffects()
 {
     const double sr = 48000.0;
     // Catalog: every effect builds, defaults lie in range, names are plain.
-    CHECK(ohm::fxCatalog().size() == 29);
+    CHECK(ohm::fxCatalog().size() == 30);
     for (const auto& f : ohm::fxCatalog()) {
         CHECK(ohm::makeFxUnit(f.id) != nullptr);
         CHECK(f.params.size() <= static_cast<size_t>(ohm::kMaxFxParams));
