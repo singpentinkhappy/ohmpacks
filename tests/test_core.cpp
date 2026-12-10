@@ -26,6 +26,7 @@
 #include "ohm/Tuning.h"
 #include "ohm/Update.h"
 #include "ohm/Vocal.h"
+#include "ohm/Speech.h"
 
 #include <algorithm>
 #include <atomic>
@@ -898,6 +899,93 @@ static void testAlignToGuide()
     ohm::AudioData silent;
     silent.left.assign(take.frames(), 0.0f);
     for (const auto& e : ohm::alignToGuide(take, tr, notes, edits, silent)) CHECK(std::fabs(e.moveSeconds) <= 0.5 + 1e-9);
+}
+
+static std::string joined(const std::vector<std::string>& v)
+{
+    std::string s;
+    for (const auto& x : v) s += (s.empty() ? "" : " ") + x;
+    return s;
+}
+
+static void testLanguages()
+{
+    using ohm::Language;
+    const std::string e = "\xc3\xa9";
+    CHECK(ohm::respell("cinta", Language::Indonesian) == "cinta");
+    CHECK(ohm::respell("guitarra", Language::Spanish) == "gitara");
+    CHECK(ohm::respell("Coraz\xc3\xb3n", Language::Spanish) == "korason");
+    CHECK(ohm::respell("cielo", Language::Spanish) == "si" + e + "lo");
+    CHECK(ohm::respell("ma\xc3\xb1" "ana", Language::Spanish) == "manyana");
+    CHECK(ohm::respell("hijo", Language::Spanish) == "iho");
+    CHECK(ohm::respell("ciao", Language::Italian) == "cao");
+    CHECK(ohm::respell("gnocchi", Language::Italian) == "nyoki");
+    CHECK(ohm::respell("amore", Language::Italian) == "amor" + e);
+    CHECK(ohm::respell("figlio", Language::Italian) == "filyo");
+    CHECK(ohm::respell("shiawase", Language::Japanese) == "syiawas" + e);
+    CHECK(ohm::respell("chikara", Language::Japanese) == "cikara");
+    CHECK(ohm::respell("love", Language::English) == "lav");
+    CHECK(ohm::respell("make", Language::English) == "m" + e + "ik");
+    CHECK(ohm::respell("Shining", Language::English) == "syining");
+    CHECK(ohm::respell("kalbu", Language::Sundanese) == "kalbu" && ohm::respell("beureum", Language::Sundanese) == "berem");
+    CHECK(joined(ohm::syllabify("mi coraz\xc3\xb3n", Language::Spanish)) == "mi ko ra son");
+    CHECK(joined(ohm::syllabify("o sole mio - mi-a", Language::Italian)) == "o so l" + e + " mi o - mi a");
+    CHECK(joined(ohm::syllabify("Indonesia raya", Language::Indonesian)) == joined(ohm::syllabify("Indonesia raya")));
+    CHECK(ohm::stressedSyllable({"ma", "kan"}, Language::Indonesian) == 0);
+    CHECK(ohm::stressedSyllable({"be", "rat"}, Language::Indonesian) == 1);
+    CHECK(ohm::stressedSyllable({"ha", "ppy"}, Language::English) == 0);
+    Language l = Language::Indonesian;
+    CHECK(ohm::languageFromCode("es", l) && l == Language::Spanish && !ohm::languageFromCode("xx", l));
+    for (Language x : ohm::allLanguages()) CHECK(ohm::languageFromCode(ohm::languageCode(x), l) && l == x && std::string(ohm::languageName(x)).size() > 3);
+}
+
+static void testSpeech()
+{
+    ohm::SpeechSettings st;
+    st.voice = ohm::SpeechVoice::Man;
+    const auto plan = ohm::planSpeech("Selamat pagi, apa kabar?", st);
+    CHECK(plan.words.size() == 4 && plan.seconds > 1.0 && plan.seconds < 3.5);
+    // The question rises at the end; a statement falls.
+    auto lastHz = [](const ohm::SpeechPlan& p) { for (auto it = p.segments.rbegin(); it != p.segments.rend(); ++it) if (it->hz > 0) return it->hz; return 0.0; };
+    const auto statement = ohm::planSpeech("apa kabar.", st);
+    CHECK(lastHz(plan) > lastHz(statement) * 1.3);
+    // Pause after the comma.
+    bool pause = false;
+    for (const auto& s : plan.segments) pause = pause || (s.ph == ohm::Ph::None && s.length > 0.15 && s.start > 0.3 && s.start < plan.seconds - 0.6);
+    CHECK(pause);
+    // Faster = shorter.
+    auto fast = st;
+    fast.rate = 1.6;
+    CHECK(ohm::planSpeech("Selamat pagi, apa kabar?", fast).seconds < plan.seconds * 0.75);
+    // Audio: as long as the plan, peak -3 dB, pitch in the voice's range.
+    const auto man = ohm::speak("Selamat pagi semua, apa kabar hari ini.", st);
+    CHECK(man.frames() > 0 && near(static_cast<double>(man.frames()) / man.sampleRate, ohm::planSpeech("Selamat pagi semua, apa kabar hari ini.", st).seconds + 0.15, 0.01));
+    float peak = 0;
+    for (float v : man.left) peak = std::max(peak, std::fabs(v));
+    CHECK(near(peak, 0.708, 0.01));
+    auto medianHz = [](const ohm::AudioData& a) {
+        const auto tr = ohm::trackPitch(a);
+        std::vector<float> v;
+        for (float h : tr.hz) if (h > 0) v.push_back(h);
+        if (v.size() < 20) return 0.0f;
+        std::nth_element(v.begin(), v.begin() + static_cast<long>(v.size() / 2), v.end());
+        return v[v.size() / 2];
+    };
+    const float manHz = medianHz(man);
+    st.voice = ohm::SpeechVoice::Woman;
+    const float womanHz = medianHz(ohm::speak("Selamat pagi semua, apa kabar hari ini.", st));
+    std::printf("  speech: man %.0f Hz, woman %.0f Hz\n", manHz, womanHz);
+    CHECK(manHz > 85 && manHz < 150 && womanHz > 160 && womanHz < 260);
+    // Monotone keeps one pitch.
+    st.expression = 0;
+    const auto flat = ohm::planSpeech("apa kabar?", st);
+    double lo = 1e9, hi = 0;
+    for (const auto& s : flat.segments) if (s.hz > 0) { lo = std::min(lo, s.hz); hi = std::max(hi, s.hz); }
+    CHECK(hi / lo < 1.001);
+    // Other languages speak too.
+    st.language = ohm::Language::Spanish;
+    CHECK(ohm::speak("Buenos d\xc3\xad" "as, \xc2\xbf" "c\xc3\xb3" "mo est\xc3\xa1s?", st).frames() > 0);
+    CHECK(ohm::speak("", st).frames() == 0 && ohm::speak("... ,", st).frames() == 0);
 }
 
 static uint32_t noiseState = 12345u;
@@ -2684,6 +2772,8 @@ int main()
     testPitchEditor();
     testVoiceTimingFormant();
     testAlignToGuide();
+    testLanguages();
+    testSpeech();
     testCleanup();
     testEffects();
     testMixing();

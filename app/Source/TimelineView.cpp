@@ -5,6 +5,7 @@
 
 #include "ohm/Takes.h"
 
+#include <algorithm>
 #include <cmath>
 
 // Lyrics: typed as text, split into syllables and laid on the track's notes in order.
@@ -17,8 +18,8 @@ static void editLyrics(Session& s, int track)
     juce::String current;
     for (const auto* n : order) if (!n->lyric.empty()) current << (current.isEmpty() ? "" : " ") << juce::String::fromUTF8(n->lyric.c_str());
     auto* w = new juce::AlertWindow("Lyrics", juce::String::fromUTF8(
-        "Type the words to sing. Each syllable goes on the next note, in order (Bahasa Indonesia spelling; "
-        "write \xc3\xa9 for an open e). A - on its own holds the vowel over one more note."),
+        "Type the words to sing. Each syllable goes on the next note, in order. In Bahasa Indonesia "
+        "write \xc3\xa9 for an open e. A - on its own holds the vowel over one more note."),
         juce::MessageBoxIconType::NoIcon);
     auto* editor = new juce::TextEditor("Lyrics");
     editor->setMultiLine(true, true);
@@ -27,6 +28,12 @@ static void editLyrics(Session& s, int track)
     editor->setText(current, false);
     editor->setSize(480, 120);
     w->addCustomComponent(editor);
+    juce::StringArray langs;
+    for (auto l : ohm::allLanguages()) langs.add(ohm::languageName(l));
+    w->addComboBox("language", langs, "Language");
+    const auto& all = ohm::allLanguages();
+    const auto current_ = std::find(all.begin(), all.end(), s.lyricsLanguage(track));
+    w->getComboBoxComponent("language")->setSelectedItemIndex(static_cast<int>(current_ - all.begin()), juce::dontSendNotification);
     w->addButton("Sing these words", 1);
     w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     const juce::String trackId = juce::String(t.id);
@@ -35,7 +42,9 @@ static void editLyrics(Session& s, int track)
         w->removeCustomComponent(0);
         if (r != 1) return;
         const int i = s.project.indexOf(trackId.toStdString());
-        if (i >= 0) s.setLyrics(i, owned->getText().toStdString());
+        const int li = w->getComboBoxComponent("language")->getSelectedItemIndex();
+        const auto lang = li >= 0 && li < static_cast<int>(ohm::allLanguages().size()) ? ohm::allLanguages()[static_cast<size_t>(li)] : ohm::Language::Indonesian;
+        if (i >= 0) s.setLyrics(i, owned->getText().toStdString(), lang);
     }), true);
     editor->grabKeyboardFocus();
 }

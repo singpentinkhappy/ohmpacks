@@ -14,6 +14,7 @@
 #include "ohm/Project.h"
 #include "ohm/Tuning.h"
 #include "ohm/Vocal.h"
+#include "ohm/Speech.h"
 
 #include "SoundPacks.h"
 
@@ -97,7 +98,11 @@ public:
     // (sample 0 = the start of the edited file).
     bool guideAudio(int track, int clip, int guideTrack, const PitchEdit& edit, ohm::AudioData& out, juce::String& error);
     // Lyrics split into syllables and placed on the track's notes in time order (one undo step).
-    void setLyrics(int track, const std::string& text);
+    void setLyrics(int track, const std::string& text, ohm::Language language = ohm::Language::Indonesian);
+    ohm::Language lyricsLanguage(int track) const; // the one last used on this track
+    // Text-to-speech: the spoken text as a clip at the playhead on a new audio
+    // track (one undo step). The text and settings stay with the track.
+    bool addSpeech(const std::string& text, const ohm::SpeechSettings& settings, juce::String& error);
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();

@@ -39,6 +39,20 @@ Syllable phonemize(std::string_view syllable);
 // Hyphens inside words split too ("in-do-ne-sia"); "_" or "-" alone is a melisma.
 std::vector<std::string> syllabify(std::string_view lyrics);
 
+// ---- Languages. Lyrics and spoken text in other languages are respelled into
+// the Indonesian spelling above (é = open e, e = schwa), then read as usual.
+enum class Language : uint8_t { Indonesian, Javanese, Sundanese, Malay, Tagalog, Spanish, Italian, Japanese, English };
+const std::vector<Language>& allLanguages();
+const char* languageName(Language l) noexcept;  // "Bahasa Indonesia", "English (basic)"...
+const char* languageCode(Language l) noexcept;  // "id", "jv", "su", "ms", "tl", "es", "it", "ja", "en"
+bool languageFromCode(std::string_view code, Language& out) noexcept;
+// One word (any case, UTF-8 accents allowed) in the Indonesian spelling.
+std::string respell(std::string_view word, Language l);
+// syllabify() for lyrics in another language: each word respelled first.
+std::vector<std::string> syllabify(std::string_view lyrics, Language l);
+// Which syllable of a word carries the stress (0-based), for speech.
+size_t stressedSyllable(const std::vector<std::string>& wordSyllables, Language l);
+
 // Formants (Hz) of a phoneme for a voice with formant scale 1 (adult male), and
 // how strongly it is voiced and noisy.
 struct PhonemeSound {

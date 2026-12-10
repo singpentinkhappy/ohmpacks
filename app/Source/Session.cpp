@@ -1337,11 +1337,57 @@ bool Session::doubleVocal(int track, int clip, juce::String& error)
     return true;
 }
 
-void Session::setLyrics(int track, const std::string& text)
+ohm::Language Session::lyricsLanguage(int track) const
+{
+    ohm::Language l = ohm::Language::Indonesian;
+    if (track >= 0 && track < static_cast<int>(project.tracks.size()))
+        ohm::languageFromCode(project.tracks[static_cast<size_t>(track)].extra["lyricsLanguage"].string(), l);
+    return l;
+}
+
+bool Session::addSpeech(const std::string& text, const ohm::SpeechSettings& settings, juce::String& error)
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
+    auto st = settings;
+    st.sampleRate = 48000.0;
+    auto audio = std::make_shared<ohm::AudioData>(ohm::speak(text, st));
+    if (audio->frames() == 0) { error = "There are no words to speak."; return false; }
+    const std::string key = uniqueAudioName("speech");
+    pool[key] = audio;
+    const double at = engine.position();
+    edit([&](ohm::Project& p) {
+        ohm::Track t;
+        t.kind = ohm::Track::Kind::Audio;
+        t.id = p.newTrackId();
+        t.name = std::string("Speech (") + ohm::speechVoiceName(st.voice) + ")";
+        t.instrument = "audio";
+        t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+        ohm::Json sp = ohm::Json::object();
+        sp.set("text", text);
+        sp.set("language", ohm::languageCode(st.language));
+        sp.set("voice", ohm::speechVoiceName(st.voice));
+        sp.set("rate", st.rate);
+        sp.set("pitch", st.pitch);
+        sp.set("expression", st.expression);
+        t.extra.set("speech", std::move(sp));
+        ohm::AudioClip c;
+        c.file = key;
+        c.start = at;
+        c.length = audio->seconds() * p.bpm / 60.0;
+        t.clips.push_back(c);
+        p.tracks.push_back(std::move(t));
+        p.bars = std::max(p.bars, static_cast<int>(std::ceil((c.start + c.length) / 4.0)));
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+    return true;
+}
+
+void Session::setLyrics(int track, const std::string& text, ohm::Language language)
 {
     if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
-    const auto syllables = ohm::syllabify(text);
+    const auto syllables = ohm::syllabify(text, language);
     edit([&](ohm::Project& p) {
+        p.tracks[static_cast<size_t>(track)].extra.set("lyricsLanguage", ohm::languageCode(language));
         auto& notes = p.tracks[static_cast<size_t>(track)].notes;
         std::vector<size_t> order(notes.size());
         for (size_t i = 0; i < order.size(); ++i) order[i] = i;
