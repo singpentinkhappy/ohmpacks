@@ -25,11 +25,14 @@ python3 tools/soundpacks/build_packs.py --src <sources> --out sounds [--only key
 | `gh/ganjo` | Banjo | CC0 | GitHub `sfzinstruments/ganjo` |
 | `gh/Daegeum-Sanjo-Sampler` | Daegeum | MIT | GitHub `jonijonii/Daegeum-Sanjo-Sampler` |
 | `gh/fp-world-percussion`, `gh/fp-hang-D-minor` | Darbuka strokes, handpan (hang in D minor) | CC0 | FreePats, GitHub `freepats/world-percussion`, `freepats/hang-D-minor` |
-| `freesound/<id>.ogg` | Qanun, sitar, oud, ney, gayageum, baglama, angklung, talempong, glass harp, singing bowl, tabla, darbuka, rebana | CC0, CC-BY 3.0/4.0 (per sound) | Freesound: `python3 tools/soundpacks/fetch_freesound.py --src <sources>` downloads the sounds listed in `freesound.json` |
+| `freesound/<id>.ogg` | Qanun, sitar, oud, ney, gayageum, baglama, angklung, talempong, glass harp, singing bowl, tabla, darbuka, rebana (pack `world-more`); suling, koto, shakuhachi, jegog, water drops, wind, whisper, stones, plates, bamboo (pack `world-extra`) | CC0, CC-BY 3.0/4.0 (per sound) | Freesound: `python3 tools/soundpacks/fetch_freesound.py --src <sources>` downloads the sounds listed in `freesound.json` |
 
-`freesound.json` says which sounds each instrument of the `world-more` pack uses: whole
+`freesound.json` says which sounds each instrument of the `world-more` and `world-extra` packs
+(its `pack` field, `world-more` when missing) uses: whole
 files (single notes, drum strokes) or notes cut out of longer performances (a start, a
 length and the measured pitch; chosen by pitch tracking as the steadiest note per semitone).
+Found sounds are not tuned: their roots are set by hand (`exact`), and `normalize_each` makes
+every take of an instrument as loud as the others because they come from different recordings.
 
 `sfz.py` reads SFZ maps (regions, inherited opcodes, `#include`). Roots come from the
 maps and are fine-tuned to the measured pitch (within 80 cents); the gamelan is tuned by

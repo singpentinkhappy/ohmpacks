@@ -22,7 +22,7 @@ UA = "sample-pack-builder/0.1"
 
 
 def fetch(url):
-    return subprocess.run(["curl", "-sfL", "--retry", "3", "--max-time", "90", "-A", UA, url],
+    return subprocess.run(["curl", "-sfL", "--max-time", "1200", "-A", UA, url],
                           capture_output=True, check=True).stdout
 
 

@@ -568,7 +568,12 @@ def write_freesound_list(out, sounds, used):
         f.write("\n".join(lines))
 
 
-def build_world_more(src, out, q):
+FREESOUND_PACKS = {"world-more": "More World Instruments", "world-extra": "More Indonesian, Japanese and Found Sounds"}
+
+
+def build_freesound_pack(src, out, q, pid):
+    """A pack made from the Freesound sounds in freesound.json: the instruments whose "pack"
+    is pid (world-more when not given)."""
     spec_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "freesound.json")
     fs_dir = os.path.join(src, "freesound")
     if not os.path.isdir(fs_dir):
@@ -576,21 +581,23 @@ def build_world_more(src, out, q):
         return
     spec = json.load(open(spec_path))
     sounds = spec["sounds"]
-    p = Pack(out, "world-more", "More World Instruments", q)
-    used = {}
+    p = Pack(out, pid, FREESOUND_PACKS[pid], q)
 
-    def clip(z):
+    def clip(z, each=False):
         x, sr = load(os.path.join(fs_dir, f"{z['id']}.ogg"))
         if "start" in z:
             a = int(max(0.0, z["start"] - 0.01) * sr)
             x = x[a:a + int((z["dur"] + 0.01) * sr)]
             x = fade_out(x, sr, 40)
+        if each:  # found sounds from different recordings: each one as loud as the others
+            x = x / (np.max(np.abs(x)) + 1e-12)
         return x, sr
 
     for iid, d in spec["instruments"].items():
+        if d.get("pack", "world-more") != pid:
+            continue
         zones = d["zones"]
         ids = [z["id"] for z in zones]
-        used[iid] = ids
         fields = {"velTrack": d.get("vel_track", 0.7)}
         if "rows" in d:
             fields.update(oneShot=True, rows=d["rows"])
@@ -618,7 +625,7 @@ def build_world_more(src, out, q):
         else:
             p.instrument(iid, freesound_credit(sounds, ids), **fields)
         for z in zones:
-            x, sr = clip(z)
+            x, sr = clip(z, d.get("normalize_each", False))
             if "row" in z:
                 p.zone(shaped(x, sr, d["max_s"], -55), sr, row=z["row"])
                 continue
@@ -632,11 +639,13 @@ def build_world_more(src, out, q):
                 p.zone(y, sr, root=root, loop=loop)
             else:
                 p.zone(shaped(x, sr, d.get("max_s", 4.0)), sr, root=root)
-    # Handpan: FreePats Hang in D minor (CC0), five takes of each of its ten notes
-    hang = os.path.join(src, "gh", "fp-hang-D-minor", "Hang-D-minor 20220330.sfz")
-    sfz_instrument(p, hang, "handpan", "fp-hang", max_s=6.0, release=1.5, vel_track=0.6, max_rr=3, check=False)
+    if pid == "world-more":
+        # Handpan: FreePats Hang in D minor (CC0), five takes of each of its ten notes
+        hang = os.path.join(src, "gh", "fp-hang-D-minor", "Hang-D-minor 20220330.sfz")
+        sfz_instrument(p, hang, "handpan", "fp-hang", max_s=6.0, release=1.5, vel_track=0.6, max_rr=3, check=False)
     p.finish()
-    write_freesound_list(out, sounds, used)
+    # the list covers every instrument of freesound.json, so building one pack keeps the others' credits
+    write_freesound_list(out, sounds, {iid: [z["id"] for z in d["zones"]] for iid, d in spec["instruments"].items()})
 
 
 # ---- drums ----------------------------------------------------------------------
@@ -815,7 +824,8 @@ def main():
         "orchestra": lambda: build_orchestra(a.src, a.out, a.quality, sfont),
         "world": lambda: build_world(a.src, a.out, a.quality, sfont),
         "gamelan": lambda: build_gamelan(a.src, a.out, a.quality),
-        "world-more": lambda: build_world_more(a.src, a.out, a.quality),
+        "world-more": lambda: build_freesound_pack(a.src, a.out, a.quality, "world-more"),
+        "world-extra": lambda: build_freesound_pack(a.src, a.out, a.quality, "world-extra"),
         "cabinets": lambda: build_cabinets(a.src, a.out),
     }
     for name, job in jobs.items():
