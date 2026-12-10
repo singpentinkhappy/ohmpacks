@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 // Lyrics: typed as text, split into syllables and laid on the track's notes in order.
 static void editLyrics(Session& s, int track)
@@ -55,6 +56,19 @@ static void captureFailed(const juce::String& why)
                                      .withTitle("Capture Anything").withMessage(why).withButton("OK"), nullptr);
 }
 
+// A small dialog that asks for a name.
+static void askName(const juce::String& title, const juce::String& initial, std::function<void(const std::string&)> done)
+{
+    auto* w = new juce::AlertWindow(title, "", juce::MessageBoxIconType::NoIcon);
+    w->addTextEditor("name", initial, "Name");
+    w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    w->enterModalState(true, juce::ModalCallbackFunction::create([w, done = std::move(done)](int r) {
+        const auto text = w->getTextEditorContents("name").trim();
+        if (r == 1 && text.isNotEmpty()) done(text.toStdString());
+    }), true);
+}
+
 // ------------------------------------------------------------------ edit commands
 
 static constexpr int kEditBase = 900;
@@ -96,6 +110,8 @@ static void addEditItems(juce::PopupMenu& m, Session& s, bool here)
         item(12, "Insert Empty Space Before the Selection (" + len + ")", true);
         item(13, "Delete the Selection's Time (close the gap)", true);
     }
+    m.addSeparator();
+    item(14, "Name the Selection...   a region on instrument tracks", s.selectionHasInstrumentTrack());
 }
 
 static void runEditItem(Session& s, int r, int track, double beat)
@@ -114,6 +130,7 @@ static void runEditItem(Session& s, int r, int track, double beat)
         case 11: s.insertSpace(std::floor((beat >= 0 ? beat : s.engine.position()) / 4.0 + 1e-9) * 4.0, 4.0); break;
         case 12: if (s.hasRegion) s.insertSpace(s.region.from, s.region.length()); break;
         case 13: s.deleteRegionTime(); break;
+        case 14: askName("Name the Selection", "Verse", [&s](const std::string& n) { s.nameSelection(n); }); break;
         default: break;
     }
 }
@@ -373,6 +390,20 @@ public:
             }
             g.setColour(theme::line);
             g.drawHorizontalLine(static_cast<int>(y0) + kLaneHeight - 1, kHeaderWidth, right);
+            for (const auto& reg : t.regions) { // named regions: a box with a name tab
+                const float x = xAt(reg.start), w = std::max(6.0f, xAt(reg.end()) - x);
+                const juce::Rectangle<float> box(x + 0.5f, y0 + 1.5f, w - 1.0f, kLaneHeight - 4.0f);
+                g.setColour(c.withAlpha(0.10f));
+                g.fillRoundedRectangle(box, 4);
+                g.setColour(c.withAlpha(0.7f));
+                g.drawRoundedRectangle(box, 4, 1);
+                const auto tab = box.withHeight(static_cast<float>(kRegionTab));
+                g.setColour(c.withAlpha(0.45f));
+                g.fillRoundedRectangle(tab, 3);
+                g.setColour(theme::ink);
+                g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
+                g.drawText(theme::utf8(reg.name), tab.reduced(4, 0), juce::Justification::centredLeft, true);
+            }
             if (t.kind == ohm::Track::Kind::Instrument && !t.notes.empty()) {
                 int lo = t.notes.front().degree, hi = lo;
                 for (const auto& n : t.notes) { lo = std::min(lo, n.degree); hi = std::max(hi, n.degree); }
@@ -534,6 +565,17 @@ public:
         session.select(track);
         const double beat = beatAt(static_cast<float>(e.x));
         const int c = clipAt(track, static_cast<float>(e.x));
+        const int named = regionTabAt(track, e.getPosition());
+        if (named >= 0) {
+            if (e.mods.isPopupMenu()) { regionMenu(track, named, beat); return; }
+            session.selectNamedRegion(track, named);
+            anchorTrack = track;
+            anchorBeat = beat;
+            mode = Mode::Move; // drag the tab to move the region with its notes (Alt copies)
+            base = session.project;
+            baseRegion = session.region;
+            return;
+        }
         if (e.mods.isPopupMenu()) {
             if (c >= 0) {
                 if (!inRegion(track, beat)) selectClip(track, c);
@@ -578,6 +620,7 @@ public:
     void mouseDoubleClick(const juce::MouseEvent& e) override
     {
         const int track = e.y / kLaneHeight;
+        if (const int named = regionTabAt(track, e.getPosition()); named >= 0) { renameRegion(track, named); return; }
         const int c = clipAt(track, static_cast<float>(e.x));
         if (c < 0) return;
         if (session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)].isComped()) vocaleditors::openTakes(session, track, c);
@@ -655,6 +698,38 @@ public:
     }
 
 private:
+    static constexpr int kRegionTab = 13;
+    int regionTabAt(int track, juce::Point<int> pos) const
+    {
+        if (track < 0 || track >= static_cast<int>(session.project.tracks.size())) return -1;
+        const auto& t = session.project.tracks[static_cast<size_t>(track)];
+        if (t.regions.empty() || pos.y - track * kLaneHeight > kRegionTab + 2) return -1;
+        return ohm::regionAt(t, beatAt(static_cast<float>(pos.x)));
+    }
+    void renameRegion(int track, int index)
+    {
+        const juce::String id = session.project.tracks[static_cast<size_t>(track)].id;
+        const juce::String old = theme::utf8(session.project.tracks[static_cast<size_t>(track)].regions[static_cast<size_t>(index)].name);
+        askName("Rename Region", old, [this, id, index](const std::string& n) {
+            const int t = session.project.indexOf(id.toStdString());
+            if (t >= 0) session.renameRegion(t, index, n);
+        });
+    }
+    void regionMenu(int track, int index, double beat)
+    {
+        session.selectNamedRegion(track, index);
+        juce::PopupMenu m;
+        m.addItem(1, "Rename Region...");
+        m.addItem(2, "Remove the Name   (the notes stay)");
+        m.addSeparator();
+        addEditItems(m, session, true);
+        m.showMenuAsync(juce::PopupMenu::Options(), [this, track, index, beat](int r) {
+            if (r >= kEditBase) { runEditItem(session, r, track, beat); return; }
+            if (track >= static_cast<int>(session.project.tracks.size()) || index >= static_cast<int>(session.project.tracks[static_cast<size_t>(track)].regions.size())) return;
+            if (r == 1) renameRegion(track, index);
+            if (r == 2) session.removeRegion(track, index);
+        });
+    }
     void clipMenu(int track, int c, double beat)
     {
         const auto& clip = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)];
@@ -678,6 +753,22 @@ private:
         fades.addSeparator();
         fades.addItem(63, "Remove Fades", clip.fadeIn > 0 || clip.fadeOut > 0);
         m.addSubMenu("Fades   (or drag the dots on the clip's top corners)", fades);
+        {
+            const auto& clips = session.project.tracks[static_cast<size_t>(track)].clips;
+            bool before = false, after = false;
+            for (size_t k = 0; k < clips.size(); ++k) {
+                if (static_cast<int>(k) == c) continue;
+                const double end = clips[k].start + clips[k].length;
+                before = before || (end >= clip.start - 1e-6 && clips[k].start < clip.start);
+                after = after || (clips[k].start <= clip.start + clip.length + 1e-6 && clips[k].start > clip.start && end > clip.start + clip.length);
+            }
+            juce::PopupMenu xf;
+            static const std::pair<double, const char*> lengths[] = {{0.25, "1/4 beat"}, {0.5, "1/2 beat"}, {1.0, "1 beat"}, {2.0, "2 beats"}};
+            for (int k = 0; k < 4; ++k) xf.addItem(70 + k, juce::String("With the Clip Before   ") + lengths[k].second, before);
+            xf.addSeparator();
+            for (int k = 0; k < 4; ++k) xf.addItem(74 + k, juce::String("With the Clip After   ") + lengths[k].second, after);
+            m.addSubMenu("Crossfade", xf, before || after);
+        }
         m.addItem(42, "Pitch Editor...   move, straighten and reshape each note");
         juce::PopupMenu clean;
         clean.addItem(50, "Clean Up Vocal   all of the below in one go");
@@ -700,6 +791,17 @@ private:
             if (r >= kEditBase) { runEditItem(session, r, track, beat); return; }
             if (track >= static_cast<int>(session.project.tracks.size()) || c >= static_cast<int>(session.project.tracks[static_cast<size_t>(track)].clips.size())) return;
             if (r == 1) { session.edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].clips; v.erase(v.begin() + c); }); session.clearRegion(); }
+            if (r >= 70 && r <= 77) {
+                static constexpr double beats[] = {0.25, 0.5, 1.0, 2.0};
+                const auto& cl = session.project.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)];
+                const double at = r < 74 ? cl.start : cl.start + cl.length;
+                if (session.crossfade(track, at, beats[(r - 70) % 4]) == 0.0)
+                    juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon).withTitle("Crossfade")
+                                                     .withMessage("These clips have no recorded audio past the cut to overlap, so each fades at the cut instead.")
+                                                     .withButton("OK"), nullptr);
+                session.clearRegion();
+                return;
+            }
             if (r >= 60 && r <= 64) {
                 session.edit([&](ohm::Project& p) {
                     auto& cl = p.tracks[static_cast<size_t>(track)].clips[static_cast<size_t>(c)];

@@ -32,7 +32,7 @@ namespace {
 const char* const kProjectKeys[] = {"format", "version", "title", "bpm", "key", "scale", "tuning", "bars", "master",
                                     "loop", "tracks", "samplers", "masterFx", "mods", "midi", "sections"};
 const char* const kTrackKeys[] = {"id", "name", "kind", "inst", "vol", "pan", "rev", "oct", "mute", "solo",
-                                  "lock", "amp", "arm", "color", "notes", "clips", "fx"};
+                                  "lock", "amp", "arm", "color", "notes", "clips", "fx", "regions"};
 
 Json fxToJson(const std::vector<FxSlot>& slots)
 {
@@ -155,6 +155,17 @@ Json Project::toJsonValue() const
             notes.push(std::move(nj));
         }
         j.set("notes", std::move(notes));
+        if (!t.regions.empty()) {
+            Json regions = Json::array();
+            for (const auto& r : t.regions) {
+                Json rj = Json::object();
+                rj.set("t", r.start);
+                rj.set("len", r.length);
+                rj.set("name", r.name);
+                regions.push(std::move(rj));
+            }
+            j.set("regions", std::move(regions));
+        }
         if (t.kind == Track::Kind::Audio || !t.clips.empty()) {
             Json clips = Json::array();
             for (const auto& c : t.clips) {
@@ -431,6 +442,13 @@ bool Project::fromJson(std::string_view text, Project& out, std::string* error)
             n.velocity = clampd(n.velocity, 0.0, 1.0);
             n.degree = std::clamp(n.degree, -64, 64);
             t.notes.push_back(std::move(n));
+        }
+        for (const auto& rj : tj["regions"].items()) {
+            NoteRegion r;
+            r.start = clampd(rj["t"].number(), 0.0, 1e6);
+            r.length = clampd(rj["len"].number(4.0), 1.0 / 64.0, 1e4);
+            r.name = rj["name"].string("");
+            t.regions.push_back(std::move(r));
         }
         for (const auto& cj : tj["clips"].items()) {
             AudioClip c;

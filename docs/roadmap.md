@@ -28,7 +28,12 @@ ruler adds beat ticks and bar.beat numbers when zoomed in, drags scroll at the e
 turns the page to follow the playhead while playing. Clip fades: drag the dots on an audio clip's top
 corners (or the clip menu's Fades: 1 beat in/out, short 10 ms fades, remove), equal-power curves drawn
 on the clip, saved in the .ohm ("fin"/"fout"), played and exported; splitting leaves the cut without a
-fade and trims keep fades inside the clip. Later: named regions for instrument tracks, crossfades
-between overlapping clips.
+fade and trims keep fades inside the clip. Crossfades: the clip menu's Crossfade joins a clip with the
+one before or after it (1/4 beat to 2 beats); both clips reach into each other as far as their audio
+goes and the overlap gets an equal-power crossfade, or each fades at the cut when there is no audio to
+overlap. Named regions on instrument tracks: Edit > Name the Selection makes a region (shown as a box
+with a name tab); click the tab to select it, drag it to move its notes (Alt copies), double-click to
+rename, right-click to remove the name. Copy, paste, duplicate, insert and delete time carry the names
+along.
 
 The browser prototype already demonstrates parts of phases 1 to 5 and is the reference for UI behaviour.

@@ -98,6 +98,10 @@ function `vN → vN+1`.
 
 Audio clips may carry `fin` and `fout`: fade-in and fade-out lengths in beats (equal-power curves; left out when 0).
 
+Instrument tracks may carry `"regions": [{"t": start beat, "len": beats, "name": "Verse riff"}]`, named parts of their
+notes. A crossfade is stored as two overlapping clips with the left clip's `fout` and the right clip's `fin` equal to
+the overlap.
+
 Tracks may carry `"lyricsLanguage": "es"` (the language their lyrics were typed in: id, jv, su, ms, tl, es,
 it, ja, en) and, for a track made by Speak Text, `"speech": {"text", "language", "voice", "rate", "pitch",
 "expression"}`. Lyric syllables are stored respelled (as sung), so older builds sing them the same way.

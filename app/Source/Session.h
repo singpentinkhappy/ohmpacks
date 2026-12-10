@@ -131,6 +131,14 @@ public:
     void selectAll();
     void loopRegion();
     double clipFileSeconds(const ohm::AudioClip& clip) const; // 0 = unknown
+    // Crossfades the two clips of `track` meeting nearest `beat` (see ohm::crossfadeAt).
+    double crossfade(int track, double beat, double beats);
+    // Named regions on instrument tracks: name the selection, rename, remove, select.
+    bool selectionHasInstrumentTrack() const;
+    void nameSelection(const std::string& name);
+    void renameRegion(int track, int index, const std::string& name);
+    void removeRegion(int track, int index);
+    void selectNamedRegion(int track, int index);
     // Adds the tracks of an ensemble part (bonang, imbal, kotekan...) played from
     // the melody on track `source`, right below it. One undo step.
     void generateEnsemble(int source, ohm::EnsembleStyle style);

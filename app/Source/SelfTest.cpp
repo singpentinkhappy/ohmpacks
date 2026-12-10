@@ -172,6 +172,26 @@ int runSelfTest()
             b.clearRegion();
             b.setPosition(2.5);
             check(b.splitAtPlayhead() == 1 && b.project.tracks[static_cast<size_t>(at)].clips.size() == 3, "arrange: split a clip at the playhead");
+            {
+                const double overlap = b.crossfade(at, 2.5, 0.5);
+                const auto& xc = b.project.tracks[static_cast<size_t>(at)].clips;
+                double fadeOut = 0, fadeIn = 0;
+                for (const auto& cl : xc) {
+                    if (std::fabs(cl.start + cl.length - (2.5 + overlap / 2)) < 1e-6) fadeOut = cl.fadeOut;
+                    if (std::fabs(cl.start - (2.5 - overlap / 2)) < 1e-6) fadeIn = cl.fadeIn;
+                }
+                check(overlap >= 0 && fadeOut > 0 && fadeIn > 0, ("arrange: crossfade at a cut, overlap " + juce::String(overlap, 3) + " beats").toRawUTF8());
+                b.undo();
+                b.setRegion({0, 0, 0.0, 4.0});
+                b.nameSelection("Intro riff");
+                check(b.project.tracks[0].regions.size() == 1 && b.project.tracks[0].regions[0].name == "Intro riff", "arrange: name a region on an instrument track");
+                b.selectNamedRegion(0, 0);
+                b.duplicateRegion();
+                check(b.project.tracks[0].regions.size() == 2 && std::fabs(b.project.tracks[0].regions[1].start - 4.0) < 1e-9, "arrange: duplicating a named region copies its name");
+                b.undo();
+                b.undo();
+                b.clearRegion();
+            }
             b.undo();
             b.undo();
             check(b.project.toJson() == a.project.toJson(), "arrange: undo back to the saved song");

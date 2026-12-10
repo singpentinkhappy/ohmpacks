@@ -146,12 +146,21 @@ struct Section {
     double end() const noexcept { return start + length; }
 };
 
+// A named part of an instrument track ("Verse riff"), in beats. It holds the
+// notes that start inside it; editing the region edits those notes.
+struct NoteRegion {
+    double start = 0.0, length = 4.0;
+    std::string name;
+    double end() const noexcept { return start + length; }
+};
+
 struct Track {
     enum class Kind { Instrument, Audio };
     Kind kind = Kind::Instrument;
     std::string id, name, instrument;
     std::vector<Note> notes;      // instrument tracks
     std::vector<AudioClip> clips; // audio tracks
+    std::vector<NoteRegion> regions; // instrument tracks: named parts, in time order
     std::vector<FxSlot> effects;  // insert chain, played in order
     double volume = 0.8, pan = 0.0, reverbSend = 0.2;
     int octave = 0;

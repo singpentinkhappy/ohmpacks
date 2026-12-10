@@ -11,6 +11,7 @@
 
 #include "ohm/Project.h"
 
+#include <functional>
 #include <vector>
 
 namespace ohm {
@@ -25,7 +26,8 @@ struct Region {
     Track::Kind kind = Track::Kind::Instrument;
     std::vector<Note> notes;
     std::vector<AudioClip> clips;
-    bool empty() const noexcept { return notes.empty() && clips.empty(); }
+    std::vector<NoteRegion> regions;
+    bool empty() const noexcept { return notes.empty() && clips.empty() && regions.empty(); }
 };
 
 // What Copy and Cut keep: one region per selected track, top to bottom.
@@ -54,6 +56,23 @@ bool splitClip(AudioClip& clip, double at, double bpm, AudioClip& right);
 void trimClip(AudioClip& clip, double newStart, double newEnd, double bpm, double fileSeconds = 0.0);
 // Splits every clip of the track that `beat` crosses. Returns how many were split.
 int splitClipsAt(Track& track, double beat, double bpm);
+
+// Crossfades the two clips of `track` that meet nearest `beat` (within a beat):
+// each is lengthened into the other as far as its audio allows, for up to
+// `beats` of overlap, and the overlap gets an equal-power crossfade (the left
+// clip's fade-out, the right clip's fade-in). Clips that cannot be lengthened
+// get fades of half the length each at the cut instead. Returns the overlap in
+// beats (0 = faded without overlap), or -1 when no two clips meet there.
+// `fileSeconds` gives the length of a clip's audio (0 = unknown, no limit).
+double crossfadeAt(Track& track, double beat, double beats, double bpm, const std::function<double(const AudioClip&)>& fileSeconds);
+
+// ---- named regions (instrument tracks) ----
+// The region under `beat`, or -1.
+int regionAt(const Track& track, double beat);
+// Names [from, to) of the track: regions it overlaps are cut back to make room.
+void nameRegion(Track& track, double from, double to, const std::string& name);
+// Removes the regions starting inside [from, to) (the notes stay).
+int removeRegions(Track& track, double from, double to);
 
 // ---- one track ----
 Region copyRange(const Track& track, double from, double to, double bpm);

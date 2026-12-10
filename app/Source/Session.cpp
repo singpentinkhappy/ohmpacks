@@ -275,6 +275,57 @@ void Session::loopRegion()
     edit([&](ohm::Project& p) { p.loop = true; p.loopStart = sel.from; p.loopEnd = sel.to; });
 }
 
+double Session::crossfade(int track, double beat, double beats)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return -1.0;
+    ohm::Track copy = project.tracks[static_cast<size_t>(track)];
+    const double overlap = ohm::crossfadeAt(copy, beat, beats, project.bpm, [this](const ohm::AudioClip& c) { return clipFileSeconds(c); });
+    if (overlap < 0) return overlap;
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)] = copy; });
+    return overlap;
+}
+
+bool Session::selectionHasInstrumentTrack() const
+{
+    if (!hasRegion) return false;
+    for (int t = region.firstTrack; t <= region.lastTrack && t < static_cast<int>(project.tracks.size()); ++t)
+        if (t >= 0 && project.tracks[static_cast<size_t>(t)].kind == ohm::Track::Kind::Instrument) return true;
+    return false;
+}
+
+void Session::nameSelection(const std::string& name)
+{
+    checkRegion();
+    if (!selectionHasInstrumentTrack()) return;
+    const auto sel = region;
+    edit([&](ohm::Project& p) {
+        for (int t = sel.firstTrack; t <= sel.lastTrack; ++t)
+            if (p.tracks[static_cast<size_t>(t)].kind == ohm::Track::Kind::Instrument) ohm::nameRegion(p.tracks[static_cast<size_t>(t)], sel.from, sel.to, name);
+    });
+}
+
+void Session::renameRegion(int track, int index, const std::string& name)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    if (index < 0 || index >= static_cast<int>(project.tracks[static_cast<size_t>(track)].regions.size())) return;
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].regions[static_cast<size_t>(index)].name = name; });
+}
+
+void Session::removeRegion(int track, int index)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    if (index < 0 || index >= static_cast<int>(project.tracks[static_cast<size_t>(track)].regions.size())) return;
+    edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].regions; v.erase(v.begin() + index); });
+}
+
+void Session::selectNamedRegion(int track, int index)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    const auto& v = project.tracks[static_cast<size_t>(track)].regions;
+    if (index < 0 || index >= static_cast<int>(v.size())) return;
+    setRegion({track, track, v[static_cast<size_t>(index)].start, v[static_cast<size_t>(index)].end()});
+}
+
 double Session::clipFileSeconds(const ohm::AudioClip& clip) const
 {
     if (clip.isComped()) return 0.0; // takes differ in length

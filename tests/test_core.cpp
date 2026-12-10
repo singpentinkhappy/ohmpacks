@@ -2593,6 +2593,67 @@ static void testSoundPacks()
     lib.setLoader(nullptr);
 }
 
+static void testCrossfadesAndNamedRegions()
+{
+    using ohm::Track;
+    // Crossfade: a clip split in two at beat 4; each half has audio past the cut.
+    {
+        Track t; t.kind = Track::Kind::Audio;
+        ohm::AudioClip whole; whole.file = "a"; whole.start = 0; whole.length = 8; whole.offset = 1.0;
+        ohm::AudioClip right;
+        CHECK(ohm::splitClip(whole, 4.0, 120.0, right));
+        t.clips = {whole, right};
+        auto seconds = [](const ohm::AudioClip&) { return 10.0; }; // 10 s files at 120 BPM = 20 beats
+        CHECK(ohm::crossfadeAt(t, 30.0, 1.0, 120.0, seconds) < 0); // nothing meets there
+        const double overlap = ohm::crossfadeAt(t, 4.2, 1.0, 120.0, seconds);
+        CHECK(near(overlap, 1.0, 1e-9));
+        CHECK(near(t.clips[0].start + t.clips[0].length, 4.5, 1e-9) && near(t.clips[1].start, 3.5, 1e-9));
+        CHECK(near(t.clips[0].fadeOut, 1.0, 1e-9) && near(t.clips[1].fadeIn, 1.0, 1e-9));
+        CHECK(near(t.clips[1].offset, 1.0 + 1.75, 1e-9)); // reads 0.25 s earlier in the file
+        // Gains sum to equal power across the overlap.
+        const double mid = 4.0;
+        const double ga = t.clips[0].fadeGain(mid - t.clips[0].start), gb = t.clips[1].fadeGain(mid - t.clips[1].start);
+        CHECK(near(ga * ga + gb * gb, 1.0, 0.02));
+    }
+    // A clip that starts at the very top of its file cannot reach back: fades at the cut instead.
+    {
+        Track t; t.kind = Track::Kind::Audio;
+        ohm::AudioClip a; a.file = "a"; a.start = 0; a.length = 4; a.offset = 0;
+        ohm::AudioClip b; b.file = "b"; b.start = 4; b.length = 4; b.offset = 0;
+        t.clips = {a, b};
+        auto exact = [](const ohm::AudioClip&) { return 2.0; }; // both files are exactly 4 beats
+        CHECK(near(ohm::crossfadeAt(t, 4.0, 1.0, 120.0, exact), 0.0, 1e-9));
+        CHECK(near(t.clips[0].length, 4.0, 1e-9) && near(t.clips[1].start, 4.0, 1e-9));
+        CHECK(near(t.clips[0].fadeOut, 0.5, 1e-9) && near(t.clips[1].fadeIn, 0.5, 1e-9));
+    }
+    // Named regions travel with their notes.
+    ohm::Project p;
+    p.bpm = 120; p.bars = 8;
+    Track keys; keys.id = "t1"; keys.kind = Track::Kind::Instrument;
+    for (int i = 0; i < 16; ++i) keys.notes.push_back({i * 1.0, 1.0, i % 7, 0.8, ""});
+    p.tracks = {keys};
+    ohm::nameRegion(p.tracks[0], 0, 4, "Intro riff");
+    ohm::nameRegion(p.tracks[0], 4, 12, "Verse riff");
+    ohm::nameRegion(p.tracks[0], 8, 10, "Fill"); // cuts the verse in two
+    auto& rg = p.tracks[0].regions;
+    CHECK(rg.size() == 4 && rg[1].name == "Verse riff" && near(rg[1].length, 4, 1e-9) && rg[2].name == "Fill" && rg[3].name == "Verse riff" && near(rg[3].start, 10, 1e-9));
+    CHECK(ohm::regionAt(p.tracks[0], 9.0) == 2 && ohm::regionAt(p.tracks[0], 20.0) == -1);
+    // Duplicate the intro region: the copy is named too.
+    const auto dup = ohm::duplicateSelection(p, {0, 0, 0.0, 4.0});
+    CHECK(near(dup.from, 4.0, 1e-9) && p.tracks[0].regions.size() == 4 && p.tracks[0].regions[1].name == "Intro riff" && near(p.tracks[0].regions[1].start, 4.0, 1e-9));
+    // Insert a bar inside the fill: it grows; later regions move.
+    ohm::insertTime(p, 9.0, 4.0);
+    const int fill = ohm::regionAt(p.tracks[0], 9.0);
+    CHECK(fill >= 0 && p.tracks[0].regions[static_cast<size_t>(fill)].name == "Fill" && near(p.tracks[0].regions[static_cast<size_t>(fill)].length, 6, 1e-9));
+    ohm::deleteTime(p, 9.0, 13.0);
+    CHECK(near(p.tracks[0].regions[static_cast<size_t>(ohm::regionAt(p.tracks[0], 9.0))].length, 2, 1e-9));
+    // Saved and read back.
+    ohm::Project q;
+    std::string err;
+    CHECK(ohm::Project::fromJson(p.toJson(), q, &err) && q.tracks[0].regions.size() == p.tracks[0].regions.size() && q.tracks[0].regions[0].name == "Intro riff");
+    CHECK(ohm::removeRegions(p.tracks[0], 0, 4.5) == 2 && p.tracks[0].notes.size() >= 16);
+}
+
 static void testArrange()
 {
     using ohm::Track;
@@ -2760,6 +2821,7 @@ int main()
     testLockfree();
     testEditing();
     testArrange();
+    testCrossfadesAndNamedRegions();
     testInstruments();
     testPhysicalModels();
     testSynthEngines();

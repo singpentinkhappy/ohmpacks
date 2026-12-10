@@ -50,6 +50,10 @@ What the desktop app does now:
 - **Zoom and scroll** the arrange view: Zoom slider, Cmd/Ctrl + wheel or pinch (around the mouse),
   Cmd/Ctrl + / - / 0, Shift + wheel or sideways swipe and the scroll bar; the view follows the playhead.
 - **Clip fades**: drag the dots on an audio clip's top corners, or use the clip menu's Fades.
+- **Crossfades**: clip menu > Crossfade with the clip before or after (1/4 beat to 2 beats); the two
+  clips overlap as far as their audio allows, with an equal-power crossfade.
+- **Named regions** on instrument tracks: Edit > Name the Selection. Click a region's name tab to
+  select it, drag it to move its notes (Alt copies), double-click to rename.
 - **Transport**: play/stop (Space), rewind (Enter), record, loop, metronome, tempo, song length,
   bar.beat display.
 - **Key and scale for the whole song**: Major, Minor, Pelog, Slendro, Maqam Hijaz/Rast, Raga Bhairav,
