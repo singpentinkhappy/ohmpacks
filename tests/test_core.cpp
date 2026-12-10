@@ -28,6 +28,7 @@
 #include "ohm/Vocal.h"
 #include "ohm/Speech.h"
 #include "ohm/AmpCapture.h"
+#include "ohm/Sync.h"
 
 #include <algorithm>
 #include <atomic>
@@ -2907,6 +2908,34 @@ static void testArrange()
     }
 }
 
+static void testSync()
+{
+    CHECK(ohm::guessSyncService("/Users/mira/Library/Mobile Documents/com~apple~CloudDocs/OHMPACKS") == ohm::SyncService::ICloud);
+    CHECK(ohm::guessSyncService("/Users/mira/Library/CloudStorage/GoogleDrive-x/My Drive") == ohm::SyncService::GoogleDrive);
+    CHECK(ohm::guessSyncService("C:\\Users\\Mira\\Dropbox") == ohm::SyncService::Dropbox);
+    CHECK(ohm::guessSyncService("C:\\Users\\Mira\\OneDrive\\Music") == ohm::SyncService::OneDrive);
+    CHECK(ohm::guessSyncService("/mnt/share") == ohm::SyncService::Other);
+    const std::vector<std::string> files = {"Song.ohm", "Lagu Baru.ohm"};
+    auto exists = [&](const std::string& n) { return std::find(files.begin(), files.end(), n) != files.end(); };
+    CHECK(ohm::conflictOriginal("Song (1).ohm", exists) == "Song.ohm");
+    CHECK(ohm::conflictOriginal("Song 2.ohm", exists) == "Song.ohm");
+    CHECK(ohm::conflictOriginal("Song (conflicted copy 2026-12-10).ohm", exists) == "Song.ohm");
+    CHECK(ohm::conflictOriginal("Song (Mira's MacBook).ohm", exists) == "Song.ohm");
+    CHECK(ohm::conflictOriginal("Song-LAPTOP-7Q2.ohm", exists) == "Song.ohm");
+    CHECK(ohm::conflictOriginal("Lagu Baru (from Studio PC).ohm", exists) == "Lagu Baru.ohm");
+    CHECK(ohm::conflictOriginal("Song.ohm", exists).empty());
+    CHECK(ohm::conflictOriginal("Track 2.ohm", exists).empty());          // no "Track.ohm": a real name
+    CHECK(ohm::conflictOriginal("Other (live).ohm", exists).empty());
+    CHECK(ohm::conflictCopyName("Song.ohm", "Studio PC") == "Song (from Studio PC).ohm");
+    CHECK(ohm::conflictCopyName("Song.ohm", "a/b:(c)") == "Song (from a b  c).ohm");
+    ohm::SyncLock lock{"Studio PC", 1000000}, back;
+    CHECK(ohm::SyncLock::fromJson(lock.toJson(), back) && back.device == "Studio PC" && back.updatedMs == 1000000);
+    CHECK(!ohm::SyncLock::fromJson("nonsense", back));
+    CHECK(lock.heldElsewhere("Laptop", 1000000 + 60000));
+    CHECK(!lock.heldElsewhere("Studio PC", 1000000 + 60000));       // this device
+    CHECK(!lock.heldElsewhere("Laptop", 1000000 + ohm::kSyncLockStaleMs + 1)); // left by a crash
+}
+
 int main()
 {
     testTunings();
@@ -2919,6 +2948,7 @@ int main()
     testEditing();
     testArrange();
     testAmpCapture();
+    testSync();
     testCrossfadesAndNamedRegions();
     testInstruments();
     testPhysicalModels();

@@ -39,6 +39,7 @@ target_sources(OHMPACKS PRIVATE
     Source/EffectsView.cpp
     Source/RigView.cpp
     Source/RackView.cpp
+    Source/SyncFolder.cpp
     Source/CaptureDialog.cpp
     Source/TunerView.cpp
     Source/ExportView.cpp

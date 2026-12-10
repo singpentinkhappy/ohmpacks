@@ -14,6 +14,7 @@
 #include "ExportView.h"
 #include "VocalEditors.h"
 #include "CaptureDialog.h"
+#include "SyncFolder.h"
 #include "UpdateChecker.h"
 #include "UpdateInstaller.h"
 
@@ -713,6 +714,64 @@ int runSelfTest()
         auto dialog = capturedialog::make(s);
         dialog->setSize(600, 300);
         check(dialog != nullptr, "the Capture an Amp dialog opens");
+    }
+
+    {
+        // Cloud sync through a synced folder: songs list, conflict copies, locks, never overwriting a newer save.
+        err.clear();
+        SyncFolder sync;
+        const juce::File old = sync.folder();
+        const juce::File cloud = dir.getChildFile("My Cloud Drive");
+        cloud.deleteRecursively();
+        cloud.createDirectory();
+        sync.setFolder(cloud);
+        check(sync.enabled() && sync.songsFolder() == cloud.getChildFile("OHMPACKS") && sync.songsFolder().isDirectory(), "pick a sync folder");
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.project.title = "Lagu Hujan";
+        const juce::File f = sync.fileFor(s.project.title, s.file);
+        check(f.getFileName() == "Lagu Hujan.ohm" && s.save(f, err), ("save to the sync folder " + err).toRawUTF8());
+        check(sync.fileFor(s.project.title, s.file) == f, "saving again goes to the same song");
+        check(sync.fileFor(s.project.title, {}).getFileName() == "Lagu Hujan 2.ohm", "a new song never replaces another");
+        f.copyFileTo(f.getSiblingFile("Lagu Hujan (1).ohm"));
+        auto songs = sync.songs();
+        bool listed = false, conflict = false;
+        for (const auto& song : songs) {
+            listed = listed || song.name == "Lagu Hujan";
+            conflict = conflict || (song.name == "Lagu Hujan (1)" && song.conflictOf == "Lagu Hujan");
+        }
+        check(songs.size() == 2 && listed && conflict, "the sync folder lists songs and marks the service's conflict copies");
+        // Locks.
+        SyncFolder::writeLock(f);
+        ohm::SyncLock lock;
+        check(SyncFolder::readLock(f, lock) && lock.device == SyncFolder::deviceName().toStdString()
+                  && !lock.heldElsewhere(lock.device, juce::Time::currentTimeMillis()), "this device's lock");
+        SyncFolder::lockFile(f).replaceWithText(juce::String(ohm::SyncLock{"Studio PC", juce::Time::currentTimeMillis()}.toJson()));
+        check(SyncFolder::readLock(f, lock) && lock.heldElsewhere(SyncFolder::deviceName().toStdString(), juce::Time::currentTimeMillis()),
+              "a song open on another device shows up");
+        SyncFolder::releaseLock(f);
+        check(SyncFolder::lockFile(f).existsAsFile(), "another device's lock is left alone");
+        SyncFolder::lockFile(f).deleteFile();
+        // Another device saves while this one has the song open.
+        check(!s.changedOnDisk(), "nothing changed yet");
+        juce::Thread::sleep(1100); // file times have one-second steps on some file systems
+        {
+            auto otherOwned = std::make_unique<Session>();
+            Session& other = *otherOwned;
+            check(other.load(f, err), "the other device opens it");
+            other.addInstrumentTrack("piano");
+            check(other.save(f, err), "the other device saves");
+        }
+        check(s.changedOnDisk(), "this device sees the song changed elsewhere");
+        const juce::File saved = s.saveKeepingOthers("Laptop", err);
+        check(saved.getFileName() == "Lagu Hujan (from Laptop).ohm" && s.file == saved && f.existsAsFile(),
+              "saving keeps the other device's version and writes a copy");
+        auto r = std::make_unique<Session>();
+        check(r->load(f, err) && r->project.tracks.size() == s.project.tracks.size() + 1, "the other device's save is untouched");
+        check(s.saveKeepingOthers("Laptop", err) == saved, "the copy then saves normally");
+        sync.setFolder(old);
+        check(sync.folder() == old, "the sync setting is restored");
+        SyncFolder::candidates(); // finds nothing here, but must not fail
     }
 
     {
