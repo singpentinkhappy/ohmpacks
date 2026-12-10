@@ -76,6 +76,9 @@ Song level (Phase 4b):
   reads the level of track `src`; `floor` (dB) reads as 0. At most 8.
 - `"midi": [{"cc": 21, "ch": 0, "track": "master", "slot": 3, "param": "gain"}]`: controller mappings
   (`ch` 0 = any channel, `track` a track id or `master`, `slot` the index in that chain).
+- `"captures": {"My Amp": {"type": "mlp28-16-8+fir256", "sr": 48000, ...}}`: amp captures by name (network
+  weights, input and output scale, a 256-tap FIR and the training error). An `ampcapture` effect slot names its
+  capture in `file`.
 | `kind` | `inst` (default) or `audio` |
 | `clips` | audio clips: `file` inside the container, `t` start beat, `len` length in beats, `off` seconds skipped at the start of the file (used for latency compensation), `gain` |
 | `arm` | audio track is armed for recording |

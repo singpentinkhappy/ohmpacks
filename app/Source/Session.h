@@ -15,6 +15,7 @@
 #include "ohm/Tuning.h"
 #include "ohm/Vocal.h"
 #include "ohm/Speech.h"
+#include "ohm/AmpCapture.h"
 
 #include "SoundPacks.h"
 
@@ -225,6 +226,17 @@ public:
     bool importAudio(const juce::File& source, juce::String& error); // onto the selected audio track at the playhead
     // An impulse response for an IR Cabinet or Convolution Reverb ("ir/<name>.wav"), saved inside the .ohm.
     bool importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error);
+    // ---- amp captures ----
+    // A new audio track holding the capture test signal (to play through an amp while recording it).
+    int addCaptureTestTrack();
+    // A track's audio over the song (mono, at the pool's rate), for capturing.
+    bool trackAudioMono(int track, std::vector<float>& out, double& sampleRate, juce::String& error) const;
+    // The dry and amp recordings of two tracks, lined up and trimmed (at most 60 s).
+    bool captureSources(int dryTrack, int ampTrack, std::vector<float>& dry, std::vector<float>& amp, double& sampleRate, juce::String& error) const;
+    // Keeps the capture in the song (under a fresh name) and adds an Amp Capture effect for it
+    // to `track`'s chain (or none when track < 0). One undo step. Returns the name used.
+    std::string storeCapture(ohm::CaptureModel model, int track);
+    std::vector<std::string> captureNames() const;
     juce::String displayName() const;
 
 private:
@@ -235,6 +247,8 @@ private:
     void placeRecording(ohm::Project& p, int track, std::shared_ptr<ohm::AudioData> data, double beat, double latency);
     void publish();
     void refreshCustomInstruments();
+    void refreshCaptures();
+    std::string capturesShown;
     static std::vector<std::string> referencedAudio(const ohm::Project& p); // clips and sampler zones
     bool writeOhm(const juce::File& target, juce::String& error);
     std::shared_ptr<ohm::AudioData> readAudio(juce::InputStream* stream, juce::String& error); // takes ownership

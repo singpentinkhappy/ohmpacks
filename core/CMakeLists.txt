@@ -16,6 +16,7 @@ add_library(ohm_core STATIC
     src/Singing.cpp
     src/Languages.cpp
     src/Speech.cpp
+    src/AmpCapture.cpp
     src/Takes.cpp
     src/Cleanup.cpp
     src/Effects.cpp

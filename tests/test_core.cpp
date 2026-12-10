@@ -27,9 +27,11 @@
 #include "ohm/Update.h"
 #include "ohm/Vocal.h"
 #include "ohm/Speech.h"
+#include "ohm/AmpCapture.h"
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -2677,6 +2679,78 @@ static void testCrossfadesAndNamedRegions()
     CHECK(ohm::removeRegions(p.tracks[0], 0, 4.5) == 2 && p.tracks[0].notes.size() >= 16);
 }
 
+// A made-up amp: bass cut, gain, asymmetric clipping, then a dark speaker.
+static std::vector<float> fakeAmp(const std::vector<float>& in, double sr, double gain)
+{
+    std::vector<float> out(in.size());
+    double hp = 0, prevIn = 0, lp1 = 0, lp2 = 0, sag = 0;
+    const double a = std::exp(-2.0 * 3.14159265358979 * 90.0 / sr), b = 1.0 - std::exp(-2.0 * 3.14159265358979 * 2500.0 / sr);
+    for (size_t i = 0; i < in.size(); ++i) {
+        hp = a * (hp + in[i] - prevIn);
+        prevIn = in[i];
+        sag += 0.0005 * (std::fabs(hp) - sag);
+        const double u = gain * hp / (1.0 + 2.0 * sag);
+        const double clip = std::tanh(u + 0.3) - std::tanh(0.3);
+        lp1 += b * (clip - lp1);
+        lp2 += b * (lp1 - lp2);
+        out[i] = static_cast<float>(0.5 * lp2);
+    }
+    return out;
+}
+
+static void testAmpCapture()
+{
+    const double sr = 48000.0;
+    const auto test = ohm::captureTestSignal(sr);
+    CHECK(test.size() == static_cast<size_t>(40 * sr));
+    float peak = 0;
+    for (float v : test) peak = std::max(peak, std::fabs(v));
+    CHECK(std::fabs(peak - 0.8f) < 1e-4f);
+    // Latency: the amp's recording arrives 123 samples late.
+    auto wet = fakeAmp(test, sr, 12.0);
+    std::vector<float> late(wet.size(), 0.0f);
+    std::copy(wet.begin(), wet.end() - 123, late.begin() + 123);
+    CHECK(ohm::captureLatency(test, late, 2000) >= 123 && ohm::captureLatency(test, late, 2000) <= 130); // plus the amp's own delay
+    // Train on the first 30 s, judge on the sweeps it never heard.
+    const std::vector<float> dryTrain(test.begin(), test.begin() + static_cast<long>(30 * sr));
+    const std::vector<float> wetTrain(wet.begin(), wet.begin() + static_cast<long>(30 * sr));
+    int calls = 0;
+    const auto t0 = std::chrono::steady_clock::now();
+    const auto model = ohm::trainCapture(dryTrain, wetTrain, sr, {4.0, 1}, [&](double) { ++calls; return true; });
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(model.valid() && calls > 5);
+    std::printf("  amp capture: trained in %.1f s, error %.3f\n", took, model.trainError);
+    CHECK(model.trainError < 0.12);
+    auto shared = std::make_shared<ohm::CaptureModel>(model);
+    ohm::CaptureRunner run(shared);
+    double err = 0, sig = 0;
+    for (size_t i = 0; i < test.size(); ++i) {
+        const float y = run.process(test[i]);
+        if (i >= static_cast<size_t>(33 * sr) && i < static_cast<size_t>(39 * sr)) { // the two louder sweeps
+            err += (y - wet[i]) * (y - wet[i]);
+            sig += static_cast<double>(wet[i]) * wet[i];
+        }
+    }
+    std::printf("  amp capture: error on unheard sweeps %.3f\n", err / sig);
+    CHECK(err / sig < 0.3);
+    // Saved and read back, it sounds the same.
+    ohm::CaptureModel back;
+    ohm::Json j;
+    CHECK(ohm::Json::parse(model.toJson().dump(), j) && ohm::CaptureModel::fromJson(j, back) && back.valid());
+    ohm::CaptureRunner a(shared), b2(std::make_shared<ohm::CaptureModel>(back));
+    float diff = 0;
+    for (size_t i = 0; i < 20000; ++i) diff = std::max(diff, std::fabs(a.process(test[i]) - b2.process(test[i])));
+    CHECK(diff < 1e-4f);
+    // Silence in, nothing to learn.
+    CHECK(!ohm::trainCapture(std::vector<float>(48000 * 2, 0.0f), std::vector<float>(48000 * 2, 0.0f), sr).valid());
+    // Cancelling stops it.
+    CHECK(!ohm::trainCapture(dryTrain, wetTrain, sr, {8.0, 1}, [](double) { return false; }).valid());
+    // The library finds a capture by name.
+    ohm::setCaptureLibrary({{"Test Amp", shared}});
+    CHECK(ohm::findCapture("Test Amp") == shared && ohm::findCapture("nope") == nullptr);
+    ohm::setCaptureLibrary({});
+}
+
 static void testArrange()
 {
     using ohm::Track;
@@ -2844,6 +2918,7 @@ int main()
     testLockfree();
     testEditing();
     testArrange();
+    testAmpCapture();
     testCrossfadesAndNamedRegions();
     testInstruments();
     testPhysicalModels();

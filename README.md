@@ -210,6 +210,17 @@ What the desktop app does now:
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the
   amp's effects loop. Drag a knob, click a footswitch, click the amp or cabinet badge to change model.
+- **Rack View**: the View button goes Pedals, Rig, Rack. The rack shows the chain as 19-inch studio
+  units stacked in signal order: a power switch with a lamp (bypass), the name plate, small displays
+  for switches (click to pick) and aluminium knobs with a value arc (drag up or down, Shift for fine,
+  double-click for the default).
+- **Amp Capture**: teach OHMPACKS your own amp (or pedal, or whole rig with cabinet and mic).
+  + Add Effect > Capture an Amp...: Make Test Signal adds a 40-second test track; play it through
+  the amp and record the amp onto another audio track (or use any dry guitar part recorded at the
+  same time as the amp). Pick the dry and amp tracks and press Capture. A small neural network learns
+  the amp in the background (Quick about 20 s, Good about 1 min, Best about 3 min) and lands as an
+  Amp Capture effect (Input, Output, Mix) on the dry track. Captures are saved inside the .ohm; pick
+  another capture from the effect's button or the rack's display.
 - **IR Cabinet and Convolution Reverb**: low-latency convolution (64 samples). IR Cabinet has the six
   cabinets captured as impulse responses, or your own IR file (Load IR File...); Convolution Reverb has
   Small Room, Studio Room, Concert Hall, Cathedral, Plate, Open Pavilion, Temple Courtyard and Cave, or

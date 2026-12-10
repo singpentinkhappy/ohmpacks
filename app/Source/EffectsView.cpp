@@ -1,4 +1,5 @@
 #include "EffectsView.h"
+#include "CaptureDialog.h"
 #include "Platform.h"
 
 #include <algorithm>
@@ -181,6 +182,13 @@ public:
                 knobs.push_back({p.id, theme::utf8(p.name), std::move(knob)});
             }
         }
+        if (info->id == "ampcapture") {
+            irButton = std::make_unique<juce::TextButton>("Choose Capture...");
+            irButton->setTooltip("Which amp capture this runs. Make one with Capture an Amp (it is saved inside the song).");
+            irButton->setWantsKeyboardFocus(false);
+            irButton->onClick = [this] { view.chooseCapture(index, irButton->getScreenBounds()); };
+            addAndMakeVisible(*irButton);
+        }
         if (info->id == "ircab" || info->id == "convreverb") {
             irButton = std::make_unique<juce::TextButton>("Load IR File...");
             irButton->setTooltip("Use your own impulse response (WAV, AIFF or FLAC, up to 10 s). It is saved inside the song.");
@@ -204,7 +212,10 @@ public:
         if (!sl || !info) return;
         on = sl->on;
         for (auto& c : combos) c.box->setSelectedId(juce::roundToInt(ohm::fxParam(*sl, c.id)) + 1, juce::dontSendNotification);
-        if (irButton)
+        if (irButton && info->id == "ampcapture")
+            irButton->setButtonText(sl->file.empty() ? juce::String("Choose Capture...")
+                                                     : "Capture: " + theme::utf8(sl->file) + (ohm::findCapture(sl->file) ? "" : " (missing)"));
+        else if (irButton)
             irButton->setButtonText(sl->file.empty() ? juce::String("Load IR File...")
                                                      : "IR: " + juce::File(theme::utf8(sl->file)).getFileNameWithoutExtension());
         for (auto& k : knobs) {
@@ -314,16 +325,18 @@ public:
         m.addItem(2, "Move Left", index > 0);
         m.addItem(3, "Move Right", index + 1 < count);
         m.addItem(4, "Reset to Default");
-        if (irButton) m.addItem(6, "Load IR File...");
+        const bool capture = info && info->id == "ampcapture";
+        if (irButton) m.addItem(6, capture ? "Choose Capture..." : "Load IR File...");
         m.addSeparator();
         m.addItem(5, "Remove");
         const std::string target = view.target();
         Session* s = &session;
         const int i = index;
         EffectsView* v = &view;
-        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, v, target, i](int r) {
+        const auto area = getScreenBounds();
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, v, target, i, capture, area](int r) {
             if (r == 0) return;
-            if (r == 6) { v->chooseImpulse(i); return; }
+            if (r == 6) { if (capture) v->chooseCapture(i, area); else v->chooseImpulse(i); return; }
             s->edit([&](ohm::Project& pr) {
                 auto* fx = Session::effectsOf(pr, target);
                 if (!fx || i >= static_cast<int>(fx->size())) return;
@@ -576,7 +589,7 @@ private:
 
 // ------------------------------------------------------------------ the view
 
-EffectsView::EffectsView(Session& s) : session(s), rig(s, [this] { return target(); }), tuner(s)
+EffectsView::EffectsView(Session& s) : session(s), rig(s, [this] { return target(); }), rack(s, [this] { return target(); }), tuner(s)
 {
     title.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     title.setColour(juce::Label::textColourId, theme::ink);
@@ -607,12 +620,18 @@ EffectsView::EffectsView(Session& s) : session(s), rig(s, [this] { return target
     };
     clearButton.setTooltip("Remove every effect from this chain");
     for (auto* b : {&addButton, &presetButton, &clearButton}) { b->setWantsKeyboardFocus(false); addAndMakeVisible(*b); }
-    viewButton.setTooltip("Switch between the pedal panels and the rig: stompboxes, amp head and cabinet with cables");
-    viewButton.onClick = [this] { showRig(!rigMode); };
+    viewButton.setTooltip("Switch between the pedal panels, the rig (stompboxes, amp head and cabinet with cables) and the rack (19-inch studio units)");
+    viewButton.onClick = [this] {
+        if (rigMode) showRack(true);
+        else if (rackMode) showRack(false);
+        else showRig(true);
+    };
     tunerButton.setTooltip("Tuner on the audio input: nearest note and the nearest step of the song's scale");
     tunerButton.onClick = [this] { showTuner(!tuner.isActive()); };
     for (auto* b : {&viewButton, &tunerButton}) { b->setWantsKeyboardFocus(false); addAndMakeVisible(*b); }
     addChildComponent(rig);
+    addChildComponent(rack);
+    rack.onCaptureMenu = [this](int slot, juce::Rectangle<int> area) { chooseCapture(slot, area); };
     addChildComponent(tuner);
 
     sendLabel.setText("Reverb Send", juce::dontSendNotification);
@@ -671,11 +690,49 @@ std::string EffectsView::target() const
 void EffectsView::showRig(bool on)
 {
     rigMode = on;
-    viewButton.setButtonText(on ? "Pedal View" : "Rig View");
-    viewport.setVisible(!on);
-    rig.setVisible(on);
+    if (on) rackMode = false;
+    viewButton.setButtonText(rigMode ? "Rack View" : (rackMode ? "Pedal View" : "Rig View"));
+    viewport.setVisible(!rigMode && !rackMode);
+    rig.setVisible(rigMode);
+    rack.setVisible(rackMode);
     resized();
     repaint();
+}
+
+void EffectsView::showRack(bool on)
+{
+    rackMode = on;
+    showRig(false);
+}
+
+void EffectsView::setCapture(int slot, const std::string& name)
+{
+    const std::string t = target();
+    session.edit([&](ohm::Project& p) {
+        auto* fx = Session::effectsOf(p, t);
+        if (fx && slot >= 0 && slot < static_cast<int>(fx->size()) && (*fx)[static_cast<size_t>(slot)].type == "ampcapture")
+            (*fx)[static_cast<size_t>(slot)].file = name;
+    });
+}
+
+void EffectsView::chooseCapture(int slot, juce::Rectangle<int> area)
+{
+    const auto* chain = Session::effectsOf(session.project, target());
+    if (!chain || slot < 0 || slot >= static_cast<int>(chain->size())) return;
+    const std::string current = (*chain)[static_cast<size_t>(slot)].file;
+    const auto names = session.captureNames();
+    juce::PopupMenu m;
+    m.addSectionHeader("Captures in this song");
+    if (names.empty()) m.addItem(-1, "(none yet)", false);
+    for (size_t i = 0; i < names.size(); ++i) m.addItem(static_cast<int>(i) + 1, theme::utf8(names[i]), true, names[i] == current);
+    m.addSeparator();
+    m.addItem(10000, "Capture an Amp...");
+    juce::Component::SafePointer<EffectsView> self(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(area), [self, slot, names](int r) {
+        if (!self || r == 0) return;
+        if (r == 10000) { capturedialog::open(self->session); return; }
+        if (r > 0 && r <= static_cast<int>(names.size())) self->setCapture(slot, names[static_cast<size_t>(r - 1)]);
+    });
 }
 
 void EffectsView::showTuner(bool on)
@@ -730,6 +787,7 @@ void EffectsView::changeListenerCallback(juce::ChangeBroadcaster*)
     if (modulatorSignature() != shownMods) rebuildModulators();
     else for (auto& c : modCards) c->refresh();
     if (rig.isVisible()) rig.repaint();
+    if (rack.isVisible()) rack.repaint();
 }
 
 void EffectsView::timerCallback()
@@ -848,6 +906,7 @@ void EffectsView::resized()
     if (tuner.isVisible()) { tuner.setBounds(r.removeFromTop(64)); r.removeFromTop(6); }
     viewport.setBounds(r);
     rig.setBounds(r);
+    rack.setBounds(r);
     const int h = std::max(200, viewport.getMaximumVisibleHeight());
     int x = 0;
     for (auto& p : pedals) {
@@ -871,7 +930,7 @@ void EffectsView::paint(juce::Graphics& g)
                              modViewport.getBounds().reduced(6), juce::Justification::centredTop, 4);
         }
     }
-    if (rigMode || !pedals.empty() || !Session::effectsOf(session.project, target())) return;
+    if (rigMode || rackMode || !pedals.empty() || !Session::effectsOf(session.project, target())) return;
     g.setColour(theme::mute);
     g.setFont(juce::FontOptions(14.0f));
     g.drawFittedText(master ? "No effects on the master yet.\nTry Presets > Master Polish, or add a Limiter."
@@ -909,7 +968,10 @@ void EffectsView::showAddMenu()
             if (cat[i].category == c) sub.addItem(static_cast<int>(i) + 1, theme::utf8(cat[i].name + "   " + cat[i].description));
         menu.addSubMenu(theme::utf8(c), sub);
     }
+    menu.addSeparator();
+    menu.addItem(100000, "Capture an Amp...   teach Amp Capture your own amp");
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&addButton), [this](int r) {
+        if (r == 100000) { capturedialog::open(session); return; }
         if (r > 0) addEffect(ohm::fxCatalog()[static_cast<size_t>(r - 1)].id);
     });
 }

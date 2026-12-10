@@ -38,6 +38,8 @@ target_sources(OHMPACKS PRIVATE
     Source/LiveLoopsView.cpp
     Source/EffectsView.cpp
     Source/RigView.cpp
+    Source/RackView.cpp
+    Source/CaptureDialog.cpp
     Source/TunerView.cpp
     Source/ExportView.cpp
     Source/Platform.cpp

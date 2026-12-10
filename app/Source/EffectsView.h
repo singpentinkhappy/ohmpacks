@@ -7,9 +7,11 @@
 // pedal to move or remove it, right-click a knob to modulate it or to MIDI
 // learn it. The Modulators column holds the song's LFOs and envelope
 // followers; a knob being modulated shows a coloured ring. Rig shows the same
-// chain as hardware (RigView); Tuner opens a tuner strip over the pedals.
-// IR Cabinet and Convolution Reverb pedals load the user's own IR files.
+// chain as hardware (RigView), Rack as 19-inch studio units (RackView); Tuner opens a tuner strip over the pedals.
+// IR Cabinet and Convolution Reverb pedals load the user's own IR files; Amp
+// Capture runs a capture of the user's own amp (CaptureDialog).
 
+#include "RackView.h"
 #include "RigView.h"
 #include "Session.h"
 #include "TunerView.h"
@@ -37,6 +39,12 @@ public:
 
     void showRig(bool rig);
     bool showingRig() const { return rigMode; }
+    void showRack(bool rack);
+    bool showingRack() const { return rackMode; }
+    RackView& rackView() { return rack; }
+    // The captures menu for an Amp Capture effect (pick one, or make a new one).
+    void chooseCapture(int slot, juce::Rectangle<int> screenArea);
+    void setCapture(int slot, const std::string& name);
     void showTuner(bool on);
     bool showingTuner() const { return tuner.isActive(); }
     RigView& rigView() { return rig; }
@@ -66,8 +74,9 @@ private:
     juce::TextButton trackButton{"Track"}, masterButton{"Master"};
     juce::TextButton addButton{"+ Add Effect"}, presetButton{"Presets"}, clearButton{"Clear"};
     juce::TextButton viewButton{"Rig View"}, tunerButton{"Tuner"};
-    bool rigMode = false;
+    bool rigMode = false, rackMode = false;
     RigView rig;
+    RackView rack;
     TunerView tuner;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Slider sendKnob;
