@@ -364,7 +364,7 @@ std::vector<Instrument> build()
     // Found sound
     v.push_back(metal("Found Sound", "water", "Water Drops", "Drops into a bowl", {1, 2.3f}, {1, .2f}, 0.25f, 0.0f, 0.001f, 1));
     v.push_back(metal("Found Sound", "glass", "Glass Harp", "Rubbed wine glasses", {1, 2.01f, 3.02f}, {1, .2f, .05f}, 5.0f, 0.4f, 0.15f, 1));
-    { auto w = make("Found Sound", "wind", "Wind", "Wind through bamboo", SoundEngine::Noise); w.q = 4; v.push_back(w); }
+    { auto w = make("Found Sound", "wind", "Wind", "Gusting wind", SoundEngine::Noise); w.q = 4; v.push_back(w); }
     { auto w = make("Found Sound", "whisper", "Whisper", "Breathy human whisper", SoundEngine::Noise); w.q = 3; v.push_back(w); }
     v.push_back(metal("Found Sound", "stone", "Stones", "Pebbles clicked together", {1, 2.6f, 4.3f}, {1, .6f, .4f}, 0.06f, 0.0f, 0.0005f, 1));
     v.push_back(metal("Found Sound", "bamboo", "Bamboo Tubes", "Stamped bamboo tubes", {1, 2.4f}, {1, .2f}, 0.5f, 0.0f, 0.002f, -1));

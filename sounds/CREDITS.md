@@ -45,6 +45,66 @@ also in a commercial app. Thank you to the people who recorded them.
 - Source: https://github.com/sgossner/VSCO-2-CE
 - Used for: upright-piano (keys), strings (orchestra), cello-section (orchestra), staccato-strings (orchestra), french-horn (orchestra), trombone (orchestra), tuba (orchestra)
 
+## Freesound recordings by RTB45, lamuk (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: suling (world-extra)
+
+## Freesound recordings by PhonosUPF, tarane468 (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: shakuhachi (world-extra)
+
+## Freesound recordings by paulotantastico (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: jegog (world-extra)
+
+## Freesound recordings by mattfinarelli, qubodup, AardsReal, deleted_user_2104797, MasterSuite (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: water (world-extra)
+
+## Freesound recordings by kevinklang, FunWithSound (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: wind (world-extra)
+
+## Freesound recordings by SensacionARSM, sonidistapo (every sound: licenses/freesound.md)
+
+- License: CC-BY 4.0 and CC0
+- Source: https://freesound.org
+- Used for: whisper (world-extra)
+
+## Freesound recordings by CamoMano, worthahep88, Scottrex05, _StudentofSound_, aerror (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: stone (world-extra)
+
+## Freesound recordings by Erbsland-Music, OwlStorm, cognito perceptu (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: plates (world-extra)
+
+## Freesound recordings by michorvath, Romeo_Kaleikau (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: bamboo (world-extra)
+
+## Freesound recordings by RutgerMuller (every sound: licenses/freesound.md)
+
+- License: CC0
+- Source: https://freesound.org
+- Used for: koto (world-extra)
+
 ## Freesound recordings by barisbozkurt (every sound: licenses/freesound.md)
 
 - License: CC0

@@ -1,0 +1,615 @@
+{
+ "format": 1,
+ "id": "world-extra",
+ "name": "More Indonesian, Japanese and Found Sounds",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "suling",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by RTB45, lamuk (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "suling-000.ogg",
+     "root": 63.409,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 12259,
+     "loopEnd": 30705
+    },
+    {
+     "file": "suling-001.ogg",
+     "root": 66.016,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 33765,
+     "loopEnd": 95423
+    },
+    {
+     "file": "suling-002.ogg",
+     "root": 68.843,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 13626,
+     "loopEnd": 34975
+    },
+    {
+     "file": "suling-003.ogg",
+     "root": 69.582,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 35132,
+     "loopEnd": 100593
+    },
+    {
+     "file": "suling-004.ogg",
+     "root": 70.758,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 25578,
+     "loopEnd": 72201
+    },
+    {
+     "file": "suling-005.ogg",
+     "root": 73.332,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 26460,
+     "loopEnd": 73124
+    },
+    {
+     "file": "suling-006.ogg",
+     "root": 74.615,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 34456,
+     "loopEnd": 98087
+    },
+    {
+     "file": "suling-007.ogg",
+     "root": 76.074,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 11069,
+     "loopEnd": 28010
+    },
+    {
+     "file": "suling-008.ogg",
+     "root": 78.291,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 14817,
+     "loopEnd": 39511
+    },
+    {
+     "file": "suling-009.ogg",
+     "root": 80.515,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 14479,
+     "loopEnd": 37064
+    },
+    {
+     "file": "suling-010.ogg",
+     "root": 81.866,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 14479,
+     "loopEnd": 37419
+    }
+   ],
+   "velTrack": 0.5,
+   "release": 0.25
+  },
+  {
+   "id": "shakuhachi",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by PhonosUPF, tarane468 (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "shakuhachi-000.ogg",
+     "root": 59.953,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 176367
+    },
+    {
+     "file": "shakuhachi-001.ogg",
+     "root": 62.025,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 29656,
+     "loopEnd": 82571
+    },
+    {
+     "file": "shakuhachi-002.ogg",
+     "root": 65.73,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 27797,
+     "loopEnd": 77068
+    },
+    {
+     "file": "shakuhachi-003.ogg",
+     "root": 69.041,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 23131,
+     "loopEnd": 63731
+    },
+    {
+     "file": "shakuhachi-004.ogg",
+     "root": 72.154,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 174708
+    },
+    {
+     "file": "shakuhachi-005.ogg",
+     "root": 73.949,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 169398
+    }
+   ],
+   "velTrack": 0.5,
+   "release": 0.3
+  },
+  {
+   "id": "jegog",
+   "license": "CC0",
+   "credit": "Freesound recordings by paulotantastico (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "jegog-000.ogg",
+     "root": 35.072,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-001.ogg",
+     "root": 37.88,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-002.ogg",
+     "root": 53.789,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-003.ogg",
+     "root": 57.248,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-004.ogg",
+     "root": 59.41,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-005.ogg",
+     "root": 60.898,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-006.ogg",
+     "root": 64.14,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "jegog-007.ogg",
+     "root": 65.665,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.4
+  },
+  {
+   "id": "water",
+   "license": "CC0",
+   "credit": "Freesound recordings by mattfinarelli, qubodup, AardsReal, deleted_user_2104797, MasterSuite (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "water-000.ogg",
+     "root": 68.5,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "water-001.ogg",
+     "root": 71.3,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "water-002.ogg",
+     "root": 72.6,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "water-003.ogg",
+     "root": 76.2,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "water-004.ogg",
+     "root": 83.2,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.6,
+   "release": 0.2
+  },
+  {
+   "id": "wind",
+   "license": "CC0",
+   "credit": "Freesound recordings by kevinklang, FunWithSound (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "wind-000.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 48000,
+     "loopEnd": 190090
+    },
+    {
+     "file": "wind-001.ogg",
+     "root": 64,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 44100,
+     "loopEnd": 176232
+    }
+   ],
+   "velTrack": 0.4,
+   "release": 0.8
+  },
+  {
+   "id": "whisper",
+   "license": "CC-BY 4.0 and CC0",
+   "credit": "Freesound recordings by SensacionARSM, sonidistapo (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "whisper-000.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 17787,
+     "loopEnd": 47083
+    },
+    {
+     "file": "whisper-001.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127,
+     "loopStart": 16160,
+     "loopEnd": 41474
+    }
+   ],
+   "velTrack": 0.5,
+   "release": 0.25
+  },
+  {
+   "id": "stone",
+   "license": "CC0",
+   "credit": "Freesound recordings by CamoMano, worthahep88, Scottrex05, _StudentofSound_, aerror (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "stone-000.ogg",
+     "root": 48,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "stone-001.ogg",
+     "root": 54,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "stone-002.ogg",
+     "root": 60,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "stone-003.ogg",
+     "root": 66,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "stone-004.ogg",
+     "root": 72,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.1
+  },
+  {
+   "id": "plates",
+   "license": "CC0",
+   "credit": "Freesound recordings by Erbsland-Music, OwlStorm, cognito perceptu (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "plates-000.ogg",
+     "root": 58.5,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "plates-001.ogg",
+     "root": 70.6,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "plates-002.ogg",
+     "root": 73.7,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.3
+  },
+  {
+   "id": "bamboo",
+   "license": "CC0",
+   "credit": "Freesound recordings by michorvath, Romeo_Kaleikau (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "bamboo-000.ogg",
+     "root": 57,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "bamboo-001.ogg",
+     "root": 68.9,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.2
+  },
+  {
+   "id": "koto",
+   "license": "CC0",
+   "credit": "Freesound recordings by RutgerMuller (every sound: licenses/freesound.md)",
+   "source": "https://freesound.org",
+   "zones": [
+    {
+     "file": "koto-000.ogg",
+     "root": 39.55,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-001.ogg",
+     "root": 43.444,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-002.ogg",
+     "root": 46.635,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-003.ogg",
+     "root": 50.451,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-004.ogg",
+     "root": 51.459,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-005.ogg",
+     "root": 55.559,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-006.ogg",
+     "root": 57.459,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-007.ogg",
+     "root": 58.559,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-008.ogg",
+     "root": 62.468,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-009.ogg",
+     "root": 63.517,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-010.ogg",
+     "root": 67.235,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-011.ogg",
+     "root": 69.484,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-012.ogg",
+     "root": 79.25,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "koto-013.ogg",
+     "root": 81.485,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.7,
+   "release": 0.4
+  }
+ ],
+ "impulses": []
+}
