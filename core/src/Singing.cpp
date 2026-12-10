@@ -171,6 +171,38 @@ std::vector<std::string> syllabify(std::string_view lyrics)
     return out;
 }
 
+std::vector<std::string> syllabify(std::string_view lyrics, Language lang)
+{
+    if (lang == Language::Indonesian) return syllabify(lyrics);
+    std::vector<std::string> out;
+    size_t i = 0;
+    while (i < lyrics.size()) {
+        const char c = lyrics[i];
+        if ((c == '-' || c == '_' || c == '~') && (i == 0 || !letterByte(lyrics[i - 1])) && (i + 1 >= lyrics.size() || !letterByte(lyrics[i + 1]))) {
+            out.emplace_back("-");
+            ++i;
+            continue;
+        }
+        if (!letterByte(c)) { ++i; continue; }
+        size_t j = i;
+        while (j < lyrics.size() && (letterByte(lyrics[j]) || lyrics[j] == '-')) ++j;
+        // Hyphens inside a word still split it, after respelling each part.
+        std::string_view word = lyrics.substr(i, j - i);
+        size_t a = 0;
+        while (a <= word.size()) {
+            size_t b = word.find('-', a);
+            if (b == std::string_view::npos) b = word.size();
+            if (b > a) {
+                const std::string r = respell(word.substr(a, b - a), lang);
+                if (!r.empty()) splitWord(r, out);
+            }
+            a = b + 1;
+        }
+        i = j;
+    }
+    return out;
+}
+
 const PhonemeSound& phonemeSound(Ph p) noexcept
 {
     //                          f1    f2    f3    b1   b2   b3  voice noise noiseHz noiseQ  ms

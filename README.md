@@ -72,10 +72,16 @@ What the desktop app does now:
   is tested to within 3 cents in Pelog and Slendro.
 - **Text-to-singing**: give a melody to a vocal instrument (Pop Vocal, Sinden, Dangdut Vocal, Mawwal,
   Choir, Dalang Suluk), right-click the track > Lyrics... and type the words. They are split into
-  syllables (Bahasa Indonesia spelling, which also reads Javanese, Sundanese and Malay) and sung on the
-  notes: vowels, consonants, nasals and a rolled r from a formant voice. Each style sings its own way:
+  syllables and sung in the language chosen in the dialog (Bahasa Indonesia, Javanese, Sundanese,
+  Malay, Tagalog, Spanish, Italian, Japanese romaji, and basic English: the words are respelled the
+  way they sound and the language is kept with the track) on the notes: vowels, consonants, nasals and a rolled r from a formant voice. Each style sings its own way:
   pop scoops and light vibrato, Sinden glides (luk) and turns to the next scale step (gregel), Dangdut
   cengkok, all in the song's tuning. A - holds a vowel over the next note.
+- **Speak Text** (File > Speak Text): text-to-speech in the same languages with a Woman, Man, Child
+  or Elder voice, speed, pitch and expression (0 = robot monotone). Sentences fall at the end,
+  questions rise, commas pause and stressed syllables lift. The speech lands as a clip at the
+  playhead on a new track, ready for effects, Vocal Fix or the pitch editor. It is a formant voice
+  made from rules (clear but synthetic); English uses a small dictionary plus spelling rules.
 - **Vocal Fix**: right-click a recorded vocal clip > Vocal Fix. It corrects pitch to the song's own
   scale (Pelog, Slendro, Maqam, Raga... not only 12-TET). Natural keeps vibrato and ornaments such as
   luk, gregel and cengkok; Hard Tune gives the robotic effect. The original take comes back with Undo.

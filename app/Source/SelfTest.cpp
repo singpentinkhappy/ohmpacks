@@ -443,6 +443,37 @@ int runSelfTest()
         check(n.size() == 6 && n[0].lyric == "In" && n[3].lyric == "si" && n[5].lyric == "ra", "lyrics split into syllables on the notes");
         s.undo();
         check(s.project.tracks[static_cast<size_t>(v)].notes[0].lyric.empty(), "one undo removes the lyrics");
+        s.setLyrics(v, "mi coraz\xc3\xb3n", ohm::Language::Spanish);
+        const auto& n2 = s.project.tracks[static_cast<size_t>(v)].notes;
+        check(n2[2].lyric == "ra" && n2[3].lyric == "son" && s.lyricsLanguage(v) == ohm::Language::Spanish, "Spanish lyrics are respelled and the language is kept");
+        {
+            auto dialog = vocaleditors::makeSpeechDialog(s);
+            dialog->setSize(620, 360);
+            juce::Image img(juce::Image::RGB, 620, 360, true);
+            juce::Graphics g(img);
+            dialog->paintEntireComponent(g, true);
+        }
+        // Text-to-speech as a new track at the playhead.
+        juce::String why;
+        const size_t tracksBefore = s.project.tracks.size();
+        ohm::SpeechSettings st;
+        st.voice = ohm::SpeechVoice::Man;
+        s.engine.setPosition(4.0);
+        check(s.addSpeech("Selamat datang di OHMPACKS. Apa kabar?", st, why) && s.project.tracks.size() == tracksBefore + 1,
+              ("Speak Text adds a speech track " + why).toRawUTF8());
+        const auto& sp = s.project.tracks.back();
+        check(sp.kind == ohm::Track::Kind::Audio && sp.clips.size() == 1 && std::fabs(sp.clips[0].start - 4.0) < 1e-6 && s.pool.count(sp.clips[0].file) == 1
+                  && std::fabs(s.pool[sp.clips[0].file]->seconds() - sp.clips[0].length * 60.0 / s.project.bpm) < 0.01
+                  && sp.extra["speech"]["text"].string() == "Selamat datang di OHMPACKS. Apa kabar?",
+              "the speech clip starts at the playhead and keeps its text");
+        check(!s.addSpeech(" ... ", st, why), "nothing to say gives an error");
+        const juce::File f = dir.getChildFile("speech.ohm");
+        auto rOwned = std::make_unique<Session>();
+        check(s.save(f, why) && rOwned->load(f, why) && rOwned->project.tracks.back().extra["speech"]["voice"].string() == "Man"
+                  && rOwned->lyricsLanguage(v) == ohm::Language::Spanish && rOwned->pool.count(rOwned->project.tracks.back().clips[0].file) == 1,
+              ("speech track and lyric language saved in the .ohm " + why).toRawUTF8());
+        s.undo();
+        check(s.project.tracks.size() == tracksBefore, "one undo removes the speech track");
     }
 
     {

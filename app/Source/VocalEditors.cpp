@@ -3,6 +3,7 @@
 #include "Theme.h"
 
 #include "ohm/Takes.h"
+#include "ohm/Speech.h"
 #include "ohm/Vocal.h"
 
 #include <cmath>
@@ -736,6 +737,101 @@ private:
     juce::Label status;
 };
 
+// ------------------------------------------------------------------ speak text
+
+class SpeechDialog final : public juce::Component {
+public:
+    explicit SpeechDialog(Session& s) : session(s)
+    {
+        text.setMultiLine(true, true);
+        text.setReturnKeyStartsNewLine(true);
+        text.setFont(juce::FontOptions(16.0f));
+        text.setTextToShowWhenEmpty("Type what to say. Commas pause, a question mark rises at the end.", theme::mute);
+        addAndMakeVisible(text);
+        for (auto l : ohm::allLanguages()) language.addItem(ohm::languageName(l), language.getNumItems() + 1);
+        language.setSelectedItemIndex(0, juce::dontSendNotification);
+        for (auto v : {ohm::SpeechVoice::Woman, ohm::SpeechVoice::Man, ohm::SpeechVoice::Child, ohm::SpeechVoice::Elder})
+            voice.addItem(ohm::speechVoiceName(v), voice.getNumItems() + 1);
+        voice.setSelectedItemIndex(0, juce::dontSendNotification);
+        addAndMakeVisible(language);
+        addAndMakeVisible(voice);
+        auto slider = [this](juce::Slider& sl, juce::Label& lab, const char* name, double lo, double hi, double def, double step, const char* suffix) {
+            sl.setSliderStyle(juce::Slider::LinearHorizontal);
+            sl.setTextBoxStyle(juce::Slider::TextBoxRight, false, 56, 20);
+            sl.setRange(lo, hi, step);
+            sl.setValue(def, juce::dontSendNotification);
+            sl.setDoubleClickReturnValue(true, def);
+            sl.setTextValueSuffix(suffix);
+            lab.setText(name, juce::dontSendNotification);
+            lab.setColour(juce::Label::textColourId, theme::mute);
+            addAndMakeVisible(sl);
+            addAndMakeVisible(lab);
+        };
+        slider(rate, rateLabel, "Speed", 0.5, 2.0, 1.0, 0.05, "x");
+        slider(pitch, pitchLabel, "Pitch", -12.0, 12.0, 0.0, 0.5, " st");
+        slider(expression, expressionLabel, "Expression", 0.0, 2.0, 1.0, 0.05, "");
+        expression.setTooltip("0 = one pitch (robot), 1 = natural, 2 = lively");
+        add.onClick = [this] { addToSong(); };
+        addAndMakeVisible(add);
+        note.setText("A formant voice made from rules, not a recording: clear but synthetic. English is basic.", juce::dontSendNotification);
+        note.setColour(juce::Label::textColourId, theme::mute);
+        note.setFont(juce::FontOptions(12.0f));
+        addAndMakeVisible(note);
+        setSize(620, 360);
+    }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced(10);
+        auto bottom = r.removeFromBottom(30);
+        add.setBounds(bottom.removeFromRight(150));
+        note.setBounds(bottom);
+        r.removeFromBottom(8);
+        auto row = [&r] { auto x = r.removeFromBottom(26); r.removeFromBottom(4); return x; };
+        auto r3 = row(), r2 = row(), r1 = row();
+        expressionLabel.setBounds(r3.removeFromLeft(80)); expression.setBounds(r3);
+        pitchLabel.setBounds(r2.removeFromLeft(80)); pitch.setBounds(r2);
+        rateLabel.setBounds(r1.removeFromLeft(80)); rate.setBounds(r1);
+        auto top = r.removeFromTop(26);
+        language.setBounds(top.removeFromLeft(220));
+        top.removeFromLeft(8);
+        voice.setBounds(top.removeFromLeft(140));
+        r.removeFromTop(8);
+        text.setBounds(r);
+    }
+    void paint(juce::Graphics& g) override { g.fillAll(theme::bg); }
+
+    ohm::SpeechSettings settings() const
+    {
+        ohm::SpeechSettings st;
+        const int li = language.getSelectedItemIndex();
+        if (li >= 0 && li < static_cast<int>(ohm::allLanguages().size())) st.language = ohm::allLanguages()[static_cast<size_t>(li)];
+        static constexpr ohm::SpeechVoice voices[] = {ohm::SpeechVoice::Woman, ohm::SpeechVoice::Man, ohm::SpeechVoice::Child, ohm::SpeechVoice::Elder};
+        st.voice = voices[std::clamp(voice.getSelectedItemIndex(), 0, 3)];
+        st.rate = rate.getValue();
+        st.pitch = pitch.getValue();
+        st.expression = expression.getValue();
+        return st;
+    }
+    bool addToSong()
+    {
+        juce::String err;
+        if (!session.addSpeech(text.getText().toStdString(), settings(), err)) {
+            warn("Speak Text", err);
+            return false;
+        }
+        note.setText("Added as a new track at the playhead.", juce::dontSendNotification);
+        return true;
+    }
+
+    Session& session;
+    juce::TextEditor text;
+    juce::ComboBox language, voice;
+    juce::Slider rate, pitch, expression;
+    juce::Label rateLabel, pitchLabel, expressionLabel, note;
+    juce::TextButton add{"Add to Song"};
+};
+
 } // namespace
 
 void openTakes(Session& session, int track, int clip)
@@ -752,10 +848,20 @@ void openPitchEditor(Session& session, int track, int clip)
     launch(editor.release(), "Pitch Editor" + theme::dot + theme::utf8(session.project.tracks[static_cast<size_t>(track)].name));
 }
 
+void openSpeech(Session& session)
+{
+    launch(new SpeechDialog(session), "Speak Text");
+}
+
 void closeAll()
 {
     for (auto& w : windows()) if (w != nullptr) delete w.getComponent();
     windows().clear();
+}
+
+std::unique_ptr<juce::Component> makeSpeechDialog(Session& session)
+{
+    return std::make_unique<SpeechDialog>(session);
 }
 
 std::unique_ptr<juce::Component> makeTakesEditor(Session& session, int track, int clip)

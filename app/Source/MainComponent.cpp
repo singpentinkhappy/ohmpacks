@@ -262,6 +262,7 @@ void MainComponent::showFileMenu()
     m.addItem(5, "Import Audio onto Selected Track...", t && t->kind == ohm::Track::Kind::Audio);
     m.addItem(7, "Import Audio as New Tracks (stems)...");
     m.addItem(8, "Import MIDI...");
+    m.addItem(12, "Speak Text (new speech track)...");
     m.addSeparator();
     m.addItem(6, "Export...");
     m.addSeparator();
@@ -282,6 +283,7 @@ void MainComponent::showFileMenu()
             case 9: checkForUpdates(true); break;
             case 10: updates.setAutomaticChecks(!updates.automaticChecks()); break;
             case 11: showSoundPacks(); break;
+            case 12: vocaleditors::openSpeech(session); break;
             default: break;
         }
     });
