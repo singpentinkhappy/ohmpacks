@@ -1,3 +1,5 @@
+#define JUCE_CORE_INCLUDE_JNI_HELPERS 1 // the JNI helpers (LocalRef, CreateJavaInterface...) on Android
+
 #include "Motion.h"
 
 #include <juce_core/juce_core.h>
