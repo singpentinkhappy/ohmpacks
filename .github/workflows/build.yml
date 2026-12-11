@@ -301,6 +301,28 @@ jobs:
           zip -qry dist/OHMPACKS-ios-unsigned.ipa Payload
           ls -la dist
 
+      - name: App Store build and TestFlight upload (when the secrets exist)
+        shell: bash
+        env:
+          IOS_DIST_CERT_P12_B64: ${{ secrets.IOS_DIST_CERT_P12_B64 }}
+          IOS_DIST_CERT_PASS: ${{ secrets.IOS_DIST_CERT_PASS }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
+          APPLE_API_KEY_P8_B64: ${{ secrets.APPLE_API_KEY_P8_B64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          # v* tags and manual runs go to App Store Connect; other runs only check the signing.
+          OHM_UPLOAD: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+        run: |
+          # The signed .ipa stays out of dist/: it only installs through TestFlight or the App Store.
+          installer/ios/appstore.sh Payload/OHMPACKS.app appstore/OHMPACKS-ios-appstore.ipa "${{ github.run_number }}" "$OHM_UPLOAD"
+
+      - name: Upload the App Store build
+        uses: actions/upload-artifact@v4
+        with:
+          name: OHMPACKS-ios-appstore
+          path: appstore/*
+          if-no-files-found: ignore
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
@@ -411,6 +433,37 @@ jobs:
           test "$(unzip -l dist/OHMPACKS-android.apk | grep -cE 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libmp3lame.so')" = 3
           unzip -l dist/OHMPACKS-android.apk | grep -E "assets/LAME/COPYING"
           ls -la dist
+
+      - name: Play Store bundle (v* tags and manual runs)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        working-directory: build-android/Builds/Android
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          ./gradlew --no-daemon bundleRelease_Release
+          aab=$(find app/build/outputs/bundle -name '*.aab' | head -1)
+          mkdir -p "$GITHUB_WORKSPACE/play" && cp "$aab" "$GITHUB_WORKSPACE/play/OHMPACKS-android.aab"
+          jarsigner -verify "$GITHUB_WORKSPACE/play/OHMPACKS-android.aab" | tail -1
+          # Play only takes bundles signed with the same upload key every time, never a one-off key.
+          if [ -n "$PLAY_JSON" ] && [ -n "$KEYSTORE_B64" ]; then echo "OHM_PLAY=1" >> "$GITHUB_ENV"; fi
+
+      - name: Upload to Google Play (internal testing, as a draft)
+        if: env.OHM_PLAY == '1'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.ohmpacks.studio
+          releaseFiles: play/OHMPACKS-android.aab
+          track: internal
+          status: draft
+
+      - name: Upload the Play bundle
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OHMPACKS-android-play
+          path: play/*
 
       - name: Upload app
         uses: actions/upload-artifact@v4

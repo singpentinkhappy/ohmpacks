@@ -84,11 +84,47 @@ Create one with
 and keep a backup: Android only installs an update signed with the same key.
 Without it each build gets a one-off key, so the old app must be uninstalled first.
 
-## iPhone and iPad
+## iPhone and iPad: App Store and TestFlight
 
-The `.ipa` is unsigned. App Store or TestFlight distribution needs an Apple
-Developer account, a distribution certificate and a provisioning profile; until
-then install it with AltStore or Sideloadly.
+The `.ipa` on the release page stays unsigned (for AltStore or Sideloadly). With
+these secrets CI also signs the app for the App Store (`installer/ios/appstore.sh`),
+and on `v*` tags and manual runs uploads it to App Store Connect, where it shows up
+in TestFlight after Apple's processing (about 15 to 30 minutes):
+
+| Secret | What to put in it |
+| --- | --- |
+| `IOS_DIST_CERT_P12_B64` | developer.apple.com > Certificates > + > **Apple Distribution**, exported from Keychain Access with its private key as .p12, then `base64 -i dist.p12 \| pbcopy` |
+| `IOS_DIST_CERT_PASS` | The .p12 password |
+| `IOS_PROFILE_B64` | developer.apple.com > Profiles > + > **App Store Connect**, App ID `com.ohmpacks.studio`, that certificate; download it, then `base64 -i OHMPACKS.mobileprovision \| pbcopy` |
+| `APPLE_API_KEY_P8_B64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` | The same App Store Connect API key as for macOS notarization (role App Manager or Developer) |
+
+Once, by hand: register the App ID `com.ohmpacks.studio` (Identifiers > +), then in
+App Store Connect make the app (My Apps > + > New App, bundle ID `com.ohmpacks.studio`).
+Each upload gets the run number as its build number, so builds never clash. The
+app declares that it only uses standard HTTPS (`ITSAppUsesNonExemptEncryption` =
+NO), so no export compliance questions come up. Screenshots, the description, the
+privacy answers (no data collected) and the review submission stay in App Store
+Connect.
+
+## Android: Google Play
+
+On `v*` tags and manual runs CI also builds the Play bundle (`OHMPACKS-android.aab`,
+signed with the `ANDROID_KEYSTORE_*` key above as the upload key, targeting API 36 as
+Play requires since August 2026). With one more secret it is uploaded to the
+**internal testing** track as a draft release:
+
+| Secret | What to put in it |
+| --- | --- |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud console > IAM > Service accounts > + > Keys > Add key > JSON; paste the whole file. Then Play Console > Users and permissions > Invite new users > that account's email, with "Release apps to testing tracks" for OHMPACKS |
+
+Once, by hand: create the app in the Play Console (package `com.ohmpacks.studio`),
+turn on Play App Signing, and upload the first `.aab` yourself (Play takes API
+uploads only after that; the bundle is in the run's artifacts as
+`OHMPACKS-android-play`). From then on each tag lands in Internal testing as a
+draft; review it there and roll it out or promote it to production.
+
+The `ANDROID_KEYSTORE_*` secrets are required for Play: a bundle signed with a
+one-off key is never uploaded.
 
 ## Update check
 
