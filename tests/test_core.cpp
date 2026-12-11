@@ -29,10 +29,14 @@
 #include "ohm/Speech.h"
 #include "ohm/AmpCapture.h"
 #include "ohm/Sync.h"
+#include "ohm/Delta.h"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <random>
+#include <fstream>
+#include <filesystem>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -2496,6 +2500,17 @@ static void testUpdate()
     CHECK(!parseLatestRelease(R"({"tag_name":"v0.9.0","draft":false,"prerelease":true})", "macos", r));
     CHECK(!parseLatestRelease(R"({"message":"Not Found"})", "macos", r));
     CHECK(!parseLatestRelease("not json", "macos", r));
+    // The delta update from the running version, only with a checksum.
+    const std::string withDelta = R"({"tag_name":"v0.8.0","draft":false,"prerelease":false,"assets":[
+        {"name":"OHMPACKS-linux-x86_64.AppImage","browser_download_url":"https://example.com/a","size":90000000,
+         "digest":"sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"},
+        {"name":"OHMPACKS-linux-update-from-0.7.0.ohmdelta","browser_download_url":"https://example.com/d","size":4000000,
+         "digest":"sha256:1111111111111111111111111111111111111111111111111111111111111111"},
+        {"name":"OHMPACKS-linux-update-from-0.6.0.ohmdelta","browser_download_url":"https://example.com/old","size":9000000}]})";
+    CHECK(parseLatestRelease(withDelta, "linux", r, "0.7.0") && r.deltaUrl == "https://example.com/d" && r.deltaSize == 4000000
+          && r.deltaSha256 == std::string(64, '1'));
+    CHECK(parseLatestRelease(withDelta, "linux", r, "0.6.0") && r.deltaUrl.empty()); // no digest: full installer
+    CHECK(parseLatestRelease(withDelta, "linux", r, "0.5.0") && r.deltaUrl.empty() && !r.downloadUrl.empty());
 }
 
 // Sound packs: recorded instruments replace the synthesized ones by id.
@@ -2936,6 +2951,103 @@ static void testSync()
     CHECK(!lock.heldElsewhere("Laptop", 1000000 + ohm::kSyncLockStaleMs + 1)); // left by a crash
 }
 
+static void testDelta()
+{
+    namespace fs = std::filesystem;
+    CHECK(ohm::sha256Hex("", 0) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(ohm::sha256Hex("abc", 3) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    const std::string million(1000000, 'a');
+    CHECK(ohm::sha256Hex(million.data(), million.size()) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+    // Byte deltas: an "executable" with code moved around, inserted and deleted.
+    std::mt19937 rng(7);
+    std::vector<uint8_t> oldData(400000), newData;
+    for (auto& b : oldData) b = static_cast<uint8_t>(rng());
+    newData.insert(newData.end(), oldData.begin() + 1000, oldData.begin() + 150000);  // the start dropped
+    for (int i = 0; i < 3000; ++i) newData.push_back(static_cast<uint8_t>(rng()));      // new code
+    newData.insert(newData.end(), oldData.begin() + 250000, oldData.end());            // a block moved up
+    newData.insert(newData.end(), oldData.begin() + 150000, oldData.begin() + 250000);
+    for (size_t i = 5000; i < newData.size(); i += 9973) newData[i] ^= 0x5a;           // scattered changed addresses
+    const auto d = ohm::makeByteDelta(oldData, newData);
+    std::vector<uint8_t> rebuilt;
+    CHECK(ohm::applyByteDelta(oldData, d, rebuilt) && rebuilt == newData);
+    std::printf("  byte delta: %zu of %zu bytes\n", d.size(), newData.size());
+    CHECK(d.size() < newData.size() / 20);
+    CHECK(!ohm::applyByteDelta(std::vector<uint8_t>(oldData.begin(), oldData.end() - 1), d, rebuilt)); // another old file
+    auto bad = d;
+    bad[bad.size() / 2] ^= 0xff;
+    CHECK(!ohm::applyByteDelta(oldData, bad, rebuilt) || rebuilt != newData);
+    std::vector<uint8_t> empty;
+    CHECK(ohm::applyByteDelta(empty, ohm::makeByteDelta(empty, newData), rebuilt) && rebuilt == newData);
+    CHECK(ohm::applyByteDelta(oldData, ohm::makeByteDelta(oldData, empty), rebuilt) && rebuilt.empty());
+
+    // Trees: an app bundle from one version to the next.
+    const fs::path root = fs::temp_directory_path() / "ohm-delta-test";
+    fs::remove_all(root);
+    auto write = [](const fs::path& p, const std::vector<uint8_t>& data) {
+        fs::create_directories(p.parent_path());
+        std::ofstream(p, std::ios::binary).write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    };
+    auto bytes = [](const std::string& s) { return std::vector<uint8_t>(s.begin(), s.end()); };
+    const fs::path a = root / "old/OHMPACKS.app", b = root / "new/OHMPACKS.app";
+    write(a / "Contents/MacOS/OHMPACKS", oldData);
+    write(a / "Contents/Resources/Sounds/piano.ogg", bytes(std::string(50000, 'p')));
+    write(a / "Contents/Resources/old.txt", bytes("going away"));
+    write(a / "Contents/Info.plist", bytes("<plist>0.7.0</plist>"));
+    write(b / "Contents/MacOS/OHMPACKS", newData);
+    write(b / "Contents/Resources/Sounds/piano.ogg", bytes(std::string(50000, 'p')));
+    write(b / "Contents/Resources/Sounds/gong.ogg", bytes(std::string(3000, 'g')));
+    write(b / "Contents/Info.plist", bytes("<plist>0.8.0</plist>"));
+    write(b / "unins000.dat", bytes("install log"));
+    fs::create_directories(b / "Contents/PlugIns");
+    fs::permissions(b / "Contents/MacOS/OHMPACKS", fs::perms::owner_exec, fs::perm_options::add);
+#if !defined(_WIN32)
+    fs::create_symlink("Sounds/piano.ogg", b / "Contents/Resources/default.ogg");
+#endif
+    const std::string delta = (root / "u.ohmdelta").string();
+    ohm::DeltaStats st;
+    std::string err;
+    CHECK(ohm::makeTreeDelta(a.string(), b.string(), "0.7.0", "0.8.0", "macos", delta, &st, err));
+    std::printf("  tree delta: %zu same, %zu patched, %zu new, %zu removed, %llu bytes\n", st.copied, st.patched, st.added, st.removed,
+                static_cast<unsigned long long>(st.bytes));
+    CHECK(st.copied == 1 && st.patched == 1 && st.added == 2 && st.removed == 1 && st.bytes < 60000);
+    ohm::DeltaInfo info;
+    CHECK(ohm::readDeltaInfo(delta, info, err) && info.from == "0.7.0" && info.to == "0.8.0" && info.removed.size() == 1
+          && info.removed[0] == "Contents/Resources/old.txt");
+    const fs::path staged = root / "staged/OHMPACKS.app";
+    CHECK(ohm::applyTreeDelta(a.string(), delta, staged.string(), err));
+    if (!err.empty()) std::printf("  apply: %s\n", err.c_str());
+    std::vector<ohm::TreeEntry> want, got;
+    CHECK(ohm::scanTree(b.string(), want, err) && ohm::scanTree(staged.string(), got, err) && want.size() == got.size());
+    bool same = want.size() == got.size();
+    for (size_t i = 0; same && i < want.size(); ++i)
+        same = want[i].path == got[i].path && want[i].sha == got[i].sha && want[i].kind == got[i].kind && want[i].exec == got[i].exec && want[i].link == got[i].link;
+    CHECK(same);
+    CHECK(!fs::exists(staged / "unins000.dat"));
+    CHECK(!ohm::applyTreeDelta(a.string(), delta, staged.string(), err)); // the staging place must be fresh
+    // A changed install is refused, and nothing half-built is left.
+    write(a / "Contents/Resources/Sounds/piano.ogg", bytes(std::string(50000, 'q')));
+    const fs::path staged2 = root / "staged2/OHMPACKS.app";
+    CHECK(!ohm::applyTreeDelta(a.string(), delta, staged2.string(), err) && !fs::exists(staged2));
+    // A damaged delta is refused.
+    {
+        std::fstream f(delta, std::ios::in | std::ios::out | std::ios::binary);
+        f.seekp(-10, std::ios::end);
+        f.put('\x42');
+    }
+    CHECK(!ohm::readDeltaInfo(delta, info, err));
+    // One file (an AppImage).
+    write(root / "old.AppImage", oldData);
+    write(root / "new.AppImage", newData);
+    const std::string d2 = (root / "app.ohmdelta").string();
+    CHECK(ohm::makeTreeDelta((root / "old.AppImage").string(), (root / "new.AppImage").string(), "0.7.0", "0.8.0", "linux", d2, &st, err));
+    const bool appliedOne = ohm::applyTreeDelta((root / "old.AppImage").string(), d2, (root / "staged.AppImage").string(), err);
+    if (!appliedOne) std::printf("  apply one file: %s\n", err.c_str());
+    CHECK(appliedOne
+          && ohm::sha256File((root / "staged.AppImage").string()) == ohm::sha256Hex(newData.data(), newData.size()));
+    CHECK(ohm::deltaAssetName("linux", "v0.7.0") == "OHMPACKS-linux-update-from-0.7.0.ohmdelta");
+    fs::remove_all(root);
+}
+
 int main()
 {
     testTunings();
@@ -2949,6 +3061,7 @@ int main()
     testArrange();
     testAmpCapture();
     testSync();
+    testDelta();
     testCrossfadesAndNamedRegions();
     testInstruments();
     testPhysicalModels();

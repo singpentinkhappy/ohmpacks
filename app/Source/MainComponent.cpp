@@ -743,6 +743,9 @@ void MainComponent::checkForUpdates(bool manual)
         const juce::String version = theme::utf8(info.version);
         juce::String message = "You have " + current + ".";
         if (!info.notes.empty()) message << "\n\n" << theme::utf8(info.notes);
+        if (!info.deltaUrl.empty() && UpdateInstaller::canInstall(info) && info.deltaSize > 0)
+            message << "\n\nSmall update: " << juce::String(static_cast<double>(info.deltaSize) / 1e6, 1) << " MB instead of "
+                    << juce::String(static_cast<double>(info.size) / 1e6, 0) << " MB.";
         // iPhone/iPad builds are sideloaded, so they open the release page instead of a file.
         const juce::URL target(theme::utf8(info.downloadUrl.empty() || juce::String(UpdateChecker::platformName()) == "ios"
                                                ? info.pageUrl : info.downloadUrl));

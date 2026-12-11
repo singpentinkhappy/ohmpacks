@@ -205,6 +205,18 @@ jobs:
           # Check it: run the app from the AppImage.
           ./dist/OHMPACKS-linux-x86_64.AppImage --self-test
 
+      - name: Delta update from the previous release (v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${{ matrix.name }}" in
+            windows) installer/delta/make-delta.sh windows build/core/Release/ohm_delta.exe "$RUNNER_TEMP/ohm-install" ;;
+            macos)   installer/delta/make-delta.sh macos build/core/ohm_delta dist/OHMPACKS-macos.dmg ;;
+            linux)   installer/delta/make-delta.sh linux build/core/ohm_delta dist/OHMPACKS-linux-x86_64.AppImage ;;
+          esac
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:

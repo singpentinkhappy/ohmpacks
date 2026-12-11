@@ -20,6 +20,7 @@
 
 #include <juce_cryptography/juce_cryptography.h>
 #include "ohm/Assist.h"
+#include "ohm/Delta.h"
 #include "ohm/AmpCapture.h"
 #include "ohm/Export.h"
 #include "ohm/Effects.h"
@@ -1213,6 +1214,32 @@ int runSelfTest()
         ohm::ReleaseInfo noDigest;
         noDigest.downloadUrl = "https://example.com/x";
         check(!UpdateInstaller::canInstall(noDigest), "no checksum, no in-place install");
+        // The SHA-256 in JUCE and in the core agree (the core checks delta updates).
+        check(sha == juce::String(ohm::sha256File(source.getFullPathName().toStdString())), "the core's SHA-256 matches JUCE's");
+       #if JUCE_LINUX
+        // A delta update for an AppImage: the new version is built next to it, then checked.
+        {
+            const juce::File image = tmp.getChildFile("OHMPACKS.AppImage"), next = tmp.getChildFile("next.AppImage");
+            juce::MemoryBlock nextData(data);
+            for (size_t i = 1000; i < nextData.getSize(); i += 4096) static_cast<char*>(nextData.getData())[i] ^= 0x33;
+            image.replaceWithData(data.getData(), data.getSize());
+            next.replaceWithData(nextData.getData(), nextData.getSize());
+            const juce::File delta = tmp.getChildFile("u.ohmdelta");
+            std::string err;
+            check(ohm::makeTreeDelta(image.getFullPathName().toStdString(), next.getFullPathName().toStdString(), JUCE_APPLICATION_VERSION_STRING,
+                                     "99.0.0", "linux", delta.getFullPathName().toStdString(), nullptr, err), ("make a delta update " + err).c_str());
+            const juce::String before = juce::SystemStats::getEnvironmentVariable("APPIMAGE", {});
+            setenv("APPIMAGE", image.getFullPathName().toRawUTF8(), 1);
+            juce::String stageError;
+            const juce::File staged = UpdateInstaller::stageDelta(delta, {}, stageError);
+            check(UpdateInstaller::isStaged(staged) && staged.getSize() == next.getSize()
+                      && juce::SHA256(staged).toHexString() == juce::SHA256(next).toHexString(), ("a delta update builds the new AppImage " + stageError).toRawUTF8());
+            image.replaceWithText("changed by hand");
+            const juce::File refused = UpdateInstaller::stageDelta(delta, {}, stageError);
+            check(refused == juce::File() && stageError.isNotEmpty(), "a changed AppImage gets the full installer instead");
+            if (before.isEmpty()) unsetenv("APPIMAGE"); else setenv("APPIMAGE", before.toRawUTF8(), 1);
+        }
+       #endif
         tmp.deleteRecursively();
     }
 

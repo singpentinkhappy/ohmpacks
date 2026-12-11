@@ -1,5 +1,6 @@
 #include "ohm/Update.h"
 
+#include "ohm/Delta.h"
 #include "ohm/Json.h"
 
 #include <cctype>
@@ -57,7 +58,7 @@ const char* installerAssetName(const std::string& platform)
     return "";
 }
 
-bool parseLatestRelease(const std::string& json, const std::string& platform, ReleaseInfo& out)
+bool parseLatestRelease(const std::string& json, const std::string& platform, ReleaseInfo& out, const std::string& currentVersion)
 {
     Json j;
     if (!Json::parse(json, j) || !j.isObject()) return false;
@@ -77,6 +78,15 @@ bool parseLatestRelease(const std::string& json, const std::string& platform, Re
             // GitHub gives every release asset a digest: "sha256:<hex>".
             const std::string digest = asset["digest"].string();
             if (digest.rfind("sha256:", 0) == 0 && isSha256(digest.substr(7))) out.sha256 = digest.substr(7);
+        }
+    const std::string delta = currentVersion.empty() ? std::string() : deltaAssetName(platform, currentVersion);
+    for (const auto& asset : j["assets"].items())
+        if (!delta.empty() && asset["name"].string() == delta) {
+            const std::string digest = asset["digest"].string();
+            if (digest.rfind("sha256:", 0) != 0 || !isSha256(digest.substr(7))) continue; // never without a checksum
+            out.deltaUrl = asset["browser_download_url"].string();
+            out.deltaSize = static_cast<long long>(asset["size"].number(0));
+            out.deltaSha256 = digest.substr(7);
         }
     return true;
 }

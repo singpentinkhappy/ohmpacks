@@ -26,7 +26,10 @@ The app checks for a newer release once a day and offers the right installer (Fi
 Updates...). On Windows (installed with the setup), macOS and the Linux AppImage, **Install and
 Restart** downloads it, checks it against the SHA-256 checksum GitHub lists for the release, and
 installs it when OHMPACKS closes (on macOS the new app's signature is checked too), then opens the new
-version. Your song is saved first if it has changes. Phones, tablets and the Linux tar.gz get the
+version. Your song is saved first if it has changes. When the release has a **delta update** from your
+version (CI makes one from the previous release on each v* tag), only that is downloaded: unchanged
+files are kept, changed ones patched, and every rebuilt file is checked against the release before the
+swap; a changed install falls back to the full installer. Phones, tablets and the Linux tar.gz get the
 download page. Signed and notarized builds are set up with repository secrets: see
 [docs/signing.md](docs/signing.md).
 
