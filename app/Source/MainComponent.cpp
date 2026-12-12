@@ -6,6 +6,7 @@
 #include "ComposeView.h"
 
 #include "VocalEditors.h"
+#include "CaptureDialog.h"
 
 namespace {
 constexpr int kBar = 52;
@@ -139,6 +140,7 @@ MainComponent::~MainComponent()
 {
     stopTimer();
     vocaleditors::closeAll(); // they edit the session
+    capturedialog::closeAll();
     deviceManager.removeMidiInputDeviceCallback({}, this);
     typing.releaseAll();
     Session::autosaveFile().deleteFile(); // a clean quit leaves nothing to recover

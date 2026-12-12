@@ -27,9 +27,11 @@
 #include "ohm/Update.h"
 #include "ohm/Vocal.h"
 #include "ohm/Speech.h"
+#include "ohm/AmpCapture.h"
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1099,7 +1101,7 @@ static void testEffects()
 {
     const double sr = 48000.0;
     // Catalog: every effect builds, defaults lie in range, names are plain.
-    CHECK(ohm::fxCatalog().size() == 29);
+    CHECK(ohm::fxCatalog().size() == 30);
     for (const auto& f : ohm::fxCatalog()) {
         CHECK(ohm::makeFxUnit(f.id) != nullptr);
         CHECK(f.params.size() <= static_cast<size_t>(ohm::kMaxFxParams));
@@ -2180,6 +2182,29 @@ static void testTouch()
     p.scale = "slendro";
     auto b = touchLayoutFor(p, saron);
     CHECK(b.kind == TouchKind::Bars && b.ringsUntilDamped && b.pads.size() == 6 && b.pads[3].label.find('5') != std::string::npos);
+    {
+        Track angklung = keys;
+        angklung.instrument = "angklung";
+        const auto an = touchLayoutFor(p, angklung);
+        CHECK(an.kind == TouchKind::Bars && an.rattles && !an.ringsUntilDamped && !b.rattles);
+        // Shake detection: still and slowly tilted = nothing; a 6 Hz shake = about 12 strokes a second.
+        ShakeDetector sd;
+        int strokes = 0;
+        for (int i = 0; i < 120; ++i) {
+            const double t = i / 60.0, ang = t * 0.8; // tilting the phone over 2 s
+            strokes += sd.feed(t, static_cast<float>(std::sin(ang)), 0.0f, static_cast<float>(std::cos(ang))) > 0 ? 1 : 0;
+        }
+        CHECK(strokes == 0 && !sd.shaking(2.0));
+        float strongest = 0;
+        for (int i = 120; i < 180; ++i) {
+            const double t = i / 60.0;
+            const float f = sd.feed(t, static_cast<float>(std::sin(1.6) + 1.5 * std::sin(6.283185307179586 * 6.0 * t)), 0.0f, static_cast<float>(std::cos(1.6)));
+            strokes += f > 0 ? 1 : 0;
+            strongest = std::max(strongest, f);
+        }
+        CHECK(strokes >= 8 && strokes <= 14 && sd.shaking(3.0) && strongest > 0.5f && strongest <= 1.0f);
+        CHECK(!sd.shaking(3.5));
+    }
     Track kendang = keys;
     kendang.instrument = "kendang";
     auto d = touchLayoutFor(p, kendang);
@@ -2593,6 +2618,139 @@ static void testSoundPacks()
     lib.setLoader(nullptr);
 }
 
+static void testCrossfadesAndNamedRegions()
+{
+    using ohm::Track;
+    // Crossfade: a clip split in two at beat 4; each half has audio past the cut.
+    {
+        Track t; t.kind = Track::Kind::Audio;
+        ohm::AudioClip whole; whole.file = "a"; whole.start = 0; whole.length = 8; whole.offset = 1.0;
+        ohm::AudioClip right;
+        CHECK(ohm::splitClip(whole, 4.0, 120.0, right));
+        t.clips = {whole, right};
+        auto seconds = [](const ohm::AudioClip&) { return 10.0; }; // 10 s files at 120 BPM = 20 beats
+        CHECK(ohm::crossfadeAt(t, 30.0, 1.0, 120.0, seconds) < 0); // nothing meets there
+        const double overlap = ohm::crossfadeAt(t, 4.2, 1.0, 120.0, seconds);
+        CHECK(near(overlap, 1.0, 1e-9));
+        CHECK(near(t.clips[0].start + t.clips[0].length, 4.5, 1e-9) && near(t.clips[1].start, 3.5, 1e-9));
+        CHECK(near(t.clips[0].fadeOut, 1.0, 1e-9) && near(t.clips[1].fadeIn, 1.0, 1e-9));
+        CHECK(near(t.clips[1].offset, 1.0 + 1.75, 1e-9)); // reads 0.25 s earlier in the file
+        // Gains sum to equal power across the overlap.
+        const double mid = 4.0;
+        const double ga = t.clips[0].fadeGain(mid - t.clips[0].start), gb = t.clips[1].fadeGain(mid - t.clips[1].start);
+        CHECK(near(ga * ga + gb * gb, 1.0, 0.02));
+    }
+    // A clip that starts at the very top of its file cannot reach back: fades at the cut instead.
+    {
+        Track t; t.kind = Track::Kind::Audio;
+        ohm::AudioClip a; a.file = "a"; a.start = 0; a.length = 4; a.offset = 0;
+        ohm::AudioClip b; b.file = "b"; b.start = 4; b.length = 4; b.offset = 0;
+        t.clips = {a, b};
+        auto exact = [](const ohm::AudioClip&) { return 2.0; }; // both files are exactly 4 beats
+        CHECK(near(ohm::crossfadeAt(t, 4.0, 1.0, 120.0, exact), 0.0, 1e-9));
+        CHECK(near(t.clips[0].length, 4.0, 1e-9) && near(t.clips[1].start, 4.0, 1e-9));
+        CHECK(near(t.clips[0].fadeOut, 0.5, 1e-9) && near(t.clips[1].fadeIn, 0.5, 1e-9));
+    }
+    // Named regions travel with their notes.
+    ohm::Project p;
+    p.bpm = 120; p.bars = 8;
+    Track keys; keys.id = "t1"; keys.kind = Track::Kind::Instrument;
+    for (int i = 0; i < 16; ++i) keys.notes.push_back({i * 1.0, 1.0, i % 7, 0.8, ""});
+    p.tracks = {keys};
+    ohm::nameRegion(p.tracks[0], 0, 4, "Intro riff");
+    ohm::nameRegion(p.tracks[0], 4, 12, "Verse riff");
+    ohm::nameRegion(p.tracks[0], 8, 10, "Fill"); // cuts the verse in two
+    auto& rg = p.tracks[0].regions;
+    CHECK(rg.size() == 4 && rg[1].name == "Verse riff" && near(rg[1].length, 4, 1e-9) && rg[2].name == "Fill" && rg[3].name == "Verse riff" && near(rg[3].start, 10, 1e-9));
+    CHECK(ohm::regionAt(p.tracks[0], 9.0) == 2 && ohm::regionAt(p.tracks[0], 20.0) == -1);
+    // Duplicate the intro region: the copy is named too.
+    const auto dup = ohm::duplicateSelection(p, {0, 0, 0.0, 4.0});
+    CHECK(near(dup.from, 4.0, 1e-9) && p.tracks[0].regions.size() == 4 && p.tracks[0].regions[1].name == "Intro riff" && near(p.tracks[0].regions[1].start, 4.0, 1e-9));
+    // Insert a bar inside the fill: it grows; later regions move.
+    ohm::insertTime(p, 9.0, 4.0);
+    const int fill = ohm::regionAt(p.tracks[0], 9.0);
+    CHECK(fill >= 0 && p.tracks[0].regions[static_cast<size_t>(fill)].name == "Fill" && near(p.tracks[0].regions[static_cast<size_t>(fill)].length, 6, 1e-9));
+    ohm::deleteTime(p, 9.0, 13.0);
+    CHECK(near(p.tracks[0].regions[static_cast<size_t>(ohm::regionAt(p.tracks[0], 9.0))].length, 2, 1e-9));
+    // Saved and read back.
+    ohm::Project q;
+    std::string err;
+    CHECK(ohm::Project::fromJson(p.toJson(), q, &err) && q.tracks[0].regions.size() == p.tracks[0].regions.size() && q.tracks[0].regions[0].name == "Intro riff");
+    CHECK(ohm::removeRegions(p.tracks[0], 0, 4.5) == 2 && p.tracks[0].notes.size() >= 16);
+}
+
+// A made-up amp: bass cut, gain, asymmetric clipping, then a dark speaker.
+static std::vector<float> fakeAmp(const std::vector<float>& in, double sr, double gain)
+{
+    std::vector<float> out(in.size());
+    double hp = 0, prevIn = 0, lp1 = 0, lp2 = 0, sag = 0;
+    const double a = std::exp(-2.0 * 3.14159265358979 * 90.0 / sr), b = 1.0 - std::exp(-2.0 * 3.14159265358979 * 2500.0 / sr);
+    for (size_t i = 0; i < in.size(); ++i) {
+        hp = a * (hp + in[i] - prevIn);
+        prevIn = in[i];
+        sag += 0.0005 * (std::fabs(hp) - sag);
+        const double u = gain * hp / (1.0 + 2.0 * sag);
+        const double clip = std::tanh(u + 0.3) - std::tanh(0.3);
+        lp1 += b * (clip - lp1);
+        lp2 += b * (lp1 - lp2);
+        out[i] = static_cast<float>(0.5 * lp2);
+    }
+    return out;
+}
+
+static void testAmpCapture()
+{
+    const double sr = 48000.0;
+    const auto test = ohm::captureTestSignal(sr);
+    CHECK(test.size() == static_cast<size_t>(40 * sr));
+    float peak = 0;
+    for (float v : test) peak = std::max(peak, std::fabs(v));
+    CHECK(std::fabs(peak - 0.8f) < 1e-4f);
+    // Latency: the amp's recording arrives 123 samples late.
+    auto wet = fakeAmp(test, sr, 12.0);
+    std::vector<float> late(wet.size(), 0.0f);
+    std::copy(wet.begin(), wet.end() - 123, late.begin() + 123);
+    CHECK(ohm::captureLatency(test, late, 2000) >= 123 && ohm::captureLatency(test, late, 2000) <= 130); // plus the amp's own delay
+    // Train on the first 30 s, judge on the sweeps it never heard.
+    const std::vector<float> dryTrain(test.begin(), test.begin() + static_cast<long>(30 * sr));
+    const std::vector<float> wetTrain(wet.begin(), wet.begin() + static_cast<long>(30 * sr));
+    int calls = 0;
+    const auto t0 = std::chrono::steady_clock::now();
+    const auto model = ohm::trainCapture(dryTrain, wetTrain, sr, {4.0, 1}, [&](double) { ++calls; return true; });
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(model.valid() && calls > 5);
+    std::printf("  amp capture: trained in %.1f s, error %.3f\n", took, model.trainError);
+    CHECK(model.trainError < 0.12);
+    auto shared = std::make_shared<ohm::CaptureModel>(model);
+    ohm::CaptureRunner run(shared);
+    double err = 0, sig = 0;
+    for (size_t i = 0; i < test.size(); ++i) {
+        const float y = run.process(test[i]);
+        if (i >= static_cast<size_t>(33 * sr) && i < static_cast<size_t>(39 * sr)) { // the two louder sweeps
+            err += (y - wet[i]) * (y - wet[i]);
+            sig += static_cast<double>(wet[i]) * wet[i];
+        }
+    }
+    std::printf("  amp capture: error on unheard sweeps %.3f\n", err / sig);
+    CHECK(err / sig < 0.3);
+    // Saved and read back, it sounds the same.
+    ohm::CaptureModel back;
+    ohm::Json j;
+    CHECK(ohm::Json::parse(model.toJson().dump(), j) && ohm::CaptureModel::fromJson(j, back) && back.valid());
+    ohm::CaptureRunner a(shared), b2(std::make_shared<ohm::CaptureModel>(back));
+    float diff = 0;
+    for (size_t i = 0; i < 20000; ++i) diff = std::max(diff, std::fabs(a.process(test[i]) - b2.process(test[i])));
+    CHECK(diff < 1e-4f);
+    // Silence in, nothing to learn.
+    CHECK(!ohm::trainCapture(std::vector<float>(48000 * 2, 0.0f), std::vector<float>(48000 * 2, 0.0f), sr).valid());
+    // Cancelling stops it.
+    CHECK(!ohm::trainCapture(dryTrain, wetTrain, sr, {8.0, 1}, [](double) { return false; }).valid());
+    // The library finds a capture by name.
+    ohm::setCaptureLibrary({{"Test Amp", shared}});
+    CHECK(ohm::findCapture("Test Amp") == shared && ohm::findCapture("nope") == nullptr);
+    ohm::setCaptureLibrary({});
+}
+
 static void testArrange()
 {
     using ohm::Track;
@@ -2760,6 +2918,8 @@ int main()
     testLockfree();
     testEditing();
     testArrange();
+    testAmpCapture();
+    testCrossfadesAndNamedRegions();
     testInstruments();
     testPhysicalModels();
     testSynthEngines();

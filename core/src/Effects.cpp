@@ -1,4 +1,5 @@
 #include "ohm/Effects.h"
+#include "ohm/AmpCapture.h"
 
 #include "FxDsp.h"
 
@@ -118,6 +119,8 @@ std::vector<FxInfo> buildCatalog()
     add("ircab", "IR Cabinet", "Amp", "Speaker cabinet from an impulse response: built-in or your own IR file",
         {choice("model", "Cabinet", irCabinetModels(), 2), choice("mic", "Mic", {"Close", "Edge", "Room"}, 0),
          num("lowcut", "Low Cut", 20, 400, 70, "Hz"), num("highcut", "High Cut", 2000, 18000, 9000, "Hz"), num("level", "Level", -24, 12, 0, "dB")});
+    add("ampcapture", "Amp Capture", "Amp", "An amp captured from a recording of it (made with Capture an Amp in the Rig view)",
+        {num("input", "Input", -24, 24, 0, "dB"), num("output", "Output", -24, 12, 0, "dB"), num("mix", "Mix", 0, 1, 1, "%")});
     add("convreverb", "Convolution Reverb", "Time", "A real space from an impulse response: rooms, halls or your own IR file",
         {choice("space", "Space", reverbSpaces(), 1), num("predelay", "Pre-delay", 0, 250, 10, "ms"), num("tone", "Tone", 0, 1, 0.6f),
          num("width", "Width", 0, 1, 1, "%"), num("mix", "Mix", 0, 1, 0.3f, "%")});
@@ -870,6 +873,7 @@ std::unique_ptr<FxUnit> makeFxUnit(std::string_view id)
     else if (id == "delay") u = std::make_unique<Delay>();
     else if (id == "reverb") u = std::make_unique<Reverb>();
     else if (id == "ircab" || id == "convreverb") u = makeIrUnit(id);
+    else if (id == "ampcapture") u = makeCaptureUnit();
     else u = makeMixUnit(id);
     return u;
 }
@@ -893,6 +897,8 @@ std::string FxChain::signatureOf(const std::vector<FxSlot>& slots, double sample
         // An impulse response is loaded when the chain is built: its choices and file are part of the shape.
         if (slot.type == "ircab")
             s += ":" + std::to_string(static_cast<int>(fxParam(slot, "model"))) + ":" + std::to_string(static_cast<int>(fxParam(slot, "mic"))) + ":" + slot.file;
+        else if (slot.type == "ampcapture")
+            s += ":" + slot.file;
         else if (slot.type == "convreverb")
             s += ":" + std::to_string(static_cast<int>(fxParam(slot, "space"))) + ":" + slot.file;
     }

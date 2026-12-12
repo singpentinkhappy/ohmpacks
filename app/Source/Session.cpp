@@ -64,8 +64,24 @@ void Session::loadRecordedInstruments()
     soundPacks.loadNow(ids);
 }
 
+void Session::refreshCaptures()
+{
+    const auto& j = project.extra["captures"];
+    std::string sig = j.isObject() ? j.dump() : std::string();
+    if (sig == capturesShown) return;
+    capturesShown = std::move(sig);
+    std::map<std::string, std::shared_ptr<const ohm::CaptureModel>> lib;
+    for (const auto& [name, mj] : j.members()) {
+        auto m = std::make_shared<ohm::CaptureModel>();
+        if (ohm::CaptureModel::fromJson(mj, *m)) { m->name = name; lib[name] = m; }
+    }
+    ohm::setCaptureLibrary(std::move(lib));
+    fxCache.chains.clear(); // chains load their capture when built
+}
+
 void Session::publish()
 {
+    refreshCaptures();
     refreshCustomInstruments();
     engine.setSong(ohm::compileSong(project, pool, &custom, &fxCache, engine.sampleRate()));
 }
@@ -273,6 +289,57 @@ void Session::loopRegion()
     if (!hasRegion) return;
     const auto sel = region;
     edit([&](ohm::Project& p) { p.loop = true; p.loopStart = sel.from; p.loopEnd = sel.to; });
+}
+
+double Session::crossfade(int track, double beat, double beats)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return -1.0;
+    ohm::Track copy = project.tracks[static_cast<size_t>(track)];
+    const double overlap = ohm::crossfadeAt(copy, beat, beats, project.bpm, [this](const ohm::AudioClip& c) { return clipFileSeconds(c); });
+    if (overlap < 0) return overlap;
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)] = copy; });
+    return overlap;
+}
+
+bool Session::selectionHasInstrumentTrack() const
+{
+    if (!hasRegion) return false;
+    for (int t = region.firstTrack; t <= region.lastTrack && t < static_cast<int>(project.tracks.size()); ++t)
+        if (t >= 0 && project.tracks[static_cast<size_t>(t)].kind == ohm::Track::Kind::Instrument) return true;
+    return false;
+}
+
+void Session::nameSelection(const std::string& name)
+{
+    checkRegion();
+    if (!selectionHasInstrumentTrack()) return;
+    const auto sel = region;
+    edit([&](ohm::Project& p) {
+        for (int t = sel.firstTrack; t <= sel.lastTrack; ++t)
+            if (p.tracks[static_cast<size_t>(t)].kind == ohm::Track::Kind::Instrument) ohm::nameRegion(p.tracks[static_cast<size_t>(t)], sel.from, sel.to, name);
+    });
+}
+
+void Session::renameRegion(int track, int index, const std::string& name)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    if (index < 0 || index >= static_cast<int>(project.tracks[static_cast<size_t>(track)].regions.size())) return;
+    edit([&](ohm::Project& p) { p.tracks[static_cast<size_t>(track)].regions[static_cast<size_t>(index)].name = name; });
+}
+
+void Session::removeRegion(int track, int index)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    if (index < 0 || index >= static_cast<int>(project.tracks[static_cast<size_t>(track)].regions.size())) return;
+    edit([&](ohm::Project& p) { auto& v = p.tracks[static_cast<size_t>(track)].regions; v.erase(v.begin() + index); });
+}
+
+void Session::selectNamedRegion(int track, int index)
+{
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return;
+    const auto& v = project.tracks[static_cast<size_t>(track)].regions;
+    if (index < 0 || index >= static_cast<int>(v.size())) return;
+    setRegion({track, track, v[static_cast<size_t>(index)].start, v[static_cast<size_t>(index)].end()});
 }
 
 double Session::clipFileSeconds(const ohm::AudioClip& clip) const
@@ -862,6 +929,113 @@ bool Session::exportWav(const juce::File& target, juce::String& error)
     if (!out) { error = "Could not write " + target.getFullPathName(); return false; }
     if (!writeWav(out.release(), sr, l.data(), r.data(), l.size(), 24)) { error = "WAV encoding failed."; return false; }
     return true;
+}
+
+int Session::addCaptureTestTrack()
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) return -1;
+    auto audio = std::make_shared<ohm::AudioData>();
+    audio->sampleRate = 48000.0;
+    audio->left = ohm::captureTestSignal(audio->sampleRate);
+    const std::string key = uniqueAudioName("capture-test");
+    pool[key] = audio;
+    edit([&](ohm::Project& p) {
+        ohm::Track t;
+        t.kind = ohm::Track::Kind::Audio;
+        t.id = p.newTrackId();
+        t.name = "Capture Test Signal";
+        t.instrument = "audio";
+        t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
+        ohm::AudioClip c;
+        c.file = key;
+        c.start = 0;
+        c.length = audio->seconds() * p.bpm / 60.0;
+        t.clips.push_back(c);
+        p.tracks.push_back(std::move(t));
+        p.bars = std::max(p.bars, static_cast<int>(std::ceil(c.length / 4.0)));
+    });
+    select(static_cast<int>(project.tracks.size()) - 1);
+    return selected;
+}
+
+bool Session::trackAudioMono(int track, std::vector<float>& out, double& sampleRate, juce::String& error) const
+{
+    out.clear();
+    if (track < 0 || track >= static_cast<int>(project.tracks.size())) return false;
+    const auto& t = project.tracks[static_cast<size_t>(track)];
+    if (t.kind != ohm::Track::Kind::Audio || t.clips.empty()) { error = "Pick an audio track with a recording."; return false; }
+    const double spb = 60.0 / project.bpm;
+    sampleRate = 0;
+    for (const auto& c : t.clips) {
+        const auto it = pool.find(c.file);
+        if (it != pool.end() && it->second) { sampleRate = it->second->sampleRate; break; }
+    }
+    if (sampleRate <= 0) { error = "The audio of this track is missing."; return false; }
+    double end = 0;
+    for (const auto& c : t.clips) end = std::max(end, (c.start + c.length) * spb);
+    out.assign(static_cast<size_t>(end * sampleRate) + 1, 0.0f);
+    for (const auto& c : t.clips) {
+        const auto it = pool.find(c.file);
+        if (it == pool.end() || !it->second) continue;
+        const auto& a = *it->second;
+        const bool stereo = a.right.size() == a.left.size();
+        const size_t from = static_cast<size_t>(c.start * spb * sampleRate), len = static_cast<size_t>(c.length * spb * sampleRate);
+        for (size_t i = 0; i < len && from + i < out.size(); ++i) {
+            const double pos = (c.offset + static_cast<double>(i) / sampleRate) * a.sampleRate;
+            const size_t k = static_cast<size_t>(pos);
+            if (k + 1 >= a.frames()) break;
+            const float fr = static_cast<float>(pos - static_cast<double>(k));
+            float v = a.left[k] + fr * (a.left[k + 1] - a.left[k]);
+            if (stereo) v = 0.5f * (v + a.right[k] + fr * (a.right[k + 1] - a.right[k]));
+            out[from + i] += v * static_cast<float>(c.gain);
+        }
+    }
+    return true;
+}
+
+bool Session::captureSources(int dryTrack, int ampTrack, std::vector<float>& dry, std::vector<float>& amp, double& sampleRate,
+                             juce::String& error) const
+{
+    if (dryTrack == ampTrack) { error = "Pick two different tracks: the dry guitar and the amp."; return false; }
+    double srA = 0, srB = 0;
+    if (!trackAudioMono(dryTrack, dry, srA, error) || !trackAudioMono(ampTrack, amp, srB, error)) return false;
+    if (std::fabs(srA - srB) > 1.0) { error = "The two recordings have different sample rates."; return false; }
+    sampleRate = srA;
+    // Line them up: the amp's recording arrives late (its latency). Keep 16 samples in hand for the model's filter.
+    const int lag = std::max(0, ohm::captureLatency(dry, amp, static_cast<int>(0.1 * sampleRate)) - 16);
+    if (lag > 0 && static_cast<size_t>(lag) < amp.size()) amp.erase(amp.begin(), amp.begin() + lag);
+    const size_t n = std::min({dry.size(), amp.size(), static_cast<size_t>(60.0 * sampleRate)});
+    dry.resize(n);
+    amp.resize(n);
+    if (n < static_cast<size_t>(5.0 * sampleRate)) { error = "The recordings need to play together for at least 5 seconds (30 or more is best)."; return false; }
+    return true;
+}
+
+std::vector<std::string> Session::captureNames() const
+{
+    std::vector<std::string> names;
+    for (const auto& [name, j] : project.extra["captures"].members()) names.push_back(name);
+    return names;
+}
+
+std::string Session::storeCapture(ohm::CaptureModel model, int track)
+{
+    if (!model.valid()) return {};
+    std::string base = model.name.empty() ? std::string("My Amp") : model.name, name = base;
+    const auto& existing = project.extra["captures"];
+    for (int n = 2; existing.has(name); ++n) name = base + " " + std::to_string(n);
+    model.name = name;
+    edit([&](ohm::Project& p) {
+        ohm::Json all = p.extra["captures"].isObject() ? p.extra["captures"] : ohm::Json::object();
+        all.set(name, model.toJson());
+        p.extra.set("captures", std::move(all));
+        if (track >= 0 && track < static_cast<int>(p.tracks.size())) {
+            auto slot = ohm::makeFxSlot("ampcapture");
+            slot.file = name;
+            p.tracks[static_cast<size_t>(track)].effects.push_back(std::move(slot));
+        }
+    });
+    return name;
 }
 
 bool Session::importImpulse(const juce::File& source, const std::string& target, int slot, juce::String& error)

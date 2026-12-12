@@ -50,6 +50,10 @@ What the desktop app does now:
 - **Zoom and scroll** the arrange view: Zoom slider, Cmd/Ctrl + wheel or pinch (around the mouse),
   Cmd/Ctrl + / - / 0, Shift + wheel or sideways swipe and the scroll bar; the view follows the playhead.
 - **Clip fades**: drag the dots on an audio clip's top corners, or use the clip menu's Fades.
+- **Crossfades**: clip menu > Crossfade with the clip before or after (1/4 beat to 2 beats); the two
+  clips overlap as far as their audio allows, with an equal-power crossfade.
+- **Named regions** on instrument tracks: Edit > Name the Selection. Click a region's name tab to
+  select it, drag it to move its notes (Alt copies), double-click to rename.
 - **Transport**: play/stop (Space), rewind (Enter), record, loop, metronome, tempo, song length,
   bar.beat display.
 - **Key and scale for the whole song**: Major, Minor, Pelog, Slendro, Maqam Hijaz/Rast, Raga Bhairav,
@@ -193,7 +197,8 @@ What the desktop app does now:
 - **Touch** (tab): the selected track played with fingers or the mouse, in the song's tuning. Keys are
   scale-locked (slide for a glissando, lower on a key is louder) with a chord strip of the song's chords.
   Gamelan, bells and metallophones get bars that ring until a second finger damps them (or Damp All);
-  drums and hand drums (kendang, tabla, darbuka) get pads; guitars and plucked strings get the chord's
+  an angklung rattles while a bar is held, and on a phone or tablet shaking the device plays the held
+  bars (harder shakes, louder rattles); drums and hand drums (kendang, tabla, darbuka) get pads; guitars and plucked strings get the chord's
   strings to swipe across (down or up strums). Rec Notes writes what you play into the track while the
   song plays.
 - **Live Loops** (tab): the song's sections are scenes. Tap a scene to loop it; while playing, the change
@@ -205,6 +210,17 @@ What the desktop app does now:
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the
   amp's effects loop. Drag a knob, click a footswitch, click the amp or cabinet badge to change model.
+- **Rack View**: the View button goes Pedals, Rig, Rack. The rack shows the chain as 19-inch studio
+  units stacked in signal order: a power switch with a lamp (bypass), the name plate, small displays
+  for switches (click to pick) and aluminium knobs with a value arc (drag up or down, Shift for fine,
+  double-click for the default).
+- **Amp Capture**: teach OHMPACKS your own amp (or pedal, or whole rig with cabinet and mic).
+  + Add Effect > Capture an Amp...: Make Test Signal adds a 40-second test track; play it through
+  the amp and record the amp onto another audio track (or use any dry guitar part recorded at the
+  same time as the amp). Pick the dry and amp tracks and press Capture. A small neural network learns
+  the amp in the background (Quick about 20 s, Good about 1 min, Best about 3 min) and lands as an
+  Amp Capture effect (Input, Output, Mix) on the dry track. Captures are saved inside the .ohm; pick
+  another capture from the effect's button or the rack's display.
 - **IR Cabinet and Convolution Reverb**: low-latency convolution (64 samples). IR Cabinet has the six
   cabinets captured as impulse responses, or your own IR file (Load IR File...); Convolution Reverb has
   Small Room, Studio Room, Concert Hall, Cathedral, Plate, Open Pavilion, Temple Courtyard and Cave, or

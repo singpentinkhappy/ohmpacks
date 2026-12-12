@@ -51,6 +51,7 @@ TouchLayout touchLayoutFor(const Project& project, const Track& track, int octav
     if (ringsFreely(inst)) {
         out.kind = TouchKind::Bars;
         out.ringsUntilDamped = inst.engine != SoundEngine::Angklung;
+        out.rattles = inst.engine == SoundEngine::Angklung;
         octaves = 1; // one instrument's range: a saron or bonang has about an octave
     } else if (inst.engine == SoundEngine::Pluck) {
         out.kind = TouchKind::Strings;
@@ -161,4 +162,27 @@ int playingScene(const Project& project)
     return -1;
 }
 
+float ShakeDetector::feed(double t, float x, float y, float z) noexcept
+{
+    // Gravity: the slow part of the signal (about 0.3 s); the hand's motion is what is left.
+    if (!primed_) { gx_ = x; gy_ = y; gz_ = z; primed_ = true; lastTime_ = t; return 0.0f; }
+    const double dt = std::clamp(t - lastTime_, 0.0, 0.1);
+    lastTime_ = t;
+    const double a = 1.0 - std::exp(-dt / 0.3);
+    gx_ += a * (x - gx_);
+    gy_ += a * (y - gy_);
+    gz_ += a * (z - gz_);
+    const double dx = x - gx_, dy = y - gy_, dz = z - gz_;
+    const double motion = std::sqrt(dx * dx + dy * dy + dz * dz);
+    // A stroke: the motion crosses 0.6 g; the next needs it to drop under 0.3 g and 60 ms to pass.
+    if (armed_ && motion > 0.6 && t - lastStroke_ > 0.06) {
+        armed_ = false;
+        lastStroke_ = t;
+        return static_cast<float>(std::clamp((motion - 0.6) / 0.8 + 0.15, 0.15, 1.0));
+    }
+    if (!armed_ && motion < 0.3) armed_ = true;
+    return 0.0f;
+}
+
 } // namespace ohm
+

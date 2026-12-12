@@ -1,5 +1,6 @@
 #include "TouchView.h"
 
+#include "Motion.h"
 #include "Widgets.h"
 
 namespace {
@@ -28,6 +29,8 @@ TouchView::TouchView(Session& s) : session(s)
 
 TouchView::~TouchView()
 {
+    stopTimer();
+    if (motionOn) motion::stop();
     *alive = false;
     session.removeChangeListener(this);
     for (auto& f : fingers) session.liveNoteOff(f.second.tag);
@@ -49,11 +52,22 @@ void TouchView::rebuild()
     if (t && t->kind == ohm::Track::Kind::Instrument) {
         lay = ohm::touchLayoutFor(p, *t);
         titleText = theme::utf8(t->name) + theme::dot + ohm::touchKindName(lay.kind);
-        titleHint = lay.ringsUntilDamped ? juce::String("  (a second finger damps a bar)") : juce::String();
+        titleHint = lay.ringsUntilDamped ? juce::String("  (a second finger damps a bar)")
+                  : lay.rattles        ? juce::String("  (hold a bar to rattle it; shake the phone to play the bars you hold)")
+                                       : juce::String();
     } else {
         lay = {};
         titleText = "Select an instrument track to play it here";
         titleHint = {};
+    }
+    if (lay.rattles) {
+        if (!motionOn) motionOn = motion::start();
+        shake.reset();
+        startTimerHz(60);
+    } else {
+        stopTimer();
+        if (motionOn) motion::stop();
+        motionOn = false;
     }
     chords = ohm::chordStrip(p);
     chord = juce::jlimit(0, juce::jmax(0, static_cast<int>(chords.size()) - 1), chord);
@@ -343,6 +357,7 @@ void TouchView::mouseDown(const juce::MouseEvent& e)
         fingers[src] = marker;
     } else {
         fingers[src] = strike(pad, degree, velocityAt(e.position, pad));
+        if (lay.rattles) lastRattle = juce::Time::getMillisecondCounterHiRes() * 0.001;
     }
     repaint();
 }
@@ -391,4 +406,37 @@ void TouchView::mouseUp(const juce::MouseEvent& e)
     fingers.erase(it);
     if (!lay.ringsUntilDamped) release(v); // bars keep ringing
     repaint();
+}
+
+// ------------------------------------------------------------------ angklung
+
+int TouchView::rattle(float velocity)
+{
+    int n = 0;
+    for (auto& f : fingers) {
+        if (f.second.pad < 0) continue;
+        const Voice old = f.second;
+        release(old);
+        f.second = strike(old.pad, old.degree, juce::jlimit(0.1f, 1.0f, velocity));
+        ++n;
+    }
+    lastRattle = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    if (n > 0) repaint();
+    return n;
+}
+
+int TouchView::motionReading(double seconds, float x, float y, float z)
+{
+    const float stroke = shake.feed(seconds, x, y, z);
+    return stroke > 0 ? rattle(stroke) : 0;
+}
+
+void TouchView::timerCallback()
+{
+    if (!lay.rattles) return;
+    const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    float x = 0, y = 0, z = 0;
+    if (motionOn && motion::read(x, y, z)) motionReading(now, x, y, z);
+    // Held without shaking: the player's tremolo.
+    if (!fingers.empty() && !shake.shaking(now) && now - lastRattle >= ohm::kAngklungRattleSeconds) rattle(0.55f);
 }

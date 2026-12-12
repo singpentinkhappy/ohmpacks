@@ -13,11 +13,13 @@
 #include "Session.h"
 #include "ExportView.h"
 #include "VocalEditors.h"
+#include "CaptureDialog.h"
 #include "UpdateChecker.h"
 #include "UpdateInstaller.h"
 
 #include <juce_cryptography/juce_cryptography.h>
 #include "ohm/Assist.h"
+#include "ohm/AmpCapture.h"
 #include "ohm/Export.h"
 #include "ohm/Effects.h"
 #include "ohm/Instruments.h"
@@ -28,6 +30,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #if JUCE_MAC || JUCE_IOS
  #include <mach/mach.h>
 #elif JUCE_LINUX || JUCE_ANDROID
@@ -172,6 +175,26 @@ int runSelfTest()
             b.clearRegion();
             b.setPosition(2.5);
             check(b.splitAtPlayhead() == 1 && b.project.tracks[static_cast<size_t>(at)].clips.size() == 3, "arrange: split a clip at the playhead");
+            {
+                const double overlap = b.crossfade(at, 2.5, 0.5);
+                const auto& xc = b.project.tracks[static_cast<size_t>(at)].clips;
+                double fadeOut = 0, fadeIn = 0;
+                for (const auto& cl : xc) {
+                    if (std::fabs(cl.start + cl.length - (2.5 + overlap / 2)) < 1e-6) fadeOut = cl.fadeOut;
+                    if (std::fabs(cl.start - (2.5 - overlap / 2)) < 1e-6) fadeIn = cl.fadeIn;
+                }
+                check(overlap >= 0 && fadeOut > 0 && fadeIn > 0, ("arrange: crossfade at a cut, overlap " + juce::String(overlap, 3) + " beats").toRawUTF8());
+                b.undo();
+                b.setRegion({0, 0, 0.0, 4.0});
+                b.nameSelection("Intro riff");
+                check(b.project.tracks[0].regions.size() == 1 && b.project.tracks[0].regions[0].name == "Intro riff", "arrange: name a region on an instrument track");
+                b.selectNamedRegion(0, 0);
+                b.duplicateRegion();
+                check(b.project.tracks[0].regions.size() == 2 && std::fabs(b.project.tracks[0].regions[1].start - 4.0) < 1e-9, "arrange: duplicating a named region copies its name");
+                b.undo();
+                b.undo();
+                b.clearRegion();
+            }
             b.undo();
             b.undo();
             check(b.project.toJson() == a.project.toJson(), "arrange: undo back to the saved song");
@@ -600,6 +623,99 @@ int runSelfTest()
     }
 
     {
+        // Amp captures: test signal, dry + amp tracks, training, the Amp Capture effect, save/open, undo, rack view.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.engine.prepare(48000.0, 512);
+        const int dryTrack = s.addCaptureTestTrack();
+        check(dryTrack >= 0 && s.project.tracks[static_cast<size_t>(dryTrack)].clips.size() == 1, "Make Test Signal adds a track with the test signal");
+        // "Record" an amp: soft clipping, a darker tone and 37 samples of latency.
+        std::vector<float> dryAudio;
+        double sr = 0;
+        check(s.trackAudioMono(dryTrack, dryAudio, sr, err) && dryAudio.size() > static_cast<size_t>(30 * sr), "read the test signal back");
+        juce::AudioBuffer<float> ampBuf(1, static_cast<int>(dryAudio.size()));
+        ampBuf.clear();
+        float lp = 0;
+        for (size_t i = 0; i + 37 < dryAudio.size(); ++i) {
+            lp += 0.35f * (std::tanh(5.0f * dryAudio[i]) * 0.5f - lp);
+            ampBuf.setSample(0, static_cast<int>(i + 37), lp);
+        }
+        const juce::File ampFile = dir.getChildFile("amp.wav");
+        {
+            std::unique_ptr<juce::OutputStream> os = ampFile.createOutputStream();
+            juce::WavAudioFormat wavFormat;
+            std::unique_ptr<juce::AudioFormatWriter> w(wavFormat.createWriterFor(os.get(), sr, 1, 24, {}, 0));
+            if (w) { os.release(); w->writeFromAudioSampleBuffer(ampBuf, 0, ampBuf.getNumSamples()); }
+        }
+        check(s.importAudioTracks(juce::Array<juce::File>{ampFile}, err), ("add the amp recording " + err).toRawUTF8());
+        const int ampTrack = static_cast<int>(s.project.tracks.size()) - 1;
+        std::vector<float> dry, amp;
+        check(!s.captureSources(dryTrack, dryTrack, dry, amp, sr, err), "capturing needs two different tracks");
+        check(s.captureSources(dryTrack, ampTrack, dry, amp, sr, err) && dry.size() == amp.size() && dry.size() > static_cast<size_t>(20 * sr),
+              ("line up the dry and amp recordings " + err).toRawUTF8());
+        ohm::CaptureOptions options;
+        options.seconds = 4.0;
+        auto model = ohm::trainCapture(dry, amp, sr, options);
+        std::printf("  amp capture in the app: error %.4f\n", model.trainError);
+        check(model.valid() && model.trainError < 0.15, "train a capture of the recorded amp");
+        model.name = "Test Amp";
+        const std::string name = s.storeCapture(model, dryTrack);
+        const auto& fx = s.project.tracks[static_cast<size_t>(dryTrack)].effects;
+        check(name == "Test Amp" && !fx.empty() && fx.back().type == "ampcapture" && fx.back().file == name && ohm::findCapture(name) != nullptr,
+              "the capture lands as an Amp Capture effect on the dry track");
+        check(s.storeCapture(model, -1) == "Test Amp 2" && s.captureNames().size() == 2, "a second capture gets a fresh name");
+        s.undo();
+        check(s.captureNames().size() == 1 && ohm::findCapture("Test Amp 2") == nullptr, "undo takes the capture back");
+        // Through the effect, the test signal sounds like the amp.
+        {
+            ohm::FxChain chain({s.project.tracks[static_cast<size_t>(dryTrack)].effects.back()}, sr);
+            std::vector<float> l(dry.begin(), dry.begin() + static_cast<long>(4 * sr)), r = l;
+            ohm::processOffline(chain, l, r);
+            double e = 0, p = 0;
+            for (size_t i = 0; i < l.size(); ++i) { const double d = l[i] - amp[i]; e += d * d; p += static_cast<double>(amp[i]) * amp[i]; }
+            std::printf("  amp capture effect vs the amp: %.4f\n", e / std::max(p, 1e-9));
+            check(e / std::max(p, 1e-9) < 0.25, "the Amp Capture effect sounds like the amp");
+        }
+        const juce::File f = dir.getChildFile("capture.ohm");
+        auto rOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& r = *rOwned;
+        check(s.save(f, err) && r.load(f, err), ("save and open a song with a capture " + err).toRawUTF8());
+        check(r.captureNames().size() == 1 && ohm::findCapture("Test Amp") != nullptr, "the capture is saved inside the .ohm");
+        const juce::File wav = dir.getChildFile("capture.wav");
+        check(r.exportWav(wav, err) && wav.getSize() > 10000, ("export through the capture " + err).toRawUTF8());
+
+        s.select(dryTrack);
+        EffectsView view(s);
+        view.setSize(1200, 460);
+        view.addEffect("compressor");
+        view.showRig(true);
+        view.showRack(true);
+        view.rackView().layoutNow();
+        const int units = static_cast<int>(s.project.tracks[static_cast<size_t>(dryTrack)].effects.size());
+        check(view.showingRack() && !view.showingRig() && view.rackView().unitCount() == units && view.rackView().knobCount() >= 4,
+              "the rack shows every effect as a unit with knobs");
+        const double before = ohm::fxParam(s.project.tracks[static_cast<size_t>(dryTrack)].effects[0], "input");
+        check(view.rackView().dragKnob(0, "input", 60.0f)
+                  && ohm::fxParam(s.project.tracks[static_cast<size_t>(dryTrack)].effects[0], "input") > before + 1.0,
+              "dragging a rack knob up turns it up");
+        if (const char* shots = std::getenv("OHM_SNAPSHOTS")) { // a picture of the rack, for a person to look at
+            view.setBounds(0, 0, 1200, 460);
+            view.resized();
+            const auto img = view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f);
+            juce::File out = juce::File(shots).getChildFile("rack.png");
+            out.deleteFile();
+            if (auto os = out.createOutputStream()) juce::PNGImageFormat().writeImageToStream(img, *os);
+        }
+        view.setCapture(0, "nobody");
+        check(s.project.tracks[static_cast<size_t>(dryTrack)].effects[0].file == "nobody", "pick another capture for the unit");
+        view.showRack(false);
+        check(!view.showingRack() && !view.showingRig(), "back to the pedals");
+        auto dialog = capturedialog::make(s);
+        dialog->setSize(600, 300);
+        check(dialog != nullptr, "the Capture an Amp dialog opens");
+    }
+
+    {
         // Phase 5a: AI Compose from a prompt, sections, hybrid (locked tracks), regenerate.
         auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
         Session& s = *sOwned;
@@ -711,6 +827,21 @@ int runSelfTest()
         tap(touch, touch.padBounds(2).getCentre(), false, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier));
         tap(touch, touch.padBounds(2).getCentre(), true, {});
         check(touch.ringingCount() == 0, "damping stops the bar");
+        // Angklung: a held bar rattles when the phone is shaken, and on its own while held.
+        s.addInstrumentTrack("angklung");
+        s.select(static_cast<int>(s.project.tracks.size()) - 1);
+        s.dispatchPendingMessages();
+        check(touch.layout().kind == ohm::TouchKind::Bars && touch.layout().rattles, "an angklung gets bars that rattle");
+        check(touch.rattle(0.8f) == 0, "nothing held, nothing rattles");
+        tap(touch, touch.padBounds(1).getCentre(), false, {});
+        int shaken = 0;
+        for (int i = 0; i < 60; ++i) { // one second of a 6 Hz shake, 60 readings
+            const double t = 100.0 + i / 60.0;
+            shaken += touch.motionReading(t, static_cast<float>(1.5 * std::sin(6.283185307179586 * 6.0 * t)), 0.0f, 1.0f);
+        }
+        check(shaken >= 8 && shaken <= 14, ("shaking rattles the held angklung bar: " + juce::String(shaken) + " rattles").toRawUTF8());
+        tap(touch, touch.padBounds(1).getCentre(), true, {});
+        check(touch.rattle(0.8f) == 0, "lifting the finger stops the rattle");
         s.addInstrumentTrack("aguitar");
         s.edit([](ohm::Project& p) { p.scale = "major"; });
         const int gtr = static_cast<int>(s.project.tracks.size()) - 1;

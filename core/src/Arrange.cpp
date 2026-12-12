@@ -49,6 +49,7 @@ void sortTrack(Track& t)
 {
     std::stable_sort(t.notes.begin(), t.notes.end(), [](const Note& a, const Note& b) { return a.start < b.start; });
     std::stable_sort(t.clips.begin(), t.clips.end(), [](const AudioClip& a, const AudioClip& b) { return a.start < b.start; });
+    std::stable_sort(t.regions.begin(), t.regions.end(), [](const NoteRegion& a, const NoteRegion& b) { return a.start < b.start; });
 }
 
 void growBars(Project& p, double endBeat)
@@ -149,6 +150,13 @@ Region copyRange(const Track& track, double from, double to, double bpm)
         c.length = std::max(kMinRegionBeats, std::min(n.length, to - n.start));
         r.notes.push_back(std::move(c));
     }
+    for (const auto& reg : track.regions) {
+        if (reg.start >= to - kEps || reg.end() <= from + kEps) continue;
+        NoteRegion c = reg;
+        c.start = std::max(from, reg.start) - from;
+        c.length = std::min(to, reg.end()) - std::max(from, reg.start);
+        if (c.length >= kMinRegionBeats) r.regions.push_back(std::move(c));
+    }
     for (const auto& clip : track.clips) {
         if (clip.start >= to - kEps || clipEnd(clip) <= from + kEps) continue;
         AudioClip c = clip;
@@ -169,6 +177,14 @@ void eraseRange(Track& track, double from, double to, double bpm)
         notes.push_back(std::move(n));
     }
     track.notes = std::move(notes);
+
+    std::vector<NoteRegion> regions;
+    for (const auto& reg : track.regions) {
+        if (reg.start >= to - kEps || reg.end() <= from + kEps) { regions.push_back(reg); continue; }
+        if (reg.start < from - kMinRegionBeats) { NoteRegion left = reg; left.length = from - reg.start; regions.push_back(std::move(left)); }
+        if (reg.end() > to + kMinRegionBeats) { NoteRegion right = reg; right.start = to; right.length = reg.end() - to; regions.push_back(std::move(right)); }
+    }
+    track.regions = std::move(regions);
 
     std::vector<AudioClip> clips;
     for (const auto& clip : track.clips) {
@@ -191,9 +207,10 @@ void eraseRange(Track& track, double from, double to, double bpm)
 void pasteRegion(Track& track, const Region& region, double length, double at, double bpm)
 {
     eraseRange(track, at, at + length, bpm);
-    if (track.kind == Track::Kind::Instrument)
+    if (track.kind == Track::Kind::Instrument) {
         for (auto n : region.notes) { n.start += at; track.notes.push_back(std::move(n)); }
-    else
+        for (auto g : region.regions) { g.start += at; track.regions.push_back(std::move(g)); }
+    } else
         for (auto c : region.clips) { c.start += at; track.clips.push_back(std::move(c)); }
     sortTrack(track);
 }
@@ -281,6 +298,10 @@ void insertTime(Project& project, double at, double beats)
         splitClipsAt(t, at, project.bpm);
         for (auto& n : t.notes) if (n.start >= at - kEps) n.start += beats;
         for (auto& c : t.clips) if (c.start >= at - kEps) c.start += beats;
+        for (auto& g : t.regions) {
+            if (g.start >= at - kEps) g.start += beats;
+            else if (g.end() > at + kEps) g.length += beats; // the space goes inside the region
+        }
     }
     const int barsAdded = static_cast<int>(std::lround(beats / 4.0));
     for (auto& s : project.sections) {
@@ -307,6 +328,14 @@ void deleteTime(Project& project, double from, double to)
         eraseRange(t, from, to, project.bpm);
         for (auto& n : t.notes) if (n.start >= to - kEps) n.start -= len;
         for (auto& c : t.clips) if (c.start >= to - kEps) c.start = std::max(0.0, c.start - len);
+        for (auto& g : t.regions) if (g.start >= to - kEps) g.start = std::max(0.0, g.start - len);
+        // A region on both sides of the gap: eraseRange left two parts; join them again.
+        sortTrack(t);
+        for (size_t i = 0; i + 1 < t.regions.size(); ++i)
+            if (t.regions[i].name == t.regions[i + 1].name && std::fabs(t.regions[i].end() - from) < kEps && std::fabs(t.regions[i + 1].start - from) < kEps) {
+                t.regions[i].length += t.regions[i + 1].length;
+                t.regions.erase(t.regions.begin() + static_cast<long>(i + 1));
+            }
     }
     const auto map = [&](double b) { return b <= from ? b : (b >= to ? b - len : from); };
     std::vector<Section> sections;
@@ -336,8 +365,84 @@ void fitBars(Project& project)
     for (const auto& t : project.tracks) {
         for (const auto& n : t.notes) end = std::max(end, n.end());
         for (const auto& c : t.clips) end = std::max(end, clipEnd(c));
+        for (const auto& g : t.regions) end = std::max(end, g.end());
     }
     growBars(project, end);
+}
+
+// ------------------------------------------------------------------ crossfades and named regions
+
+double crossfadeAt(Track& track, double beat, double beats, double bpm, const std::function<double(const AudioClip&)>& fileSeconds)
+{
+    sortTrack(track);
+    // The pair whose meeting point (the end of one, the start of a later one) is nearest `beat`.
+    int left = -1, right = -1;
+    double best = 1.0 + kEps;
+    for (size_t i = 0; i < track.clips.size(); ++i)
+        for (size_t j = 0; j < track.clips.size(); ++j) {
+            if (i == j) continue;
+            const AudioClip& a = track.clips[i];
+            const AudioClip& b = track.clips[j];
+            if (b.start <= a.start + kEps) continue;
+            const double aEnd = clipEnd(a);
+            if (b.start > aEnd + kEps || clipEnd(b) <= aEnd + kEps) continue; // must touch or overlap, b ends later
+            const double meet = 0.5 * (aEnd + b.start);
+            if (std::fabs(meet - beat) < best) { best = std::fabs(meet - beat); left = static_cast<int>(i); right = static_cast<int>(j); }
+        }
+    if (left < 0) return -1.0;
+    AudioClip& a = track.clips[static_cast<size_t>(left)];
+    AudioClip& b = track.clips[static_cast<size_t>(right)];
+    const double meet = 0.5 * (clipEnd(a) + b.start);
+    const double half = std::max(kMinRegionBeats, beats) / 2.0;
+    const double aSeconds = fileSeconds ? fileSeconds(a) : 0.0, bSeconds = fileSeconds ? fileSeconds(b) : 0.0;
+    // Lengthen each into the other, never past the other clip's far end.
+    const double aEnd = std::min(meet + half, clipEnd(b) - kMinRegionBeats);
+    const double bStart = std::max(meet - half, a.start + kMinRegionBeats);
+    trimClip(a, a.start, std::max(clipEnd(a), aEnd), bpm, aSeconds);
+    trimClip(b, std::min(b.start, bStart), clipEnd(b), bpm, bSeconds);
+    const double overlap = clipEnd(a) - b.start;
+    if (overlap >= kMinRegionBeats) {
+        a.fadeOut = overlap;
+        b.fadeIn = overlap;
+    } else { // no audio to overlap with: fade both sides of the cut
+        a.fadeOut = std::min(half, a.length);
+        b.fadeIn = std::min(half, b.length);
+    }
+    a.clampFades();
+    b.clampFades();
+    return overlap >= kMinRegionBeats ? overlap : 0.0;
+}
+
+int regionAt(const Track& track, double beat)
+{
+    for (int i = static_cast<int>(track.regions.size()) - 1; i >= 0; --i) {
+        const auto& g = track.regions[static_cast<size_t>(i)];
+        if (beat >= g.start - kEps && beat < g.end() - kEps) return i;
+    }
+    return -1;
+}
+
+void nameRegion(Track& track, double from, double to, const std::string& name)
+{
+    if (to - from < kMinRegionBeats) return;
+    std::vector<NoteRegion> regions;
+    for (const auto& g : track.regions) {
+        if (g.start >= to - kEps || g.end() <= from + kEps) { regions.push_back(g); continue; }
+        if (g.start < from - kMinRegionBeats) { NoteRegion l = g; l.length = from - g.start; regions.push_back(std::move(l)); }
+        if (g.end() > to + kMinRegionBeats) { NoteRegion r = g; r.start = to; r.length = g.end() - to; regions.push_back(std::move(r)); }
+    }
+    regions.push_back({from, to - from, name});
+    track.regions = std::move(regions);
+    sortTrack(track);
+}
+
+int removeRegions(Track& track, double from, double to)
+{
+    const auto before = track.regions.size();
+    track.regions.erase(std::remove_if(track.regions.begin(), track.regions.end(),
+                                       [&](const NoteRegion& g) { return g.start >= from - kEps && g.start < to - kEps; }),
+                        track.regions.end());
+    return static_cast<int>(before - track.regions.size());
 }
 
 } // namespace ohm

@@ -38,6 +38,8 @@ target_sources(OHMPACKS PRIVATE
     Source/LiveLoopsView.cpp
     Source/EffectsView.cpp
     Source/RigView.cpp
+    Source/RackView.cpp
+    Source/CaptureDialog.cpp
     Source/TunerView.cpp
     Source/ExportView.cpp
     Source/Platform.cpp
@@ -46,6 +48,7 @@ target_sources(OHMPACKS PRIVATE
     Source/SoundPacks.cpp
     Source/SoundPacksView.cpp
     Source/Mp3Encoder.cpp
+    Source/Motion.cpp
     Source/SelfTest.cpp)
 
 target_compile_definitions(OHMPACKS PRIVATE
@@ -58,6 +61,11 @@ target_compile_definitions(OHMPACKS PRIVATE
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:OHMPACKS,JUCE_VERSION>"
     JUCE_ASIO=0    # set to 1 when the Steinberg ASIO SDK is added (Windows low latency)
     JUCE_CONTENT_SHARING=$<BOOL:${IOS}>)  # share sheet for saves and exports on iPhone and iPad
+
+if(IOS) # the accelerometer (shaking the angklung)
+    target_sources(OHMPACKS PRIVATE Source/MotionIOS.mm)
+    target_link_libraries(OHMPACKS PRIVATE "-framework CoreMotion")
+endif()
 
 if(OHM_LINUX)
     find_package(CURL REQUIRED)

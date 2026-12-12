@@ -33,7 +33,25 @@ struct TouchLayout {
     TouchKind kind = TouchKind::Keys;
     std::vector<TouchPad> pads; // low to high (drum rows in kit order)
     bool ringsUntilDamped = false;
+    bool rattles = false; // angklung: a held bar rattles (tremolo), shaking the device plays it
 };
+
+// Shaking the phone plays the held angklung bars. Feed it accelerometer
+// readings (in g, any orientation, ~60 per second); a reading that completes a
+// shake stroke returns its strength (0.15..1), others return 0.
+class ShakeDetector {
+public:
+    float feed(double seconds, float x, float y, float z) noexcept;
+    // True while strokes keep coming (the hand is shaking).
+    bool shaking(double seconds) const noexcept { return seconds - lastStroke_ < 0.35; }
+    void reset() noexcept { *this = {}; }
+private:
+    double gx_ = 0, gy_ = 0, gz_ = 0, lastTime_ = -1, lastStroke_ = -10;
+    bool armed_ = true;
+    bool primed_ = false;
+};
+// The time between rattles of a held angklung bar (a player's tremolo).
+constexpr double kAngklungRattleSeconds = 0.085;
 
 TouchLayout touchLayoutFor(const Project& project, const Track& track, int octaves = 2);
 const char* touchKindName(TouchKind kind) noexcept; // "Keys", "Bars", "Pads", "Strings"
