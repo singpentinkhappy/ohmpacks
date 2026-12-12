@@ -82,7 +82,7 @@ void UpdateChecker::run()
     Result result = Result::Failed;
     if (status == 404) {
         result = Result::NoRelease;
-    } else if (in != nullptr && status == 200 && ohm::parseLatestRelease(text.toStdString(), platformName(), info)) {
+    } else if (in != nullptr && status == 200 && ohm::parseLatestRelease(text.toStdString(), platformName(), info, JUCE_APPLICATION_VERSION_STRING)) {
         const bool newer = ohm::compareVersions(info.version, JUCE_APPLICATION_VERSION_STRING) > 0;
         const bool skipped = !manualCheck && settings().getValue("skippedVersion") == juce::String(info.version);
         result = newer && !skipped ? Result::Newer : Result::UpToDate;

@@ -18,6 +18,8 @@ juce_add_gui_app(OHMPACKS
     FILE_SHARING_ENABLED TRUE           # projects and exports show up in the Files app
     DOCUMENT_BROWSER_ENABLED TRUE
     BACKGROUND_AUDIO_ENABLED TRUE       # keep playing when the screen locks
+    # Standard HTTPS only (update check): exempt from export paperwork in App Store Connect.
+    PLIST_TO_MERGE "<plist><dict><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>"
     STATUS_BAR_HIDDEN TRUE
     REQUIRES_FULL_SCREEN FALSE          # iPad Split View and Slide Over
     IPHONE_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
@@ -39,6 +41,7 @@ target_sources(OHMPACKS PRIVATE
     Source/EffectsView.cpp
     Source/RigView.cpp
     Source/RackView.cpp
+    Source/SyncFolder.cpp
     Source/CaptureDialog.cpp
     Source/TunerView.cpp
     Source/ExportView.cpp

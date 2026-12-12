@@ -99,7 +99,7 @@ def main():
 {module_list}
   </MODULES>
   <EXPORTFORMATS>
-    <ANDROIDSTUDIO targetFolder="Builds/Android" androidMinimumSDK="24" androidTargetSDK="34"
+    <ANDROIDSTUDIO targetFolder="Builds/Android" androidMinimumSDK="24" androidTargetSDK="36"
                    androidVersionCode="{version_code(v)}" microphonePermissionNeeded="1"
                    androidEnableContentSharing="1" androidScreenOrientation="unspecified"
                    smallIcon="icon" bigIcon="icon"
