@@ -14,11 +14,13 @@
 #include "ExportView.h"
 #include "VocalEditors.h"
 #include "CaptureDialog.h"
+#include "SyncFolder.h"
 #include "UpdateChecker.h"
 #include "UpdateInstaller.h"
 
 #include <juce_cryptography/juce_cryptography.h>
 #include "ohm/Assist.h"
+#include "ohm/Delta.h"
 #include "ohm/AmpCapture.h"
 #include "ohm/Export.h"
 #include "ohm/Effects.h"
@@ -716,6 +718,64 @@ int runSelfTest()
     }
 
     {
+        // Cloud sync through a synced folder: songs list, conflict copies, locks, never overwriting a newer save.
+        err.clear();
+        SyncFolder sync;
+        const juce::File old = sync.folder();
+        const juce::File cloud = dir.getChildFile("My Cloud Drive");
+        cloud.deleteRecursively();
+        cloud.createDirectory();
+        sync.setFolder(cloud);
+        check(sync.enabled() && sync.songsFolder() == cloud.getChildFile("OHMPACKS") && sync.songsFolder().isDirectory(), "pick a sync folder");
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        s.project.title = "Lagu Hujan";
+        const juce::File f = sync.fileFor(s.project.title, s.file);
+        check(f.getFileName() == "Lagu Hujan.ohm" && s.save(f, err), ("save to the sync folder " + err).toRawUTF8());
+        check(sync.fileFor(s.project.title, s.file) == f, "saving again goes to the same song");
+        check(sync.fileFor(s.project.title, {}).getFileName() == "Lagu Hujan 2.ohm", "a new song never replaces another");
+        f.copyFileTo(f.getSiblingFile("Lagu Hujan (1).ohm"));
+        auto songs = sync.songs();
+        bool listed = false, conflict = false;
+        for (const auto& song : songs) {
+            listed = listed || song.name == "Lagu Hujan";
+            conflict = conflict || (song.name == "Lagu Hujan (1)" && song.conflictOf == "Lagu Hujan");
+        }
+        check(songs.size() == 2 && listed && conflict, "the sync folder lists songs and marks the service's conflict copies");
+        // Locks.
+        SyncFolder::writeLock(f);
+        ohm::SyncLock lock;
+        check(SyncFolder::readLock(f, lock) && lock.device == SyncFolder::deviceName().toStdString()
+                  && !lock.heldElsewhere(lock.device, juce::Time::currentTimeMillis()), "this device's lock");
+        SyncFolder::lockFile(f).replaceWithText(juce::String(ohm::SyncLock{"Studio PC", juce::Time::currentTimeMillis()}.toJson()));
+        check(SyncFolder::readLock(f, lock) && lock.heldElsewhere(SyncFolder::deviceName().toStdString(), juce::Time::currentTimeMillis()),
+              "a song open on another device shows up");
+        SyncFolder::releaseLock(f);
+        check(SyncFolder::lockFile(f).existsAsFile(), "another device's lock is left alone");
+        SyncFolder::lockFile(f).deleteFile();
+        // Another device saves while this one has the song open.
+        check(!s.changedOnDisk(), "nothing changed yet");
+        juce::Thread::sleep(1100); // file times have one-second steps on some file systems
+        {
+            auto otherOwned = std::make_unique<Session>();
+            Session& other = *otherOwned;
+            check(other.load(f, err), "the other device opens it");
+            other.addInstrumentTrack("piano");
+            check(other.save(f, err), "the other device saves");
+        }
+        check(s.changedOnDisk(), "this device sees the song changed elsewhere");
+        const juce::File saved = s.saveKeepingOthers("Laptop", err);
+        check(saved.getFileName() == "Lagu Hujan (from Laptop).ohm" && s.file == saved && f.existsAsFile(),
+              "saving keeps the other device's version and writes a copy");
+        auto r = std::make_unique<Session>();
+        check(r->load(f, err) && r->project.tracks.size() == s.project.tracks.size() + 1, "the other device's save is untouched");
+        check(s.saveKeepingOthers("Laptop", err) == saved, "the copy then saves normally");
+        sync.setFolder(old);
+        check(sync.folder() == old, "the sync setting is restored");
+        SyncFolder::candidates(); // finds nothing here, but must not fail
+    }
+
+    {
         // Phase 5a: AI Compose from a prompt, sections, hybrid (locked tracks), regenerate.
         auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
         Session& s = *sOwned;
@@ -1154,6 +1214,32 @@ int runSelfTest()
         ohm::ReleaseInfo noDigest;
         noDigest.downloadUrl = "https://example.com/x";
         check(!UpdateInstaller::canInstall(noDigest), "no checksum, no in-place install");
+        // The SHA-256 in JUCE and in the core agree (the core checks delta updates).
+        check(sha == juce::String(ohm::sha256File(source.getFullPathName().toStdString())), "the core's SHA-256 matches JUCE's");
+       #if JUCE_LINUX
+        // A delta update for an AppImage: the new version is built next to it, then checked.
+        {
+            const juce::File image = tmp.getChildFile("OHMPACKS.AppImage"), next = tmp.getChildFile("next.AppImage");
+            juce::MemoryBlock nextData(data);
+            for (size_t i = 1000; i < nextData.getSize(); i += 4096) static_cast<char*>(nextData.getData())[i] ^= 0x33;
+            image.replaceWithData(data.getData(), data.getSize());
+            next.replaceWithData(nextData.getData(), nextData.getSize());
+            const juce::File delta = tmp.getChildFile("u.ohmdelta");
+            std::string err;
+            check(ohm::makeTreeDelta(image.getFullPathName().toStdString(), next.getFullPathName().toStdString(), JUCE_APPLICATION_VERSION_STRING,
+                                     "99.0.0", "linux", delta.getFullPathName().toStdString(), nullptr, err), ("make a delta update " + err).c_str());
+            const juce::String before = juce::SystemStats::getEnvironmentVariable("APPIMAGE", {});
+            setenv("APPIMAGE", image.getFullPathName().toRawUTF8(), 1);
+            juce::String stageError;
+            const juce::File staged = UpdateInstaller::stageDelta(delta, {}, stageError);
+            check(UpdateInstaller::isStaged(staged) && staged.getSize() == next.getSize()
+                      && juce::SHA256(staged).toHexString() == juce::SHA256(next).toHexString(), ("a delta update builds the new AppImage " + stageError).toRawUTF8());
+            image.replaceWithText("changed by hand");
+            const juce::File refused = UpdateInstaller::stageDelta(delta, {}, stageError);
+            check(refused == juce::File() && stageError.isNotEmpty(), "a changed AppImage gets the full installer instead");
+            if (before.isEmpty()) unsetenv("APPIMAGE"); else setenv("APPIMAGE", before.toRawUTF8(), 1);
+        }
+       #endif
         tmp.deleteRecursively();
     }
 

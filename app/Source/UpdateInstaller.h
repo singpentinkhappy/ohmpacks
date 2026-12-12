@@ -5,6 +5,10 @@
 //   macOS:   replaces OHMPACKS.app with the one in the disk image (signature
 //            checked first), then opens it.
 //   Linux:   replaces the running AppImage, then starts it.
+// When the release has a delta update from the running version (Delta.h), only
+// that is downloaded and the new version is built next to the app first
+// ("<app>.update-new"), then swapped in after the app quits; if anything does
+// not match, it falls back to the full installer.
 // Elsewhere (iPhone, iPad, Android, a Linux tar.gz install, or a folder the
 // person cannot write to) the app opens the download page instead.
 
@@ -42,6 +46,10 @@ public:
     // Where the running app lives and gets replaced (the .app bundle, the AppImage, the
     // folder with OHMPACKS.exe). Empty when it cannot be replaced from inside the app.
     static juce::File installTarget();
+
+    // Builds the new version next to the app from a downloaded delta. Returns the staged copy.
+    static juce::File stageDelta(const juce::File& delta, const std::function<bool(float)>& keepGoing, juce::String& error);
+    static bool isStaged(const juce::File& f) { return f.getFileName().endsWith(".update-new"); }
 
 private:
     void run() override;

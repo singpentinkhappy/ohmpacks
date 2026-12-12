@@ -14,6 +14,7 @@
 #include "MixerView.h"
 #include "PianoRoll.h"
 #include "Session.h"
+#include "SyncFolder.h"
 #include "UpdateChecker.h"
 #include "UpdateInstaller.h"
 #include "Theme.h"
@@ -75,6 +76,15 @@ private:
     void showFileMenu();
     void newProject();
     void showError(const juce::String& title, const juce::String& message);
+    // Cloud sync through a synced folder (SyncFolder).
+    void showSyncFolderMenu();
+    void saveToSyncFolder();
+    void openSynced(const SyncFolder::Song& song);
+    void warnIfOpenElsewhere(const juce::File& song);
+    void updateLock(); // keeps "<song>.ohm.lock" fresh for a song in the sync folder
+    SyncFolder sync;
+    juce::File lockedFile;
+    juce::int64 lockWrittenMs = 0;
 
     theme::LookAndFeel lnf;
     Session session;

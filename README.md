@@ -26,7 +26,10 @@ The app checks for a newer release once a day and offers the right installer (Fi
 Updates...). On Windows (installed with the setup), macOS and the Linux AppImage, **Install and
 Restart** downloads it, checks it against the SHA-256 checksum GitHub lists for the release, and
 installs it when OHMPACKS closes (on macOS the new app's signature is checked too), then opens the new
-version. Your song is saved first if it has changes. Phones, tablets and the Linux tar.gz get the
+version. Your song is saved first if it has changes. When the release has a **delta update** from your
+version (CI makes one from the previous release on each v* tag), only that is downloaded: unchanged
+files are kept, changed ones patched, and every rebuilt file is checked against the release before the
+swap; a changed install falls back to the full installer. Phones, tablets and the Linux tar.gz get the
 download page. Signed and notarized builds are set up with repository secrets: see
 [docs/signing.md](docs/signing.md).
 
@@ -210,6 +213,14 @@ What the desktop app does now:
   chicken-head knobs standing on its cabinet (grille cloth, speakers showing through), and glowing
   cables from the guitar input through the pedals into the amp; effects after the cabinet sit in the
   amp's effects loop. Drag a knob, click a footswitch, click the amp or cabinet badge to change model.
+- **Cloud sync** (desktop): File > Sync Folder picks a folder your computer already syncs (iCloud
+  Drive, Google Drive, Dropbox or OneDrive are found for you, or choose any folder). Save to Sync Folder
+  and Open from Sync Folder use an OHMPACKS folder inside it, so your songs follow you to other
+  computers. A song open on another device shows a warning when you open it, and a song another device
+  saved since you opened it is never overwritten: your save goes to "Song (from <this computer>).ohm"
+  next to it. Conflict copies the services make are marked in the list, and iCloud songs not yet
+  downloaded are fetched when you open them. On iPhone, iPad and Android, open and share songs through
+  the Files app or Google Drive as before.
 - **Rack View**: the View button goes Pedals, Rig, Rack. The rack shows the chain as 19-inch studio
   units stacked in signal order: a power switch with a lamp (bypass), the name plate, small displays
   for switches (click to pick) and aluminium knobs with a value arc (drag up or down, Shift for fine,

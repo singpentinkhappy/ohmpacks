@@ -17,11 +17,16 @@ struct ReleaseInfo {
     std::string sha256;      // its SHA-256 (lowercase hex) from GitHub's asset digest, or empty
     long long size = 0;      // its size in bytes, 0 when unknown
     std::string notes;       // release notes (Markdown), shortened
+    // The small update from the running version, when the release has one (Delta.h).
+    std::string deltaUrl, deltaSha256;
+    long long deltaSize = 0;
 };
 
 // platform: "windows", "macos", "linux", "android" or "ios".
 // Returns false when the text is not a published (non-draft, non-prerelease) release.
-bool parseLatestRelease(const std::string& json, const std::string& platform, ReleaseInfo& out);
+// currentVersion (optional) finds the delta update from that version.
+bool parseLatestRelease(const std::string& json, const std::string& platform, ReleaseInfo& out,
+                        const std::string& currentVersion = {});
 
 // True for a 64-character lowercase hex SHA-256.
 bool isSha256(const std::string& hex);

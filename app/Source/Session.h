@@ -33,6 +33,12 @@ public:
     ohm::Engine engine;
     ohm::AudioPool pool;
     juce::File file;     // current .ohm file (empty = never saved)
+    // The file changed on disk since it was opened or saved here (another device saved it
+    // through a sync service, or another program wrote it).
+    bool changedOnDisk() const;
+    // Save to `file`, but never over a newer version from elsewhere: then the song goes to
+    // "<song> (from <device>).ohm" next to it and becomes the current file. Returns where it went.
+    juce::File saveKeepingOthers(const juce::String& device, juce::String& error);
     bool dirty = false;
     int selected = 0;    // selected track index
     double grid = 0.25;  // piano roll snap, in beats
@@ -192,6 +198,8 @@ public:
     // ---- files ----
     void newProject();
     bool save(const juce::File& target, juce::String& error);
+    juce::Time fileTime;
+    juce::int64 fileSize = -1;
     bool load(const juce::File& source, juce::String& error);
     // Autosave: a copy of unsaved work in the app data folder, for crash recovery.
     static juce::File autosaveFile();

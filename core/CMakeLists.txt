@@ -17,6 +17,8 @@ add_library(ohm_core STATIC
     src/Languages.cpp
     src/Speech.cpp
     src/AmpCapture.cpp
+    src/Sync.cpp
+    src/Delta.cpp
     src/Takes.cpp
     src/Cleanup.cpp
     src/Effects.cpp
@@ -38,4 +40,10 @@ if(MSVC)
     target_compile_options(ohm_core PRIVATE /W4)
 else()
     target_compile_options(ohm_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# The delta update tool CI runs on each release (desktop only).
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT ANDROID)
+    add_executable(ohm_delta tools/ohm_delta.cpp)
+    target_link_libraries(ohm_delta PRIVATE ohm_core)
 endif()

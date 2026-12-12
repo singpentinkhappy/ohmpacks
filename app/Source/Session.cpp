@@ -1,5 +1,7 @@
 #include "Session.h"
 
+#include "ohm/Sync.h"
+
 #include "Mp3Encoder.h"
 #include "Theme.h"
 
@@ -637,10 +639,27 @@ bool Session::save(const juce::File& target, juce::String& error)
 {
     if (!writeOhm(target, error)) return false;
     file = target;
+    fileTime = target.getLastModificationTime();
+    fileSize = target.getSize();
     dirty = false;
     autosaveFile().deleteFile(); // the real file is newer now
     sendChangeMessage();
     return true;
+}
+
+bool Session::changedOnDisk() const
+{
+    return file.existsAsFile() && (file.getLastModificationTime() != fileTime || file.getSize() != fileSize);
+}
+
+juce::File Session::saveKeepingOthers(const juce::String& device, juce::String& error)
+{
+    juce::File target = file;
+    if (changedOnDisk()) {
+        target = file.getSiblingFile(juce::String(ohm::conflictCopyName(file.getFileName().toStdString(), device.toStdString())));
+        if (target.exists()) target = target.getNonexistentSibling(false);
+    }
+    return save(target, error) ? target : juce::File();
 }
 
 juce::File Session::autosaveFile()
@@ -734,6 +753,8 @@ bool Session::load(const juce::File& source, juce::String& error)
     hasRegion = false;
     selected = 0;
     file = source.hasFileExtension("ohm") ? source : juce::File();
+    fileTime = source.getLastModificationTime();
+    fileSize = source.getSize();
     dirty = false;
     engine.setPosition(0.0);
     publish();

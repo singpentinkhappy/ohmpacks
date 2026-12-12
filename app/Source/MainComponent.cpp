@@ -144,6 +144,7 @@ MainComponent::~MainComponent()
     deviceManager.removeMidiInputDeviceCallback({}, this);
     typing.releaseAll();
     Session::autosaveFile().deleteFile(); // a clean quit leaves nothing to recover
+    if (lockedFile != juce::File()) SyncFolder::releaseLock(lockedFile);
     shutdownAudio();
     session.removeChangeListener(this);
     juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
@@ -260,6 +261,25 @@ void MainComponent::showFileMenu()
     m.addSeparator();
     m.addItem(3, "Save");
     m.addItem(4, "Save As...");
+    std::vector<SyncFolder::Song> synced;
+    if constexpr (!platform::isMobile) {
+        m.addSeparator();
+        const bool on = sync.enabled();
+        juce::PopupMenu open;
+        if (on) synced = sync.songs();
+        for (size_t i = 0; i < synced.size() && i < 200; ++i) {
+            const auto& s = synced[i];
+            juce::String label = s.name;
+            if (s.conflictOf.isNotEmpty()) label << "   (conflict copy of " << s.conflictOf << ")";
+            if (s.notDownloaded) label << "   (in the cloud, not downloaded yet)";
+            open.addItem(1000 + static_cast<int>(i), label, true, s.file == session.file);
+        }
+        if (on && synced.empty()) open.addItem(-1, "(no songs there yet)", false);
+        m.addItem(13, "Save to Sync Folder", on);
+        m.addSubMenu("Open from Sync Folder", open, on);
+        m.addItem(15, on ? "Sync Folder: " + juce::String(ohm::syncServiceName(ohm::guessSyncService(sync.folder().getFullPathName().toStdString()))) + "..."
+                         : juce::String("Sync Folder (iCloud, Google Drive, Dropbox, OneDrive)..."));
+    }
     m.addSeparator();
     m.addItem(5, "Import Audio onto Selected Track...", t && t->kind == ohm::Track::Kind::Audio);
     m.addItem(7, "Import Audio as New Tracks (stems)...");
@@ -272,8 +292,11 @@ void MainComponent::showFileMenu()
     m.addSeparator();
     m.addItem(9, "Check for Updates...");
     m.addItem(10, "Check for Updates Automatically", true, updates.automaticChecks());
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this](int r) {
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this, synced](int r) {
+        if (r >= 1000 && r - 1000 < static_cast<int>(synced.size())) { openSynced(synced[static_cast<size_t>(r - 1000)]); return; }
         switch (r) {
+            case 13: saveToSyncFolder(); break;
+            case 15: showSyncFolderMenu(); break;
             case 1: newProject(); break;
             case 2: openProject(); break;
             case 3: saveProject(false); break;
@@ -311,6 +334,7 @@ void MainComponent::timerCallback()
 
     if (++ticks % 90 == 0) enableMidiInputs();       // every 3 s: pick up keyboards plugged in later
     if (ticks % 1800 == 0) session.autosave();       // every 60 s
+    if (ticks % 60 == 0) updateLock();               // every 2 s (writes once a minute)
 
     const double beat = session.engine.position();
     if (beat < 0) { lcd.setText("Count-in  " + juce::String(static_cast<int>(std::ceil(-beat - 1e-9))), juce::dontSendNotification); }
@@ -553,6 +577,7 @@ void MainComponent::openProject()
             const auto f = platform::pickedFile(fc);
             if (f == juce::File()) return;
             juce::String err;
+            warnIfOpenElsewhere(f);
             if (!session.load(f, err)) showError("Could not open " + f.getFileName(), err);
         });
     });
@@ -562,8 +587,15 @@ void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
 {
     if (!saveAs && session.file.existsAsFile()) {
         juce::String err;
-        const bool ok = session.save(session.file, err);
+        const juce::File before = session.file;
+        const juce::File saved = session.saveKeepingOthers(SyncFolder::deviceName(), err);
+        const bool ok = saved != juce::File();
         if (!ok) showError("Could not save", err);
+        else if (saved != before)
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Saved as a copy",
+                before.getFileName() + " was changed somewhere else (another device or program) since you opened it, so it was "
+                "not overwritten. Your version is saved as " + saved.getFileName() + ", next to it. Open both to compare.");
+        updateLock();
         if (then) then(ok);
         return;
     }
@@ -579,7 +611,7 @@ void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
         if (then) then(ok);
         return;
     }
-    chooser = std::make_unique<juce::FileChooser>("Save project", juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+    chooser = std::make_unique<juce::FileChooser>("Save project", (sync.enabled() ? sync.songsFolder() : juce::File::getSpecialLocation(juce::File::userMusicDirectory))
                                                       .getChildFile(session.project.title + ".ohm"), platform::patterns("*.ohm"));
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                          [this, then](const juce::FileChooser& fc) {
@@ -590,6 +622,83 @@ void MainComponent::saveProject(bool saveAs, std::function<void(bool)> then)
         const bool ok = session.save(f, err);
         if (!ok) showError("Could not save", err);
         if (then) then(ok);
+    });
+}
+
+void MainComponent::updateLock()
+{
+    const juce::File songs = sync.enabled() ? sync.folder() : juce::File();
+    const juce::File current = songs != juce::File() && session.file.isAChildOf(songs) ? session.file : juce::File();
+    if (current != lockedFile) {
+        if (lockedFile != juce::File()) SyncFolder::releaseLock(lockedFile);
+        lockedFile = current;
+        lockWrittenMs = 0;
+    }
+    if (lockedFile == juce::File() || !lockedFile.existsAsFile()) return;
+    const auto now = juce::Time::currentTimeMillis();
+    if (now - lockWrittenMs < ohm::kSyncLockRefreshMs) return;
+    SyncFolder::writeLock(lockedFile);
+    lockWrittenMs = now;
+}
+
+void MainComponent::warnIfOpenElsewhere(const juce::File& song)
+{
+    ohm::SyncLock lock;
+    if (!SyncFolder::readLock(song, lock) || !lock.heldElsewhere(SyncFolder::deviceName().toStdString(), juce::Time::currentTimeMillis())) return;
+    const auto minutes = (juce::Time::currentTimeMillis() - lock.updatedMs) / 60000;
+    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Open on another device",
+        song.getFileNameWithoutExtension() + " is open on " + juce::String(lock.device) + " (seen " +
+        (minutes < 1 ? juce::String("just now") : juce::String(minutes) + " min ago") + "). If both save, OHMPACKS keeps "
+        "both versions: the later save goes to a copy named after its device.");
+}
+
+void MainComponent::openSynced(const SyncFolder::Song& song)
+{
+    confirmDiscard([this, song](bool ok) {
+        if (!ok) return;
+        if (song.notDownloaded && !SyncFolder::download(song)) {
+            showError("Not downloaded yet", song.name + " is still in the cloud. Open it once in Finder (or wait for the sync), then try again.");
+            return;
+        }
+        warnIfOpenElsewhere(song.file);
+        juce::String err;
+        if (!session.load(song.file, err)) showError("Could not open " + song.file.getFileName(), err);
+        updateLock();
+    });
+}
+
+void MainComponent::saveToSyncFolder()
+{
+    const juce::File target = sync.fileFor(session.project.title, session.file);
+    if (target == juce::File()) { showSyncFolderMenu(); return; }
+    juce::String err;
+    if (target == session.file) { saveProject(false); return; }
+    if (!session.save(target, err)) { showError("Could not save to the sync folder", err); return; }
+    updateLock();
+}
+
+void MainComponent::showSyncFolderMenu()
+{
+    const auto found = SyncFolder::candidates();
+    const juce::File current = sync.folder();
+    juce::PopupMenu m;
+    m.addSectionHeader("Songs go in an OHMPACKS folder inside it; the service syncs them");
+    if (found.empty()) m.addItem(-1, "(no iCloud Drive, Google Drive, Dropbox or OneDrive folder found)", false);
+    for (size_t i = 0; i < found.size(); ++i)
+        m.addItem(1 + static_cast<int>(i), juce::String(ohm::syncServiceName(found[i].service)) + "   " + found[i].folder.getFullPathName(), true,
+                  found[i].folder == current);
+    m.addSeparator();
+    m.addItem(100, "Choose Another Folder...");
+    m.addItem(101, "Turn Off", current != juce::File());
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&fileButton), [this, found](int r) {
+        if (r >= 1 && r <= static_cast<int>(found.size())) { sync.setFolder(found[static_cast<size_t>(r - 1)].folder); sync.songsFolder(); updateLock(); }
+        if (r == 101) { sync.setFolder({}); updateLock(); }
+        if (r != 100) return;
+        chooser = std::make_unique<juce::FileChooser>("Choose the synced folder", juce::File::getSpecialLocation(juce::File::userHomeDirectory));
+        chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this](const juce::FileChooser& fc) {
+            const auto f = fc.getResult();
+            if (f.isDirectory()) { sync.setFolder(f); sync.songsFolder(); updateLock(); }
+        });
     });
 }
 
@@ -634,6 +743,9 @@ void MainComponent::checkForUpdates(bool manual)
         const juce::String version = theme::utf8(info.version);
         juce::String message = "You have " + current + ".";
         if (!info.notes.empty()) message << "\n\n" << theme::utf8(info.notes);
+        if (!info.deltaUrl.empty() && UpdateInstaller::canInstall(info) && info.deltaSize > 0)
+            message << "\n\nSmall update: " << juce::String(static_cast<double>(info.deltaSize) / 1e6, 1) << " MB instead of "
+                    << juce::String(static_cast<double>(info.size) / 1e6, 0) << " MB.";
         // iPhone/iPad builds are sideloaded, so they open the release page instead of a file.
         const juce::URL target(theme::utf8(info.downloadUrl.empty() || juce::String(UpdateChecker::platformName()) == "ios"
                                                ? info.pageUrl : info.downloadUrl));
@@ -731,6 +843,7 @@ void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
         } else if (f.hasFileExtension("ohm") && paths.size() == 1) {
             confirmDiscard([this, f](bool ok) {
                 juce::String why;
+                if (ok) warnIfOpenElsewhere(f);
                 if (ok && !session.load(f, why)) showError("Could not open " + f.getFileName(), why);
             });
         }
