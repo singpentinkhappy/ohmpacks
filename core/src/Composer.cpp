@@ -239,7 +239,7 @@ const std::vector<GenreDef>& genres()
         v.push_back({{"joged", "Joged Bumbung (Bali)", "Bamboo gamelan: jegog melody, kotekan, kendang and a grantang tune", 136, "selisir", "selisir", 32}, 0.0,
                      {{"balungan", "jegog", "Jegog", 0.65, 0, kBrass}, {"ens:Kotekan", "gender", "Kotekan", 0.5, 0, kOrange},
                       {"ens:Colotomy", "gong", "Gong", 0.6, 0, kPurple}, {"perc", "kendang", "Kendang", 0.75, 0, kRed},
-                      {"lead", "bamboo", "Grantang", 0.5, 0.15, kGreen}},
+                      {"lead", "rindik", "Grantang", 0.5, 0.15, kGreen}},
                      {{"Pengawit", 4, 0.5}, {"Pengecet", 8, 0.8}, {"Angsel", 4, 1.0}, {"Pengecet", 8, 0.9}, {"Pekaad", 8, 0.6}}});
         // ---- India
         v.push_back({{"bollywood", "Bollywood", "Filmi song: tabla keherwa, strings, guitar, sitar and bansuri", 100, "harmonic", "bhairav", 48}, 0.0,
