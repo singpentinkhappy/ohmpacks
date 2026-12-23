@@ -337,6 +337,7 @@ std::vector<Instrument> build()
     v.push_back(metal("Indonesia", "kolintang", "Kolintang", "Wooden xylophone \xc2\xb7 Minahasa", {1, 3.93f, 9.2f}, {1, .3f, .08f}, 0.5f, 0.0f));
     v.push_back(metal("Indonesia", "talempong", "Talempong", "Small kettle gongs \xc2\xb7 Minangkabau", {1, 1.58f, 2.3f, 3.4f}, {1, .3f, .25f, .1f}, 1.3f, 2.0f, 0.002f, 1));
     v.push_back(metal("Indonesia", "jegog", "Jegog", "Giant bamboo tubes \xc2\xb7 Bali", {1, 2.9f, 5.8f}, {1, .2f, .05f}, 1.4f, 1.5f, 0.004f, -1));
+    v.push_back(metal("Indonesia", "rindik", "Rindik", "Bamboo xylophone \xc2\xb7 Bali", {1, 3.1f, 6.2f}, {1, .25f, .06f}, 0.6f, 0.4f, 0.003f));
     v.push_back(drums("Indonesia", "tifa", "Tifa", "Hourglass drum \xc2\xb7 Papua and Maluku",
         {skin(tone("Low", 80, 1.4f, 0.45f)), noise("Slap", 0.8f, 0.06f, 1800, 1.5f, 300, 0.06f), skin(tone("Mid", 160, 1.2f, 0.25f)),
          noise("Rim", 0.4f, 0.03f, 4000, 2.0f, 700, 0.04f)}));

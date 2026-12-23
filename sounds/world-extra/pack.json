@@ -195,13 +195,13 @@
    "release": 0.3
   },
   {
-   "id": "jegog",
+   "id": "rindik",
    "license": "CC0",
    "credit": "Freesound recordings by paulotantastico (every sound: licenses/freesound.md)",
    "source": "https://freesound.org",
    "zones": [
     {
-     "file": "jegog-000.ogg",
+     "file": "rindik-000.ogg",
      "root": 35.072,
      "lo": 0,
      "hi": 127,
@@ -209,7 +209,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-001.ogg",
+     "file": "rindik-001.ogg",
      "root": 37.88,
      "lo": 0,
      "hi": 127,
@@ -217,7 +217,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-002.ogg",
+     "file": "rindik-002.ogg",
      "root": 53.789,
      "lo": 0,
      "hi": 127,
@@ -225,7 +225,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-003.ogg",
+     "file": "rindik-003.ogg",
      "root": 57.248,
      "lo": 0,
      "hi": 127,
@@ -233,7 +233,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-004.ogg",
+     "file": "rindik-004.ogg",
      "root": 59.41,
      "lo": 0,
      "hi": 127,
@@ -241,7 +241,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-005.ogg",
+     "file": "rindik-005.ogg",
      "root": 60.898,
      "lo": 0,
      "hi": 127,
@@ -249,7 +249,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-006.ogg",
+     "file": "rindik-006.ogg",
      "root": 64.14,
      "lo": 0,
      "hi": 127,
@@ -257,7 +257,7 @@
      "hiVel": 127
     },
     {
-     "file": "jegog-007.ogg",
+     "file": "rindik-007.ogg",
      "root": 65.665,
      "lo": 0,
      "hi": 127,

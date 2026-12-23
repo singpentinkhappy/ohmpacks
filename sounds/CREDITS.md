@@ -61,7 +61,7 @@ also in a commercial app. Thank you to the people who recorded them.
 
 - License: CC0
 - Source: https://freesound.org
-- Used for: jegog (world-extra)
+- Used for: rindik (world-extra)
 
 ## Freesound recordings by mattfinarelli, qubodup, AardsReal, deleted_user_2104797, MasterSuite (every sound: licenses/freesound.md)
 
