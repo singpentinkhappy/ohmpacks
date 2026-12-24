@@ -1,12 +1,19 @@
 #!/bin/bash
 # Makes the delta update from the previous release to this one, next to the
-# full installer in dist/ (see core/include/ohm/Delta.h). Runs on v* tags.
+# full installer in dist/ (see core/include/ohm/Delta.h). Runs on v* tags, and as
+# a check on pull requests that raise the version in CMakeLists.txt.
 #   installer/delta/make-delta.sh <windows|macos|linux> <path to ohm_delta> <new install>
 # <new install>: the installed folder (Windows), the new disk image (macOS) or the AppImage (Linux).
 # Needs GH_TOKEN and GITHUB_REPOSITORY. Without an earlier release there is nothing to do.
 set -euo pipefail
 platform="$1"; tool="$2"; new="$3"
-tag="${GITHUB_REF_NAME:-}"
+case "${GITHUB_REF:-}" in
+  refs/tags/v*) tag="$GITHUB_REF_NAME" ;;
+  *) tag="v$(grep -oE 'project\(OHMPACKS VERSION [0-9.]+' CMakeLists.txt | grep -oE '[0-9.]+$')"
+     if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > /dev/null 2>&1; then
+       echo "$tag is already released: nothing to check."; exit 0
+     fi ;;
+esac
 to="${tag#v}"
 work="${RUNNER_TEMP:-/tmp}/ohm-delta"
 rm -rf "$work"; mkdir -p "$work"
