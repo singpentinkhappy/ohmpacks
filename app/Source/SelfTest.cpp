@@ -1141,7 +1141,7 @@ int runSelfTest()
         if (any) {
             const bool was = s.soundPacks.useRecorded();
             lib.setEnabled(true);
-            s.soundPacks.loadNow({"piano", "drums", "saron", "erhu", "qanun", "tabla", "suling", "koto", "water"});
+            s.soundPacks.loadNow({"piano", "drums", "saron", "erhu", "qanun", "tabla", "suling", "koto", "water", "kacapi", "kacapi-rincik"});
             const auto* piano = ohm::findInstrument("piano");
             check(piano && piano->sampled && piano->zones.size() > 50, "the piano plays recorded samples");
             const auto* drums = ohm::findInstrument("drums");
@@ -1161,6 +1161,10 @@ int runSelfTest()
             check(koto && koto->sampled && koto->zones.size() >= 10, "the koto plays recorded notes");
             const auto* water = ohm::findInstrument("water");
             check(water && water->sampled, "the water drops are recorded");
+            const auto* kacapi = ohm::findInstrument("kacapi");
+            check(kacapi && kacapi->sampled && kacapi->zones.size() >= 20, "the kacapi plays recorded notes");
+            const auto* rincik = ohm::findInstrument("kacapi-rincik");
+            check(rincik && rincik->sampled && rincik->zones.size() >= 12, "the kacapi rincik plays recorded notes");
             s.edit([](ohm::Project& p) {
                 p.tracks.resize(2);
                 p.tracks[0].instrument = "piano";

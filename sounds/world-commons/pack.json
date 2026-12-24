@@ -1,0 +1,357 @@
+{
+ "format": 1,
+ "id": "world-commons",
+ "name": "Kacapi (Sundanese Zither)",
+ "version": 1,
+ "instruments": [
+  {
+   "id": "kacapi",
+   "license": "CC-BY-SA 4.0",
+   "credit": "Wikimedia Commons recordings by Salomo Christian Hutajulu (ISBI Bandung) (every file: licenses/commons.md)",
+   "source": "https://commons.wikimedia.org/wiki/Category:Sounds_of_kacapi",
+   "zones": [
+    {
+     "file": "kacapi-000.ogg",
+     "root": 36.821,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-001.ogg",
+     "root": 38.904,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-002.ogg",
+     "root": 40.912,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-003.ogg",
+     "root": 42.279,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-004.ogg",
+     "root": 46.096,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-005.ogg",
+     "root": 47.112,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-006.ogg",
+     "root": 48.872,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-007.ogg",
+     "root": 50.896,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-008.ogg",
+     "root": 51.83,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-009.ogg",
+     "root": 53.129,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-010.ogg",
+     "root": 54.155,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-011.ogg",
+     "root": 58.121,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-012.ogg",
+     "root": 59.071,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-013.ogg",
+     "root": 60.873,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-014.ogg",
+     "root": 62.905,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-015.ogg",
+     "root": 63.997,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-016.ogg",
+     "root": 65.278,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-017.ogg",
+     "root": 65.896,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-018.ogg",
+     "root": 70.088,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-019.ogg",
+     "root": 70.963,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-020.ogg",
+     "root": 73.338,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-021.ogg",
+     "root": 75.038,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-022.ogg",
+     "root": 76.196,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-023.ogg",
+     "root": 77.313,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-024.ogg",
+     "root": 78.104,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-025.ogg",
+     "root": 82.179,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.6,
+   "release": 0.45
+  },
+  {
+   "id": "kacapi-rincik",
+   "license": "CC-BY-SA 4.0",
+   "credit": "Wikimedia Commons recordings by Salomo Christian Hutajulu (ISBI Bandung) (every file: licenses/commons.md)",
+   "source": "https://commons.wikimedia.org/wiki/Category:Sounds_of_kacapi",
+   "zones": [
+    {
+     "file": "kacapi-rincik-000.ogg",
+     "root": 58.079,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-001.ogg",
+     "root": 58.946,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-002.ogg",
+     "root": 61.345,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-003.ogg",
+     "root": 62.93,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-004.ogg",
+     "root": 64.064,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-005.ogg",
+     "root": 65.155,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-006.ogg",
+     "root": 66.012,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-007.ogg",
+     "root": 70.088,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-008.ogg",
+     "root": 70.963,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-009.ogg",
+     "root": 73.338,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-010.ogg",
+     "root": 75.038,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-011.ogg",
+     "root": 76.196,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-012.ogg",
+     "root": 77.313,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-013.ogg",
+     "root": 78.104,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    },
+    {
+     "file": "kacapi-rincik-014.ogg",
+     "root": 82.179,
+     "lo": 0,
+     "hi": 127,
+     "loVel": 1,
+     "hiVel": 127
+    }
+   ],
+   "velTrack": 0.6,
+   "release": 0.4
+  }
+ ],
+ "impulses": []
+}

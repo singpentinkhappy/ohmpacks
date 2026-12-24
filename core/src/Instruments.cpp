@@ -331,6 +331,7 @@ std::vector<Instrument> build()
          tone("Kempyang Damped", 1050, 1.0f, 0.1f)}));
     v.push_back(pipe("Indonesia", "suling", "Suling", "Bamboo flute \xc2\xb7 Sunda and Java", 0.35f, 0.32f, 1));
     v.push_back(withBody(pluck("Indonesia", "kacapi", "Kacapi", "Zither \xc2\xb7 Sunda", 0.6f, 0.9965f), 0.18f, 180, 420, 0.35f));
+    v.push_back(withBody(pluck("Indonesia", "kacapi-rincik", "Kacapi Rincik", "Small zither \xc2\xb7 Sunda", 0.7f, 0.996f), 0.15f, 320, 760, 0.3f));
     v.push_back(withBody(pluck("Indonesia", "sasando", "Sasando", "Palm-leaf tube harp \xc2\xb7 Rote, NTT", 0.5f, 0.9985f), 0.3f, 140, 300, 0.45f));
     // Sape': bright metal strings over a long hollow carved body (two low wood resonances).
     v.push_back(withBody(pluck("Indonesia", "sape", "Sape'", "Boat lute \xc2\xb7 Dayak, Kalimantan", 0.84f, 0.9986f), 0.13f, 245, 610, 0.24f));

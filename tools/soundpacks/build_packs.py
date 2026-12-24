@@ -568,6 +568,25 @@ def write_freesound_list(out, sounds, used):
         f.write("\n".join(lines))
 
 
+def cut_zones(p, d, zones, clip):
+    """The zones of one instrument of freesound.json or commons.json: clip(z, each) gives a zone's audio."""
+    for z in zones:
+        x, sr = clip(z, d.get("normalize_each", False))
+        if "row" in z:
+            p.zone(shaped(x, sr, d["max_s"], -55), sr, row=z["row"])
+            continue
+        if "root" in z:
+            root = z["root"] if z.get("exact") else fine_root(x, sr, z["root"], max_cents=60)
+        else:
+            lo, hi = d["measure"]
+            root = hz_to_midi(spectral_f0(trim_start(x), sr, lo, hi))
+        if d.get("mode") == "sustain":
+            y, loop = looped(x, sr, keep_s=min(4.0, len(x) / sr - 0.1), loop_from=min(1.0, len(x) / sr / 3), xfade=0.2)
+            p.zone(y, sr, root=root, loop=loop)
+        else:
+            p.zone(shaped(x, sr, d.get("max_s", 4.0)), sr, root=root)
+
+
 FREESOUND_PACKS = {"world-more": "More World Instruments", "world-extra": "More Indonesian, Japanese and Found Sounds"}
 
 
@@ -624,21 +643,7 @@ def build_freesound_pack(src, out, q, pid):
                     p.zone(x, sr, lo_vel=lo, hi_vel=hi, row=row)
         else:
             p.instrument(iid, freesound_credit(sounds, ids), **fields)
-        for z in zones:
-            x, sr = clip(z, d.get("normalize_each", False))
-            if "row" in z:
-                p.zone(shaped(x, sr, d["max_s"], -55), sr, row=z["row"])
-                continue
-            if "root" in z:
-                root = z["root"] if z.get("exact") else fine_root(x, sr, z["root"], max_cents=60)
-            else:
-                lo, hi = d["measure"]
-                root = hz_to_midi(spectral_f0(trim_start(x), sr, lo, hi))
-            if d.get("mode") == "sustain":
-                y, loop = looped(x, sr, keep_s=min(4.0, len(x) / sr - 0.1), loop_from=min(1.0, len(x) / sr / 3), xfade=0.2)
-                p.zone(y, sr, root=root, loop=loop)
-            else:
-                p.zone(shaped(x, sr, d.get("max_s", 4.0)), sr, root=root)
+        cut_zones(p, d, zones, clip)
     if pid == "world-more":
         # Handpan: FreePats Hang in D minor (CC0), five takes of each of its ten notes
         hang = os.path.join(src, "gh", "fp-hang-D-minor", "Hang-D-minor 20220330.sfz")
@@ -646,6 +651,55 @@ def build_freesound_pack(src, out, q, pid):
     p.finish()
     # the list covers every instrument of freesound.json, so building one pack keeps the others' credits
     write_freesound_list(out, sounds, {iid: [z["id"] for z in d["zones"]] for iid, d in spec["instruments"].items()})
+
+
+# ---- Wikimedia Commons recordings (commons.json) ---------------------------------
+def build_commons_pack(src, out, q):
+    """Kacapi from the ISBI Bandung recordings on Wikimedia Commons (CC-BY-SA 4.0): each
+    recording plays the strings one by one, so single notes are cut out of it."""
+    spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "commons.json")))
+    cdir = os.path.join(src, "commons")
+    if not os.path.isdir(cdir):
+        print("  (no commons sources: download the files listed in commons.json)")
+        return
+    files = spec["files"]
+    p = Pack(out, "world-commons", "Kacapi (Sundanese Zither)", q)
+
+    def clip(z, each=False):
+        x, sr = load(os.path.join(cdir, files[z["file"]]["file"]))
+        a = int(max(0.0, z["start"] - 0.01) * sr)
+        x = fade_out(x[a:a + int((z["dur"] + 0.01) * sr)], sr, 40)
+        if each:  # strings plucked harder or softer than their neighbours: all as loud as each other
+            x = x / (np.max(np.abs(x)) + 1e-12)
+        return x, sr
+
+    used = {}
+    for iid, d in spec["instruments"].items():
+        keys = []
+        for z in d["zones"]:
+            if z["file"] not in keys:
+                keys.append(z["file"])
+        used[iid] = keys
+        authors = sorted({files[k]["author"] for k in keys})
+        lics = sorted({files[k]["license"] for k in keys})
+        p.instrument(iid, (" and ".join(lics), "Wikimedia Commons recordings by " + ", ".join(authors)
+                           + " (every file: licenses/commons.md)", "https://commons.wikimedia.org/wiki/Category:Sounds_of_kacapi"),
+                     velTrack=d.get("vel_track", 0.7), release=d.get("release", 0.3))
+        cut_zones(p, d, d["zones"], clip)
+    p.finish()
+    lines = ["# Wikimedia Commons recordings used in the sound packs", "",
+             "Each file below was downloaded from Wikimedia Commons, cut into single notes, tuned,",
+             "normalized and converted to mono Ogg Vorbis. The notes made from them are modified versions",
+             "of these recordings and are shared under the same license (CC-BY-SA 4.0,",
+             "https://creativecommons.org/licenses/by-sa/4.0/).", ""]
+    for iid in sorted(used):
+        lines += [f"## {iid}", ""]
+        for k in used[iid]:
+            f = files[k]
+            lines.append(f"- \"{f['title']}\" by {f['author']}, {f['license']}: {f['url']}")
+        lines.append("")
+    with open(os.path.join(out, "licenses", "commons.md"), "w") as f:
+        f.write("\n".join(lines))
 
 
 # ---- drums ----------------------------------------------------------------------
@@ -826,6 +880,7 @@ def main():
         "gamelan": lambda: build_gamelan(a.src, a.out, a.quality),
         "world-more": lambda: build_freesound_pack(a.src, a.out, a.quality, "world-more"),
         "world-extra": lambda: build_freesound_pack(a.src, a.out, a.quality, "world-extra"),
+        "world-commons": lambda: build_commons_pack(a.src, a.out, a.quality),
         "cabinets": lambda: build_cabinets(a.src, a.out),
     }
     for name, job in jobs.items():
@@ -864,6 +919,8 @@ def write_credits(out):
               "MIT-licensed samples (the daegeum): Copyright (c) 2026 jonijonii, under the MIT License.",
               "Freesound recordings: every sound, its author, license and link is listed in",
               "`sounds/licenses/freesound.md`; notes were cut out of longer recordings where needed.",
+              "Wikimedia Commons recordings (the kacapi): every file is listed in `sounds/licenses/commons.md`;",
+              "the notes cut from them stay under CC-BY-SA 4.0.",
               "The full license texts are in `sounds/licenses/`.", ""]
     with open(os.path.join(out, "CREDITS.md"), "w") as f:
         f.write("\n".join(lines))
