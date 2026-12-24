@@ -160,6 +160,40 @@ std::unique_ptr<Song> compileSong(const Project& p, const AudioPool& pool, const
 
 Engine::Engine() = default;
 
+void AudioPreview::play(std::shared_ptr<const AudioData> audio)
+{
+    const bool any = audio != nullptr && audio->frames() > 0;
+    if (++next_ >= kEnded) next_ = 1;
+    asked_ = any ? next_ : 0;
+    playing_.store(any ? next_ : kEnded, std::memory_order_release);
+    auto s = std::make_unique<Sound>();
+    s->audio = any ? std::move(audio) : nullptr;
+    s->id = next_;
+    sounds_.publish(std::move(s));
+}
+
+void AudioPreview::process(float* left, float* right, int n, double sampleRate) noexcept
+{
+    const Sound* s = sounds_.acquire();
+    if (s == nullptr || s->audio == nullptr || sampleRate <= 0) return;
+    if (s->id != current_) { current_ = s->id; at_ = 0; }
+    const auto& l = s->audio->left;
+    const auto& r = s->audio->right.empty() ? l : s->audio->right;
+    const double step = s->audio->sampleRate / sampleRate;
+    for (int i = 0; i < n; ++i, at_ += step) {
+        const auto k = static_cast<size_t>(at_);
+        if (k + 1 >= l.size()) {
+            uint32_t mine = current_; // unless a newer sound was asked for meanwhile
+            playing_.compare_exchange_strong(mine, kEnded, std::memory_order_acq_rel);
+            return;
+        }
+        const auto f = static_cast<float>(at_ - static_cast<double>(k));
+        const float a = l[k] + f * (l[k + 1] - l[k]), b = r[k] + f * (r[k + 1] - r[k]);
+        if (left == right) left[i] += 0.5f * (a + b);
+        else { left[i] += a; right[i] += b; }
+    }
+}
+
 void Engine::prepare(double sampleRate, int /*maxBlockSize*/)
 {
     sr_ = sampleRate > 0 ? sampleRate : 48000.0;

@@ -190,6 +190,7 @@ void MainComponent::getNextAudioBlock(const juce::AudioSourceChannelInfo& info)
         float* r = chans > 1 ? buffer->getWritePointer(1, start) : l;
         if (chans > 1) session.engine.process(l, r, n, input);
         else session.engine.process(l, l, n, input); // mono device: the right channel wins
+        session.preview.process(l, r, n, session.engine.sampleRate());
         for (int c = 2; c < chans; ++c) buffer->clear(c, start, n);
         done += n;
     }

@@ -107,7 +107,7 @@ the overlap.
 
 Tracks may carry `"lyricsLanguage": "es"` (the language their lyrics were typed in: id, jv, su, ms, tl, es,
 it, ja, en) and, for a track made by Speak Text, `"speech": {"text", "language", "voice", "rate", "pitch",
-"expression"}`. Lyric syllables are stored respelled (as sung), so older builds sing them the same way.
+"expression"}`. Speech from a natural voice has `"engine": "natural"`, a voice id such as `"woman-1"` and no `expression`. Lyric syllables are stored respelled (as sung), so older builds sing them the same way.
 
 A clip edited in the Pitch Editor keeps `unedited` (the pool file it was rendered from) and `noteEdits`: one object
 per changed note, `{"at": seconds into the file, "cents", "flatten", "vibrato", "db", "move"?, "stretch"?}`, where

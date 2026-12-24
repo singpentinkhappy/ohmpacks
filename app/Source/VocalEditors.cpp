@@ -3,9 +3,11 @@
 #include "Theme.h"
 
 #include "ohm/Takes.h"
+#include "ohm/NaturalText.h"
 #include "ohm/Speech.h"
 #include "ohm/Vocal.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <set>
@@ -739,7 +741,7 @@ private:
 
 // ------------------------------------------------------------------ speak text
 
-class SpeechDialog final : public juce::Component {
+class SpeechDialog final : public juce::Component, private juce::Timer {
 public:
     explicit SpeechDialog(Session& s) : session(s)
     {
@@ -748,11 +750,7 @@ public:
         text.setFont(juce::FontOptions(16.0f));
         text.setTextToShowWhenEmpty("Type what to say. Commas pause, a question mark rises at the end.", theme::mute);
         addAndMakeVisible(text);
-        for (auto l : ohm::allLanguages()) language.addItem(ohm::languageName(l), language.getNumItems() + 1);
-        language.setSelectedItemIndex(0, juce::dontSendNotification);
-        for (auto v : {ohm::SpeechVoice::Woman, ohm::SpeechVoice::Man, ohm::SpeechVoice::Child, ohm::SpeechVoice::Elder})
-            voice.addItem(ohm::speechVoiceName(v), voice.getNumItems() + 1);
-        voice.setSelectedItemIndex(0, juce::dontSendNotification);
+        voice.onChange = [this] { voiceChanged(); };
         addAndMakeVisible(language);
         addAndMakeVisible(voice);
         auto slider = [this](juce::Slider& sl, juce::Label& lab, const char* name, double lo, double hi, double def, double step, const char* suffix) {
@@ -770,66 +768,261 @@ public:
         slider(rate, rateLabel, "Speed", 0.5, 2.0, 1.0, 0.05, "x");
         slider(pitch, pitchLabel, "Pitch", -12.0, 12.0, 0.0, 0.5, " st");
         slider(expression, expressionLabel, "Expression", 0.0, 2.0, 1.0, 0.05, "");
-        expression.setTooltip("0 = one pitch (robot), 1 = natural, 2 = lively");
+        expression.setTooltip("0 = one pitch (robot), 1 = natural, 2 = lively. The natural voices find their own expression.");
         add.onClick = [this] { addToSong(); };
+        add.setColour(juce::TextButton::buttonColourId, theme::brass);
+        add.setColour(juce::TextButton::textColourOffId, theme::bg);
         addAndMakeVisible(add);
-        note.setText("A formant voice made from rules, not a recording: clear but synthetic. English is basic.", juce::dontSendNotification);
+        listen.onClick = [this] {
+            if (session.preview.isPlaying()) { session.preview.stop(); showListen(); return; }
+            withAudio([this](std::shared_ptr<const ohm::AudioData> audio) { session.preview.play(std::move(audio)); showListen(); });
+        };
+        addAndMakeVisible(listen);
+        voices.onClick = [this] { voicesClicked(); };
+        addChildComponent(voices);
+        addChildComponent(progressBar);
         note.setColour(juce::Label::textColourId, theme::mute);
         note.setFont(juce::FontOptions(12.0f));
+        note.setMinimumHorizontalScale(0.8f);
         addAndMakeVisible(note);
-        setSize(620, 360);
+        fillVoices(session.naturalVoices.installed() ? "woman-1" : "Woman");
+        setSize(640, 400);
+    }
+    ~SpeechDialog() override
+    {
+        session.preview.stop();
+        session.naturalVoices.cancel();
+        session.naturalVoices.unload();
     }
 
     void resized() override
     {
         auto r = getLocalBounds().reduced(10);
         auto bottom = r.removeFromBottom(30);
-        add.setBounds(bottom.removeFromRight(150));
-        note.setBounds(bottom);
-        r.removeFromBottom(8);
+        add.setBounds(bottom.removeFromRight(130));
+        bottom.removeFromRight(8);
+        listen.setBounds(bottom.removeFromRight(90));
+        bottom.removeFromRight(8);
+        voices.setBounds(bottom.removeFromLeft(std::min(250, bottom.getWidth())));
+        r.removeFromBottom(6);
+        auto info = r.removeFromBottom(34);
+        note.setBounds(info);
+        progressBar.setBounds(info.reduced(0, 6));
+        r.removeFromBottom(4);
         auto row = [&r] { auto x = r.removeFromBottom(26); r.removeFromBottom(4); return x; };
         auto r3 = row(), r2 = row(), r1 = row();
         expressionLabel.setBounds(r3.removeFromLeft(80)); expression.setBounds(r3);
         pitchLabel.setBounds(r2.removeFromLeft(80)); pitch.setBounds(r2);
         rateLabel.setBounds(r1.removeFromLeft(80)); rate.setBounds(r1);
         auto top = r.removeFromTop(26);
-        language.setBounds(top.removeFromLeft(220));
+        voice.setBounds(top.removeFromLeft(200));
         top.removeFromLeft(8);
-        voice.setBounds(top.removeFromLeft(140));
+        language.setBounds(top.removeFromLeft(270));
         r.removeFromTop(8);
         text.setBounds(r);
     }
     void paint(juce::Graphics& g) override { g.fillAll(theme::bg); }
 
-    ohm::SpeechSettings settings() const
+private:
+    static constexpr ohm::SpeechVoice kFormantVoices[] = {ohm::SpeechVoice::Woman, ohm::SpeechVoice::Man, ohm::SpeechVoice::Child, ohm::SpeechVoice::Elder};
+    static constexpr int kFormantId = 100; // item ids: natural voices from 1, the built-in ones from here
+
+    // The voice list with this voice chosen (a natural voice's id or a built-in voice's name).
+    void fillVoices(const juce::String& choose)
+    {
+        voice.clear(juce::dontSendNotification);
+        int id = kFormantId;
+        const bool have = session.naturalVoices.installed();
+        if (have) {
+            voice.addSectionHeading("Natural");
+            int k = 1;
+            for (const auto& v : ohm::naturalVoices()) {
+                if (choose == v.id) id = k;
+                voice.addItem(v.name, k++);
+            }
+            voice.addSectionHeading("Built-in (synthetic)");
+        }
+        for (int i = 0; i < 4; ++i) {
+            const juce::String name = ohm::speechVoiceName(kFormantVoices[i]);
+            if (choose == name) id = kFormantId + i;
+            voice.addItem(name, kFormantId + i);
+        }
+        voice.setSelectedId(id, juce::dontSendNotification);
+        voices.setVisible(NaturalVoices::supported());
+        voices.setButtonText(have ? "Remove Natural Voices..." : "Get Natural Voices (" + juce::String((NaturalVoices::downloadBytes() + 500000) / 1000000) + " MB)...");
+        voiceChanged();
+    }
+    bool natural() const { return voice.getSelectedId() > 0 && voice.getSelectedId() < kFormantId; }
+    std::string languageChosen() const
+    {
+        const int i = language.getSelectedItemIndex();
+        return i >= 0 && i < static_cast<int>(languageCodes.size()) ? languageCodes[static_cast<size_t>(i)] : std::string("id");
+    }
+    void voiceChanged()
+    {
+        const auto keep = languageChosen();
+        language.clear(juce::dontSendNotification);
+        languageCodes.clear();
+        auto item = [this](const char* code, const char* name) { languageCodes.push_back(code); language.addItem(theme::utf8(name), static_cast<int>(languageCodes.size())); };
+        if (natural()) for (const auto& l : ohm::naturalLanguages()) item(l.code, l.name);
+        else for (const auto l : ohm::allLanguages()) item(ohm::languageCode(l), ohm::languageName(l));
+        const auto at = std::find(languageCodes.begin(), languageCodes.end(), keep);
+        language.setSelectedItemIndex(at == languageCodes.end() ? 0 : static_cast<int>(at - languageCodes.begin()), juce::dontSendNotification);
+        expression.setEnabled(!natural());
+        expressionLabel.setEnabled(!natural());
+        showHint();
+    }
+    void showHint()
+    {
+        say(natural() ? "A neural voice, made on this computer. <laugh>, <breath> and <sigh> in the text are acted out. Type Japanese in Japanese script."
+            : NaturalVoices::supported() && !session.naturalVoices.installed()
+                ? "A synthetic voice made from rules. Get the natural voices for speech that sounds like a person, in 31 languages."
+                : "A synthetic voice made from rules: clear, not natural. English is basic.");
+    }
+    void say(const juce::String& s) { note.setText(s, juce::dontSendNotification); }
+
+    // Speaks the text with the settings shown, then hands the audio over; asking
+    // again for the same (Listen, then Add to Song) reuses it.
+    void withAudio(std::function<void(std::shared_ptr<const ohm::AudioData>)> use)
+    {
+        if (session.naturalVoices.busy()) return;
+        const auto words = text.getText().toStdString();
+        const juce::String wanted = juce::String(voice.getSelectedId()) + "/" + juce::String(languageChosen()) + "/" + juce::String(rate.getValue()) + "/"
+                                  + juce::String(pitch.getValue()) + "/" + juce::String(natural() ? 0.0 : expression.getValue()) + "/" + text.getText();
+        if (made && wanted == madeFrom) { use(made); return; }
+        if (!natural()) {
+            auto st = formantSettings();
+            made = std::make_shared<ohm::AudioData>(ohm::speak(words, st));
+            madeFrom = wanted;
+            if (made->frames() == 0) { made = nullptr; warn("Speak Text", "There are no words to speak."); return; }
+            use(made);
+            return;
+        }
+        juce::Component::SafePointer<SpeechDialog> safe(this);
+        setWorking("Speaking");
+        session.naturalVoices.speak(words, naturalSettings(), [safe](float f) { if (safe) safe->progressValue = f; },
+            [safe, use, wanted](std::shared_ptr<ohm::AudioData> audio, juce::String error) {
+                if (!safe) return;
+                safe->setWorking({});
+                if (!audio) { if (error != "Cancelled.") warn("Speak Text", error); return; }
+                safe->made = audio;
+                safe->madeFrom = wanted;
+                use(audio);
+            });
+    }
+    ohm::SpeechSettings formantSettings() const
     {
         ohm::SpeechSettings st;
-        const int li = language.getSelectedItemIndex();
-        if (li >= 0 && li < static_cast<int>(ohm::allLanguages().size())) st.language = ohm::allLanguages()[static_cast<size_t>(li)];
-        static constexpr ohm::SpeechVoice voices[] = {ohm::SpeechVoice::Woman, ohm::SpeechVoice::Man, ohm::SpeechVoice::Child, ohm::SpeechVoice::Elder};
-        st.voice = voices[std::clamp(voice.getSelectedItemIndex(), 0, 3)];
+        ohm::languageFromCode(languageChosen(), st.language);
+        st.voice = kFormantVoices[std::clamp(voice.getSelectedId() - kFormantId, 0, 3)];
         st.rate = rate.getValue();
         st.pitch = pitch.getValue();
         st.expression = expression.getValue();
         return st;
     }
-    bool addToSong()
+    NaturalSpeechSettings naturalSettings() const
     {
-        juce::String err;
-        if (!session.addSpeech(text.getText().toStdString(), settings(), err)) {
-            warn("Speak Text", err);
-            return false;
-        }
-        note.setText("Added as a new track at the playhead.", juce::dontSendNotification);
-        return true;
+        NaturalSpeechSettings st;
+        st.language = languageChosen();
+        st.voice = ohm::naturalVoices()[static_cast<size_t>(std::clamp(voice.getSelectedId() - 1, 0, static_cast<int>(ohm::naturalVoices().size()) - 1))].id;
+        st.rate = rate.getValue();
+        st.pitch = pitch.getValue();
+        return st;
     }
+    void addToSong()
+    {
+        // What the track keeps is what was asked for now, not what the dialog shows later.
+        const auto words = text.getText().toStdString();
+        ohm::Json details = ohm::Json::object();
+        details.set("language", languageChosen());
+        details.set("rate", rate.getValue());
+        details.set("pitch", pitch.getValue());
+        std::string name;
+        if (natural()) {
+            const auto id = naturalSettings().voice;
+            name = ohm::findNaturalVoice(id)->name;
+            details.set("engine", "natural");
+            details.set("voice", id);
+        } else {
+            name = ohm::speechVoiceName(formantSettings().voice);
+            details.set("voice", name);
+            details.set("expression", expression.getValue());
+        }
+        withAudio([this, words, details, name](std::shared_ptr<const ohm::AudioData> audio) {
+            session.preview.stop();
+            showListen();
+            juce::String err;
+            if (!session.addSpeechAudio(words, std::move(audio), name, details, err)) { warn("Speak Text", err); return; }
+            say("Added as a new track at the playhead.");
+        });
+    }
+
+    void voicesClicked()
+    {
+        juce::Component::SafePointer<SpeechDialog> safe(this);
+        if (session.naturalVoices.busy()) { session.naturalVoices.cancel(); return; }
+        if (session.naturalVoices.installed()) {
+            juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon).withTitle("Remove Natural Voices")
+                    .withMessage("Speech already in your songs stays. You can download the voices again at any time.").withButton("Remove").withButton("Cancel"),
+                [safe](int button) {
+                    if (!safe || button != 1) return;
+                    safe->session.naturalVoices.remove();
+                    safe->fillVoices("Woman");
+                });
+            return;
+        }
+        juce::AlertWindow::showAsync(juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon).withTitle("Get Natural Voices")
+                .withMessage("Ten voices in 31 languages, downloaded once (" + juce::String((NaturalVoices::downloadBytes() + 500000) / 1000000)
+                             + " MB). They speak on this computer: your text is not sent anywhere.\n\n" + NaturalVoices::licenseSummary())
+                .withButton("Agree and Download").withButton("Read the License").withButton("Cancel"),
+            [safe](int button) {
+                if (!safe) return;
+                if (button == 2) juce::URL(NaturalVoices::licenseUrl()).launchInDefaultBrowser();
+                if (button != 1) return;
+                safe->setWorking("Downloading");
+                safe->session.naturalVoices.download([safe](float f) { if (safe) safe->progressValue = f; },
+                    [safe](bool ok, juce::String error) {
+                        if (!safe) return;
+                        safe->setWorking({});
+                        if (!ok) { if (error != "Cancelled.") warn("Natural Voices", error); return; }
+                        safe->fillVoices("woman-1");
+                        safe->say("The natural voices are ready.");
+                    });
+            });
+    }
+
+    // Shows the progress bar while a background job runs ({} = done).
+    void setWorking(const juce::String& what)
+    {
+        const bool on = what.isNotEmpty();
+        progressValue = 0;
+        progressBar.setTextToDisplay(what + "...");
+        progressBar.setVisible(on);
+        note.setVisible(!on);
+        for (juce::Component* c : {static_cast<juce::Component*>(&add), static_cast<juce::Component*>(&listen), static_cast<juce::Component*>(&voice), static_cast<juce::Component*>(&language)})
+            c->setEnabled(!on);
+        voices.setButtonText(on ? "Cancel" : session.naturalVoices.installed() ? "Remove Natural Voices..."
+                                           : "Get Natural Voices (" + juce::String((NaturalVoices::downloadBytes() + 500000) / 1000000) + " MB)...");
+    }
+    void showListen()
+    {
+        const bool playing = session.preview.isPlaying();
+        listen.setButtonText(playing ? "Stop" : "Listen");
+        if (playing) startTimerHz(10); else stopTimer();
+    }
+    void timerCallback() override { showListen(); }
 
     Session& session;
     juce::TextEditor text;
     juce::ComboBox language, voice;
+    std::vector<std::string> languageCodes; // of the items in `language`
     juce::Slider rate, pitch, expression;
     juce::Label rateLabel, pitchLabel, expressionLabel, note;
-    juce::TextButton add{"Add to Song"};
+    juce::TextButton add{"Add to Song"}, listen{"Listen"}, voices;
+    double progressValue = 0;
+    juce::ProgressBar progressBar{progressValue};
+    std::shared_ptr<const ohm::AudioData> made; // the last audio and what it was made from
+    juce::String madeFrom;
 };
 
 } // namespace

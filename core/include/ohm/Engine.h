@@ -28,6 +28,27 @@ struct AudioData {
     size_t frames() const noexcept { return left.size(); }
     double seconds() const noexcept { return sampleRate > 0 ? static_cast<double>(frames()) / sampleRate : 0.0; }
 };
+
+// Plays one sound on its own, mixed over whatever the engine plays.
+class AudioPreview {
+public:
+    // UI thread.
+    void play(std::shared_ptr<const AudioData> audio);
+    void stop() { play(nullptr); }
+    bool isPlaying() const noexcept { return playing_.load(std::memory_order_acquire) == asked_; }
+    // Audio thread: adds to left/right (the same pointer for a mono device).
+    void process(float* left, float* right, int n, double sampleRate) noexcept;
+private:
+    struct Sound { std::shared_ptr<const AudioData> audio; uint32_t id = 0; };
+    SnapshotExchange<Sound> sounds_;
+    uint32_t asked_ = 0;                // UI thread: the sound last asked for (0 = none)
+    uint32_t next_ = 0;
+    static constexpr uint32_t kEnded = 0xFFFFFFFFu;
+    std::atomic<uint32_t> playing_{kEnded}; // the newest sound, until it ends
+    uint32_t current_ = 0;              // audio thread
+    double at_ = 0;
+};
+
 using AudioPool = std::map<std::string, std::shared_ptr<const AudioData>>; // key = AudioClip::file
 
 struct SongNote {

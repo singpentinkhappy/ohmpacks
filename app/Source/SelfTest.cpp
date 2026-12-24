@@ -502,6 +502,87 @@ int runSelfTest()
     }
 
     {
+        // Natural voices: what must hold with nothing downloaded.
+        auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
+        Session& s = *sOwned;
+        const auto none = dir.getChildFile("no-voices");
+        juce::String why;
+        check(s.naturalVoices.speakNow(none, "Selamat pagi.", {}, {}, why) == nullptr && why.isNotEmpty(), "no natural speech without the download, and it says why");
+        const std::atomic<bool> stop{false};
+        const auto junk = dir.getChildFile("junk.tar.bz2");
+        junk.replaceWithText("not an archive");
+        why.clear();
+        check(!NaturalVoices::install(junk, none, stop, why) && why.isNotEmpty() && !none.exists(), "a damaged voices download is refused");
+        // CI (OHM_TEST_VOICES=1) downloads the voices with the app's own code and speaks.
+        if (NaturalVoices::supported() && juce::SystemStats::getEnvironmentVariable("OHM_TEST_VOICES", {}) == "1") {
+            const auto home = dir.getChildFile("voices");
+            bool ok = false;
+            for (int attempt = 0; attempt < 3 && !ok; ++attempt) {
+                if (attempt > 0) juce::Thread::sleep(5000);
+                why.clear();
+                ok = s.naturalVoices.downloadNow(home, [](float) {}, why);
+            }
+            check(ok && NaturalVoices::installedIn(home), ("natural voices download and install " + why).toRawUTF8());
+            auto speak = [&](const char* text, const char* language, const char* voice, double rate, double pitch) {
+                NaturalSpeechSettings st;
+                st.language = language;
+                st.voice = voice;
+                st.rate = rate;
+                st.pitch = pitch;
+                why.clear();
+                return s.naturalVoices.speakNow(home, text, st, {}, why);
+            };
+            auto hz = [](const ohm::AudioData& a) {
+                auto f = ohm::trackPitch(a).hz;
+                f.erase(std::remove_if(f.begin(), f.end(), [](float x) { return x <= 0; }), f.end());
+                if (f.empty()) return 0.0f;
+                std::nth_element(f.begin(), f.begin() + static_cast<long>(f.size() / 2), f.end());
+                return f[f.size() / 2];
+            };
+            const char* line = "Selamat pagi, hari ini kita merekam 2 lagu baru.";
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            const auto woman = speak(line, "id", "woman-1", 1.0, 0.0);
+            const double took = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0;
+            const auto man = speak(line, "id", "man-1", 1.0, 0.0);
+            const auto fast = speak(line, "id", "woman-1", 1.6, 0.0);
+            const auto high = speak(line, "id", "woman-1", 1.0, 4.0);
+            const auto again = speak(line, "id", "woman-1", 1.0, 0.0);
+            check(woman && man && fast && high && again, ("natural voices speak " + why).toRawUTF8());
+            if (woman && man && fast && high && again) {
+                std::printf("  natural voice: %.1f s of speech in %.1f s, woman %.0f Hz, man %.0f Hz, +4 st %.0f Hz\n",
+                            woman->seconds(), took, static_cast<double>(hz(*woman)), static_cast<double>(hz(*man)), static_cast<double>(hz(*high)));
+                check(woman->seconds() > 2.0 && woman->seconds() < 7.0 && fast->seconds() < woman->seconds() * 0.75, "natural speech has a sensible length and follows Speed");
+                check(hz(*woman) > hz(*man) * 1.2f, "the woman speaks higher than the man");
+                check(std::fabs(hz(*high) / hz(*woman) - std::exp2(4.0f / 12.0f)) < 0.08f, "Pitch moves the natural voice");
+                check(again->left == woman->left, "the same text gives the same take");
+            }
+            check(speak("Good morning! How are you?", "en", "man-2", 1.0, 0.0) != nullptr && speak("\xe3\x81\x8a\xe3\x81\xaf\xe3\x82\x88\xe3\x81\x86\xe3\x80\x82", "ja", "woman-2", 1.0, 0.0) != nullptr,
+                  ("English and Japanese " + why).toRawUTF8());
+            check(speak(" ... ", "id", "woman-1", 1.0, 0.0) == nullptr && speak("Halo", "xx", "woman-1", 1.0, 0.0) == nullptr, "nothing to say and unknown languages give an error");
+            if (const auto keep = juce::SystemStats::getEnvironmentVariable("OHM_KEEP_VOICES", {}); keep.isNotEmpty()) home.copyDirectoryTo(juce::File(keep));
+            s.naturalVoices.unload();
+            home.deleteRecursively();
+        }
+        // Natural speech on a track, saved with the song.
+        const size_t before = s.project.tracks.size();
+        auto tone = std::make_shared<ohm::AudioData>();
+        tone->sampleRate = 44100.0;
+        tone->left.assign(44100, 0.25f);
+        ohm::Json details = ohm::Json::object();
+        details.set("engine", "natural");
+        details.set("voice", "woman-1");
+        why.clear();
+        check(s.addSpeechAudio("Halo", tone, "Woman 1", details, why) && s.project.tracks.size() == before + 1, "natural speech adds a track");
+        const juce::File f = dir.getChildFile("natural.ohm");
+        auto r = std::make_unique<Session>();
+        check(s.save(f, why) && r->load(f, why) && r->project.tracks.back().extra["speech"]["engine"].string() == "natural"
+                  && r->project.tracks.back().extra["speech"]["text"].string() == "Halo" && r->project.tracks.back().name == "Speech (Woman 1)",
+              ("natural speech saved in the .ohm " + why).toRawUTF8());
+        s.undo();
+        check(s.project.tracks.size() == before, "one undo removes the natural speech");
+    }
+
+    {
         // Ensemble parts from the demo's saron melody, undone in one step.
         auto sOwned = std::make_unique<Session>(); // on the heap: a Session holds the whole audio engine
         Session& s = *sOwned;

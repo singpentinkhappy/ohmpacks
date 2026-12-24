@@ -36,7 +36,7 @@ jobs:
       - name: Cache JUCE download
         uses: actions/cache@v4
         with:
-          path: build/_deps
+          path: build/_deps/juce-*
           key: juce-8.0.4-${{ matrix.name }}
 
       - name: Configure
@@ -48,8 +48,10 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: App self-test (save, open, export)
+      - name: App self-test (save, open, export, natural voices)
         shell: bash
+        env:
+          OHM_TEST_VOICES: 1 # downloads the voices with the app's own code and speaks
         run: |
           case "${{ matrix.name }}" in
             windows) app=build/app/OHMPACKS_artefacts/Release/OHMPACKS.exe ;;

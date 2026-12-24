@@ -10,6 +10,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(OHM_BUILD_APP   "Build the OHMPACKS desktop app (needs JUCE)" ON)
+option(OHM_NATURAL_VOICES "Natural (neural) voices in Speak Text: downloads ONNX Runtime (desktop)" ON)
 option(OHM_BUILD_TESTS "Build the core unit tests" ON)
 
 # Real-time safe, JUCE-free core: tuning systems, DSP blocks, project model.
@@ -31,6 +32,10 @@ if(OHM_BUILD_APP)
     # an embedded framework in the iPhone/iPad app (Android builds it in CI, see build.yml).
     if(NOT ANDROID)
         add_subdirectory(third_party/lame)
+    endif()
+    if(OHM_NATURAL_VOICES AND NOT IOS AND NOT ANDROID)
+        include(cmake/OnnxRuntime.cmake)
+        add_subdirectory(third_party/bzip2) # unpacks the voices download
     endif()
     add_subdirectory(app)
 endif()
