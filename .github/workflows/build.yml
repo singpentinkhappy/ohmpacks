@@ -207,8 +207,10 @@ jobs:
           # Check it: run the app from the AppImage.
           ./dist/OHMPACKS-linux-x86_64.AppImage --self-test
 
-      - name: Delta update from the previous release (v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      # On a pull request this only does something when the version was raised, so a
+      # delta problem shows up before the release is tagged.
+      - name: Delta update from the previous release (v* tags and version bumps)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -226,12 +228,14 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      # Notes come from the repository: generated ones were added once per platform.
       - name: Publish the installers (v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: OHMPACKS ${{ github.ref_name }}
           files: dist/*
-          generate_release_notes: true
+          body_path: docs/releases/${{ github.ref_name }}.md
 
   # iPhone and iPad: JUCE's CMake API with the Xcode generator.
   ios:
