@@ -1,0 +1,52 @@
+# Adds the installers of an earlier green build to a release, for when a tag
+# build cannot get a machine (GitHub runs out of Mac runners at times). Only
+# files built from exactly the released source are accepted.
+name: Publish from an earlier build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.9.0
+        required: true
+      run_id:
+        description: Build run to take the files from (the number after /actions/runs/)
+        required: true
+      platform:
+        description: Which files are missing
+        type: choice
+        options: [macos, windows, linux]
+        default: macos
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
+      PLATFORM: ${{ inputs.platform }}
+    steps:
+      - name: The build has the same source as the release, and passed
+        run: |
+          sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)
+          built=$(gh api "repos/$GH_REPO/commits/$sha" --jq .commit.tree.sha)
+          released=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .commit.tree.sha)
+          echo "built tree $built, released tree $released"
+          test -n "$built" && test "$built" = "$released"
+          result=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq ".jobs[] | select(.name | endswith(\", $PLATFORM)\")) | .conclusion")
+          echo "$PLATFORM build: $result"
+          test "$result" = success
+
+      - name: Copy the files to the release
+        run: |
+          gh run download "$RUN_ID" --name "OHMPACKS-$PLATFORM" --dir dist
+          (cd dist && ls -la && sha256sum *)
+          # Never replaces a file that is already on the release.
+          gh release upload "$TAG" dist/*
