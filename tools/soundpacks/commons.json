@@ -1,0 +1,326 @@
+{
+ "files": {
+  "i-degung": {
+   "file": "Kacapi_Indung_Laras_Degung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Indung Laras Degung koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Indung_Laras_Degung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "i-madenda": {
+   "file": "Kacapi_Indung_Laras_Madenda_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Indung Laras Madenda koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Indung_Laras_Madenda_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "i-mandalung": {
+   "file": "Kacapi_Indung_Laras_Mandalung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Indung Laras Mandalung koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Indung_Laras_Mandalung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "i-salendro": {
+   "file": "Kacapi_Indung_Laras_Salendro_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Indung Laras Salendro koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Indung_Laras_Salendro_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "r-degung": {
+   "file": "Kacapi_Rincik_Laras_Degung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Rincik Laras Degung koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Rincik_Laras_Degung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "r-madenda": {
+   "file": "Kacapi_Rincik_Laras_Madenda_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Rincik Laras Madenda koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Rincik_Laras_Madenda_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "r-mandalung": {
+   "file": "Kacapi_Rincik_Laras_Mandalung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Rincik Laras Mandalung koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Rincik_Laras_Mandalung_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  },
+  "r-salendro": {
+   "file": "Kacapi_Rincik_Laras_Salendro_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav",
+   "title": "Kacapi Rincik Laras Salendro koleksi Jurusan Karawitan ISBI Bandung",
+   "author": "Salomo Christian Hutajulu (ISBI Bandung)",
+   "license": "CC-BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Kacapi_Rincik_Laras_Salendro_koleksi_Jurusan_Karawitan_ISBI_Bandung.wav"
+  }
+ },
+ "instruments": {
+  "kacapi": {
+   "mode": "pluck",
+   "release": 0.45,
+   "max_s": 4.0,
+   "vel_track": 0.6,
+   "normalize_each": true,
+   "zones": [
+    {
+     "file": "i-degung",
+     "start": 10.826,
+     "dur": 4.0,
+     "root": 36.9
+    },
+    {
+     "file": "i-mandalung",
+     "start": 8.469,
+     "dur": 3.43,
+     "root": 38.9
+    },
+    {
+     "file": "i-madenda",
+     "start": 8.406,
+     "dur": 0.68,
+     "root": 40.9
+    },
+    {
+     "file": "i-salendro",
+     "start": 4.905,
+     "dur": 0.4,
+     "root": 42.2
+    },
+    {
+     "file": "i-degung",
+     "start": 8.382,
+     "dur": 0.76,
+     "root": 46.1
+    },
+    {
+     "file": "i-salendro",
+     "start": 1.654,
+     "dur": 1.11,
+     "root": 47.1
+    },
+    {
+     "file": "i-degung",
+     "start": 6.821,
+     "dur": 0.72,
+     "root": 49.0
+    },
+    {
+     "file": "i-madenda",
+     "start": 5.648,
+     "dur": 0.64,
+     "root": 50.9
+    },
+    {
+     "file": "i-mandalung",
+     "start": 4.51,
+     "dur": 0.68,
+     "root": 52.0
+    },
+    {
+     "file": "i-degung",
+     "start": 5.997,
+     "dur": 0.79,
+     "root": 53.1
+    },
+    {
+     "file": "i-salendro",
+     "start": 0.551,
+     "dur": 1.07,
+     "root": 54.2
+    },
+    {
+     "file": "i-degung",
+     "start": 4.301,
+     "dur": 0.82,
+     "root": 58.1
+    },
+    {
+     "file": "i-degung",
+     "start": 3.466,
+     "dur": 0.8,
+     "root": 59.1
+    },
+    {
+     "file": "i-degung",
+     "start": 2.589,
+     "dur": 0.85,
+     "root": 61.1
+    },
+    {
+     "file": "i-mandalung",
+     "start": 1.765,
+     "dur": 0.68,
+     "root": 63.0
+    },
+    {
+     "file": "i-mandalung",
+     "start": 1.057,
+     "dur": 0.68,
+     "root": 64.2
+    },
+    {
+     "file": "i-degung",
+     "start": 1.736,
+     "dur": 0.82,
+     "root": 65.1
+    },
+    {
+     "file": "i-degung",
+     "start": 0.9,
+     "dur": 0.81,
+     "root": 65.9
+    },
+    {
+     "file": "r-mandalung",
+     "start": 7.581,
+     "dur": 3.9,
+     "root": 70.1
+    },
+    {
+     "file": "r-mandalung",
+     "start": 2.92,
+     "dur": 0.72,
+     "root": 71.0
+    },
+    {
+     "file": "r-degung",
+     "start": 2.148,
+     "dur": 0.79,
+     "root": 73.4
+    },
+    {
+     "file": "r-mandalung",
+     "start": 2.078,
+     "dur": 0.81,
+     "root": 75.1
+    },
+    {
+     "file": "r-mandalung",
+     "start": 1.382,
+     "dur": 0.67,
+     "root": 76.2
+    },
+    {
+     "file": "r-degung",
+     "start": 1.434,
+     "dur": 0.68,
+     "root": 77.4
+    },
+    {
+     "file": "r-mandalung",
+     "start": 0.639,
+     "dur": 0.71,
+     "root": 78.1
+    },
+    {
+     "file": "r-degung",
+     "start": 3.64,
+     "dur": 0.82,
+     "root": 82.2
+    }
+   ]
+  },
+  "kacapi-rincik": {
+   "mode": "pluck",
+   "release": 0.4,
+   "max_s": 4.0,
+   "vel_track": 0.6,
+   "normalize_each": true,
+   "zones": [
+    {
+     "file": "r-degung",
+     "start": 7.628,
+     "dur": 1.84,
+     "root": 58.1
+    },
+    {
+     "file": "r-mandalung",
+     "start": 6.763,
+     "dur": 0.79,
+     "root": 59.0
+    },
+    {
+     "file": "r-degung",
+     "start": 6.014,
+     "dur": 0.78,
+     "root": 61.3
+    },
+    {
+     "file": "r-mandalung",
+     "start": 5.991,
+     "dur": 0.74,
+     "root": 63.0
+    },
+    {
+     "file": "r-mandalung",
+     "start": 5.201,
+     "dur": 0.76,
+     "root": 64.2
+    },
+    {
+     "file": "r-degung",
+     "start": 5.3,
+     "dur": 0.68,
+     "root": 65.3
+    },
+    {
+     "file": "r-mandalung",
+     "start": 4.441,
+     "dur": 0.73,
+     "root": 66.0
+    },
+    {
+     "file": "r-mandalung",
+     "start": 7.581,
+     "dur": 3.9,
+     "root": 70.1
+    },
+    {
+     "file": "r-mandalung",
+     "start": 2.92,
+     "dur": 0.72,
+     "root": 71.0
+    },
+    {
+     "file": "r-degung",
+     "start": 2.148,
+     "dur": 0.79,
+     "root": 73.4
+    },
+    {
+     "file": "r-mandalung",
+     "start": 2.078,
+     "dur": 0.81,
+     "root": 75.1
+    },
+    {
+     "file": "r-mandalung",
+     "start": 1.382,
+     "dur": 0.67,
+     "root": 76.2
+    },
+    {
+     "file": "r-degung",
+     "start": 1.434,
+     "dur": 0.68,
+     "root": 77.4
+    },
+    {
+     "file": "r-mandalung",
+     "start": 0.639,
+     "dur": 0.71,
+     "root": 78.1
+    },
+    {
+     "file": "r-degung",
+     "start": 3.64,
+     "dur": 0.82,
+     "root": 82.2
+    }
+   ]
+  }
+ }
+}

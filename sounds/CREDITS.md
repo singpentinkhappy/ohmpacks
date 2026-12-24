@@ -45,6 +45,12 @@ also in a commercial app. Thank you to the people who recorded them.
 - Source: https://github.com/sgossner/VSCO-2-CE
 - Used for: upright-piano (keys), strings (orchestra), cello-section (orchestra), staccato-strings (orchestra), french-horn (orchestra), trombone (orchestra), tuba (orchestra)
 
+## Wikimedia Commons recordings by Salomo Christian Hutajulu (ISBI Bandung) (every file: licenses/commons.md)
+
+- License: CC-BY-SA 4.0
+- Source: https://commons.wikimedia.org/wiki/Category:Sounds_of_kacapi
+- Used for: kacapi (world-commons), kacapi-rincik (world-commons)
+
 ## Freesound recordings by RTB45, lamuk (every sound: licenses/freesound.md)
 
 - License: CC-BY 4.0 and CC0
@@ -249,4 +255,6 @@ the Artistic License 2.0 samples (the gamelan) are modified versions, named as s
 MIT-licensed samples (the daegeum): Copyright (c) 2026 jonijonii, under the MIT License.
 Freesound recordings: every sound, its author, license and link is listed in
 `sounds/licenses/freesound.md`; notes were cut out of longer recordings where needed.
+Wikimedia Commons recordings (the kacapi): every file is listed in `sounds/licenses/commons.md`;
+the notes cut from them stay under CC-BY-SA 4.0.
 The full license texts are in `sounds/licenses/`.
