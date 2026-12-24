@@ -15,6 +15,9 @@
 #endif
 
 #if OHM_NATURAL_VOICES
+ #ifndef NOMINMAX
+  #define NOMINMAX 1 // bzlib.h includes windows.h on Windows: no min/max macros
+ #endif
  #include <bzlib.h>
  #include <onnxruntime_cxx_api.h>
 #endif
