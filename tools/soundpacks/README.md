@@ -26,6 +26,7 @@ python3 tools/soundpacks/build_packs.py --src <sources> --out sounds [--only key
 | `gh/Daegeum-Sanjo-Sampler` | Daegeum | MIT | GitHub `jonijonii/Daegeum-Sanjo-Sampler` |
 | `gh/fp-world-percussion`, `gh/fp-hang-D-minor` | Darbuka strokes, handpan (hang in D minor) | CC0 | FreePats, GitHub `freepats/world-percussion`, `freepats/hang-D-minor` |
 | `freesound/<id>.ogg` | Qanun, sitar, oud, ney, gayageum, baglama, angklung, talempong, glass harp, singing bowl, tabla, darbuka, rebana (pack `world-more`); suling, koto, shakuhachi, rindik, water drops, wind, whisper, stones, plates, bamboo (pack `world-extra`) | CC0, CC-BY 3.0/4.0 (per sound) | Freesound: `python3 tools/soundpacks/fetch_freesound.py --src <sources>` downloads the sounds listed in `freesound.json` |
+| `commons/<file>.wav` | Kacapi indung and kacapi rincik in four tunings (pack `world-commons`) | CC-BY-SA 4.0, Salomo Christian Hutajulu (ISBI Bandung) | Wikimedia Commons, Category:Sounds of kacapi: the files listed in `commons.json` |
 
 `freesound.json` says which sounds each instrument of the `world-more` and `world-extra` packs
 (its `pack` field, `world-more` when missing) uses: whole
@@ -33,6 +34,10 @@ files (single notes, drum strokes) or notes cut out of longer performances (a st
 length and the measured pitch; chosen by pitch tracking as the steadiest note per semitone).
 Found sounds are not tuned: their roots are set by hand (`exact`), and `normalize_each` makes
 every take of an instrument as loud as the others because they come from different recordings.
+
+`commons.json` lists the Wikimedia Commons files and the notes cut from them, in the same
+zone format as `freesound.json`. The kacapi recordings pluck the strings one after another, so
+each note is cut from its onset to the next one; the top of the kacapi range comes from the rincik.
 
 `sfz.py` reads SFZ maps (regions, inherited opcodes, `#include`). Roots come from the
 maps and are fine-tuned to the measured pitch (within 80 cents); the gamelan is tuned by
