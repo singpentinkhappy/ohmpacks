@@ -50,6 +50,7 @@ target_sources(OHMPACKS PRIVATE
     Source/UpdateInstaller.cpp
     Source/SoundPacks.cpp
     Source/SoundPacksView.cpp
+    Source/NaturalVoices.cpp
     Source/Mp3Encoder.cpp
     Source/Motion.cpp
     Source/SelfTest.cpp)
@@ -85,6 +86,12 @@ target_link_libraries(OHMPACKS
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# The natural voices of Speak Text (cmake/OnnxRuntime.cmake). Without them the
+# app builds the same and offers the formant voice only.
+if(TARGET ohm_onnxruntime)
+    target_link_libraries(OHMPACKS PRIVATE ohm_onnxruntime ohm_bzip2)
+endif()
 
 # Recorded instruments (sounds/, see docs/sound-packs.md) go next to the app:
 # a "Sounds" folder beside the executable, or inside the macOS/iOS bundle.

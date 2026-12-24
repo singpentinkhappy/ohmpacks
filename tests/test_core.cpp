@@ -27,6 +27,7 @@
 #include "ohm/Update.h"
 #include "ohm/Vocal.h"
 #include "ohm/Speech.h"
+#include "ohm/NaturalText.h"
 #include "ohm/AmpCapture.h"
 #include "ohm/Sync.h"
 #include "ohm/Delta.h"
@@ -944,6 +945,76 @@ static void testLanguages()
     Language l = Language::Indonesian;
     CHECK(ohm::languageFromCode("es", l) && l == Language::Spanish && !ohm::languageFromCode("xx", l));
     for (Language x : ohm::allLanguages()) CHECK(ohm::languageFromCode(ohm::languageCode(x), l) && l == x && std::string(ohm::languageName(x)).size() > 3);
+}
+
+static void testAudioPreview()
+{
+    ohm::AudioPreview p;
+    CHECK(!p.isPlaying());
+    auto a = std::make_shared<ohm::AudioData>();
+    a->sampleRate = 24000.0;
+    a->left.assign(240, 0.5f); // 10 ms
+    p.play(a);
+    CHECK(p.isPlaying());
+    std::vector<float> l(256, 0.1f), r(256, 0.0f);
+    p.process(l.data(), r.data(), 256, 48000.0);
+    CHECK(near(l[100], 0.6, 1e-5) && near(r[100], 0.5, 1e-5) && p.isPlaying()); // added to what was there
+    p.process(l.data(), r.data(), 256, 48000.0);
+    CHECK(!p.isPlaying());                                                    // ended by itself
+    std::fill(l.begin(), l.end(), 0.0f);
+    p.play(a);                                                                // the same sound again, from the start
+    p.process(l.data(), l.data(), 256, 48000.0);
+    CHECK(p.isPlaying() && near(l[100], 0.5, 1e-5));                          // mono device: not twice as loud
+    p.stop();
+    std::fill(l.begin(), l.end(), 0.0f);
+    p.process(l.data(), r.data(), 256, 48000.0);
+    CHECK(!p.isPlaying() && l[10] == 0.0f);
+    p.play(std::make_shared<ohm::AudioData>());
+    CHECK(!p.isPlaying());                                                    // nothing in it
+}
+
+static void testNaturalText()
+{
+    // Numbers in words, the Indonesian way.
+    auto id = [](const char* t) { return ohm::spellNumbers(t, "id"); };
+    CHECK(id("Harganya Rp 1.250.000 saja") == "Harganya satu juta dua ratus lima puluh ribu rupiah saja");
+    CHECK(id("Rp15.000.") == "lima belas ribu rupiah.");
+    CHECK(id("tahun 2026") == "tahun dua ribu dua puluh enam");
+    CHECK(id("0, 10, 11, 12, 100, 1000 dan 1100") == "nol, sepuluh, sebelas, dua belas, seratus, seribu dan seribu seratus");
+    CHECK(id("diskon 25%") == "diskon dua puluh lima persen");
+    CHECK(id("3,5 atau 2.75") == "tiga koma lima atau dua koma tujuh lima");
+    CHECK(id("pukul 19.30, 07:05 dan 8.00") == "pukul sembilan belas tiga puluh, tujuh nol lima dan delapan");
+    CHECK(id("0812") == "nol delapan satu dua");
+    CHECK(id("file MP3 ke-2") == "file MP tiga ke-dua");
+    CHECK(id("2.000.000.000.000") == "dua triliun");
+    CHECK(id("12345678901234567890").rfind("satu dua tiga", 0) == 0);
+    CHECK(id("Lagu 7.") == "Lagu tujuh." && id("7") == "tujuh" && id("Rp") == "Rp" && id("") == "");
+    CHECK(ohm::spellNumbers("8,5%", "ms") == "lapan perpuluhan lima peratus");
+    CHECK(ohm::spellNumbers("in 2026", "en") == "in 2026");
+
+    // Chunks.
+    using Chunks = std::vector<std::string>;
+    CHECK(ohm::naturalChunks("  Halo   semua ,apa kabar?  Baik  ", "id") == Chunks{"Halo semua,apa kabar? Baik."});
+    CHECK(ohm::naturalChunks("", "id").empty() && ohm::naturalChunks(" ... !?\n ,", "id").empty() && ohm::naturalChunks("\xe3\x80\x82", "ja").empty());
+    CHECK(ohm::naturalChunks("Baris satu\nBaris dua", "en") == Chunks{"Baris satu. Baris dua."}); // a new line pauses
+    std::string longText;
+    for (int i = 0; i < 60; ++i) longText += "Kalimat nomor sekian ini cukup panjang, ya. ";
+    const auto many = ohm::naturalChunks(longText, "id");
+    CHECK(many.size() > 5 && std::all_of(many.begin(), many.end(), [](const std::string& c) { return c.size() <= 281 && c.back() == '.' && c.find("  ") == std::string::npos; }));
+    const auto noSpaces = ohm::naturalChunks(std::string(1000, 'a'), "id");
+    CHECK(noSpaces.size() == 4);
+    CHECK(ohm::naturalChunks("It\xe2\x80\x99s \xe2\x80\x9cok\xe2\x80\x9d \xf0\x9f\x8e\xb5", "en") == Chunks{"It's \"ok\""});
+    CHECK(ohm::naturalChunks("\xff\xfe broken \xc3", "en") == Chunks{"broken."}); // not UTF-8
+
+    // Characters: tagged and decomposed.
+    CHECK(ohm::naturalCharacters("\xc3\xa9", "fr") == (std::vector<uint16_t>{'<', 'f', 'r', '>', 'e', 0x301, '<', '/', 'f', 'r', '>'}));
+    const auto ko = ohm::naturalCharacters("\xed\x95\x9c", "ko"); // han
+    CHECK(ko.size() == 12 && ko[4] == 0x1112 && ko[5] == 0x1161 && ko[6] == 0x11AB);
+    CHECK(ohm::naturalCharacters("a", "jv")[1] == 'i' && ohm::naturalCharacters("a", "tl")[1] == 'n');
+
+    CHECK(ohm::naturalLanguages().size() == 35 && ohm::naturalVoices().size() == 10);
+    for (const auto l : ohm::allLanguages()) CHECK(ohm::findNaturalLanguage(ohm::languageCode(l)) != nullptr); // every lyric language
+    CHECK(ohm::findNaturalVoice("man-1") != nullptr && ohm::findNaturalVoice("man-1")->index == 5 && ohm::findNaturalVoice("x") == nullptr);
 }
 
 static void testSpeech()
@@ -3077,6 +3148,8 @@ int main()
     testAlignToGuide();
     testLanguages();
     testSpeech();
+    testNaturalText();
+    testAudioPreview();
     testCleanup();
     testEffects();
     testMixing();

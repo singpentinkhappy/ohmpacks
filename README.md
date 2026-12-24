@@ -89,6 +89,9 @@ What the desktop app does now:
   questions rise, commas pause and stressed syllables lift. The speech lands as a clip at the
   playhead on a new track, ready for effects, Vocal Fix or the pitch editor. It is a formant voice
   made from rules (clear but synthetic); English uses a small dictionary plus spelling rules.
+  **Natural voices** (Windows, macOS, Linux): Get Natural Voices downloads ten neural voices once (129 MB);
+  they then speak 31 languages, Bahasa Indonesia included, on your computer without the internet. Listen
+  plays the speech before you add it. See docs/natural-voices.md.
 - **Vocal Fix**: right-click a recorded vocal clip > Vocal Fix. It corrects pitch to the song's own
   scale (Pelog, Slendro, Maqam, Raga... not only 12-TET). Natural keeps vibrato and ornaments such as
   luk, gregel and cengkok; Hard Tune gives the robotic effect. The original take comes back with Undo.

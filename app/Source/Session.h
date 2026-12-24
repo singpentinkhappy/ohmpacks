@@ -17,6 +17,7 @@
 #include "ohm/Speech.h"
 #include "ohm/AmpCapture.h"
 
+#include "NaturalVoices.h"
 #include "SoundPacks.h"
 
 #include <functional>
@@ -30,7 +31,9 @@ public:
 
     ohm::Project project;
     SoundPackManager soundPacks; // recorded instruments (decoded in the background, then the song is rebuilt)
+    NaturalVoices naturalVoices; // neural text-to-speech (one download, then offline)
     ohm::Engine engine;
+    ohm::AudioPreview preview; // a sound played on its own, over the song (Listen in Speak Text)
     ohm::AudioPool pool;
     juce::File file;     // current .ohm file (empty = never saved)
     // The file changed on disk since it was opened or saved here (another device saved it
@@ -110,6 +113,10 @@ public:
     // Text-to-speech: the spoken text as a clip at the playhead on a new audio
     // track (one undo step). The text and settings stay with the track.
     bool addSpeech(const std::string& text, const ohm::SpeechSettings& settings, juce::String& error);
+    // The same with audio that is ready (a natural voice speaks in the background first).
+    // `details` is what the track keeps besides the text: language, voice, rate...
+    bool addSpeechAudio(const std::string& text, std::shared_ptr<const ohm::AudioData> audio, const std::string& voiceName,
+                        ohm::Json details, juce::String& error);
     ohm::Track* selectedTrack();
     void addInstrumentTrack(const std::string& instrumentId);
     void addAudioTrack();

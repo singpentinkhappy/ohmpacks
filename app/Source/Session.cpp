@@ -1542,29 +1542,34 @@ ohm::Language Session::lyricsLanguage(int track) const
 
 bool Session::addSpeech(const std::string& text, const ohm::SpeechSettings& settings, juce::String& error)
 {
-    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
     auto st = settings;
     st.sampleRate = 48000.0;
-    auto audio = std::make_shared<ohm::AudioData>(ohm::speak(text, st));
-    if (audio->frames() == 0) { error = "There are no words to speak."; return false; }
+    ohm::Json sp = ohm::Json::object();
+    sp.set("language", ohm::languageCode(st.language));
+    sp.set("voice", ohm::speechVoiceName(st.voice));
+    sp.set("rate", st.rate);
+    sp.set("pitch", st.pitch);
+    sp.set("expression", st.expression);
+    return addSpeechAudio(text, std::make_shared<ohm::AudioData>(ohm::speak(text, st)), ohm::speechVoiceName(st.voice), std::move(sp), error);
+}
+
+bool Session::addSpeechAudio(const std::string& text, std::shared_ptr<const ohm::AudioData> audio, const std::string& voiceName,
+                             ohm::Json details, juce::String& error)
+{
+    if (project.tracks.size() >= static_cast<size_t>(ohm::Engine::kMaxTracks)) { error = "This song already has the most tracks OHMPACKS can play."; return false; }
+    if (!audio || audio->frames() == 0) { error = "There are no words to speak."; return false; }
     const std::string key = uniqueAudioName("speech");
     pool[key] = audio;
     const double at = engine.position();
+    details.set("text", text);
     edit([&](ohm::Project& p) {
         ohm::Track t;
         t.kind = ohm::Track::Kind::Audio;
         t.id = p.newTrackId();
-        t.name = std::string("Speech (") + ohm::speechVoiceName(st.voice) + ")";
+        t.name = "Speech (" + voiceName + ")";
         t.instrument = "audio";
         t.color = ohm::trackColours()[p.tracks.size() % ohm::trackColours().size()];
-        ohm::Json sp = ohm::Json::object();
-        sp.set("text", text);
-        sp.set("language", ohm::languageCode(st.language));
-        sp.set("voice", ohm::speechVoiceName(st.voice));
-        sp.set("rate", st.rate);
-        sp.set("pitch", st.pitch);
-        sp.set("expression", st.expression);
-        t.extra.set("speech", std::move(sp));
+        t.extra.set("speech", details);
         ohm::AudioClip c;
         c.file = key;
         c.start = at;
