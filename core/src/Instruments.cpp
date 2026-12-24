@@ -332,14 +332,23 @@ std::vector<Instrument> build()
     v.push_back(pipe("Indonesia", "suling", "Suling", "Bamboo flute \xc2\xb7 Sunda and Java", 0.35f, 0.32f, 1));
     v.push_back(withBody(pluck("Indonesia", "kacapi", "Kacapi", "Zither \xc2\xb7 Sunda", 0.6f, 0.9965f), 0.18f, 180, 420, 0.35f));
     v.push_back(withBody(pluck("Indonesia", "sasando", "Sasando", "Palm-leaf tube harp \xc2\xb7 Rote, NTT", 0.5f, 0.9985f), 0.3f, 140, 300, 0.45f));
-    v.push_back(withBody(pluck("Indonesia", "sape", "Sape'", "Boat lute \xc2\xb7 Dayak, Kalimantan", 0.8f, 0.998f), 0.12f, 210, 520, 0.3f));
+    // Sape': bright metal strings over a long hollow carved body (two low wood resonances).
+    v.push_back(withBody(pluck("Indonesia", "sape", "Sape'", "Boat lute \xc2\xb7 Dayak, Kalimantan", 0.84f, 0.9986f), 0.13f, 245, 610, 0.24f));
     { auto a = metal("Indonesia", "angklung", "Angklung", "Shaken bamboo \xc2\xb7 Sunda", {1, 2, 4.1f}, {1, .6f, .15f}, 0.35f, 0.0f, 0.004f); a.engine = SoundEngine::Angklung; v.push_back(a); }
-    v.push_back(metal("Indonesia", "kolintang", "Kolintang", "Wooden xylophone \xc2\xb7 Minahasa", {1, 3.93f, 9.2f}, {1, .3f, .08f}, 0.5f, 0.0f));
+    // Kolintang and jegog: struck-bar models matched to recorded wooden and bamboo bars,
+    // which are almost a pure fundamental (overtones 30 dB down) and ring for about a second.
+    v.push_back(bar("Indonesia", "kolintang", "Kolintang", "Wooden xylophone \xc2\xb7 Minahasa",
+        {1, 3.93f, 9.2f, 15.5f}, {1, .45f, .15f, .05f}, 1.1f, 0.0f, 0.55f, 0.12f, 0, 0.8f));
     v.push_back(metal("Indonesia", "talempong", "Talempong", "Small kettle gongs \xc2\xb7 Minangkabau", {1, 1.58f, 2.3f, 3.4f}, {1, .3f, .25f, .1f}, 1.3f, 2.0f, 0.002f, 1));
-    v.push_back(metal("Indonesia", "jegog", "Jegog", "Giant bamboo tubes \xc2\xb7 Bali", {1, 2.9f, 5.8f}, {1, .2f, .05f}, 1.4f, 1.5f, 0.004f, -1));
+    v.push_back(bar("Indonesia", "jegog", "Jegog", "Giant bamboo tubes \xc2\xb7 Bali",
+        {1, 2.95f, 5.2f, 7.6f}, {1, .06f, .02f, .008f}, 3.0f, 2.5f, 3.5f, 0.6f, -1, 1.0f));
+    v.push_back(metal("Indonesia", "rindik", "Rindik", "Bamboo xylophone \xc2\xb7 Bali", {1, 3.1f, 6.2f}, {1, .25f, .06f}, 0.6f, 0.4f, 0.003f));
+    // Tifa: one skin on a long hourglass body, played by hand: the open strokes ring with
+    // the skin's modes and a short hand noise, the muted stroke is pressed down at once.
     v.push_back(drums("Indonesia", "tifa", "Tifa", "Hourglass drum \xc2\xb7 Papua and Maluku",
-        {skin(tone("Low", 80, 1.4f, 0.45f)), noise("Slap", 0.8f, 0.06f, 1800, 1.5f, 300, 0.06f), skin(tone("Mid", 160, 1.2f, 0.25f)),
-         noise("Rim", 0.4f, 0.03f, 4000, 2.0f, 700, 0.04f)}));
+        {skin(tone("Low", 95, 1.25f, 0.6f, 0.15f, 0.02f, 1500, 1)), noise("Slap", 0.9f, 0.05f, 2400, 1.2f, 330, 0.07f),
+         skin(tone("Mid", 190, 1.1f, 0.4f, 0.12f, 0.02f, 2500, 1)), noise("Rim", 0.5f, 0.03f, 4500, 2.0f, 800, 0.04f),
+         skin(tone("Muted", 190, 1.05f, 0.09f, 0.25f, 0.02f, 2000, 1))}));
     // World
     v.push_back(pluck("World", "koto", "Koto", "13-string zither \xc2\xb7 Japan", 0.85f, 0.997f));
     v.push_back(pluck("World", "guzheng", "Guzheng", "Plucked zither \xc2\xb7 China", 0.8f, 0.998f));

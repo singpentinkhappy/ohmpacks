@@ -92,10 +92,6 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "Wine Glass High" by +Elias+, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/%2BElias%2B/sounds/716906/
 - "Wine Glass Medium Low" by +Elias+, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/%2BElias%2B/sounds/716907/
 
-## jegog
-
-- "bamboo xylophone.wav" by paulotantastico, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/paulotantastico/sounds/531710/
-
 ## koto
 
 - "Japan_Koto_Improv_Amateur_Session_3.wav" by RutgerMuller, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/RutgerMuller/sounds/365242/
@@ -130,6 +126,10 @@ credited here as their licenses ask; CC0 sounds are listed too, as thanks.
 - "Rebana L Mute" by RoNz, CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://freesound.org/people/RoNz/sounds/397941/
 - "Rebana L Gong" by RoNz, CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://freesound.org/people/RoNz/sounds/397942/
 - "Rebana R Pak" by RoNz, CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://freesound.org/people/RoNz/sounds/397943/
+
+## rindik
+
+- "bamboo xylophone.wav" by paulotantastico, CC0 (https://creativecommons.org/publicdomain/zero/1.0/): https://freesound.org/people/paulotantastico/sounds/531710/
 
 ## shakuhachi
 
